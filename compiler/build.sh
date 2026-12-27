@@ -1,0 +1,125 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Builds the C compiler of the runtime, tcc.wasm, from pinned TinyCC source with a pinned
+# toolchain, and puts beside it the exact source it was built from and the notices of every
+# library linked into it. Anyone can run it again and should get the same bytes.
+#   sh compiler/build.sh OUTDIR
+# Needs: sh, curl, git, tar, gzip, sha256sum, a C compiler for this computer (cc; it only
+# turns TinyCC's include/tccdefs.h into C strings), and node (to check the result).
+# Writes to OUTDIR: tcc.wasm, tcc-source.tar.gz, COPYING-TCC.txt, NOTICE-tcc.txt.
+set -eu
+
+TCC_REPO=https://github.com/lupyuen/tcc-riscv32-wasm
+TCC_COMMIT=8cffa69ed303d80206b7cb6e6e3737506243777c       # TinyCC for RISC-V 64 in Wasm, 2024-02-11
+SDK_URL=https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz
+SDK_SHA256=52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c
+SDK=wasi-sdk-25.0-x86_64-linux
+WASI_LIBC_COMMIT=574b88da481569b65a237cb80daf9a2d5aeaf82d # the wasi-libc in wasi-sdk 25
+LLVM_COMMIT=ab4b5a2db582958af1ee308a790cfdb42bd24720      # the LLVM in wasi-sdk 25 (19.1.5)
+
+here=$(cd "$(dirname "$0")" && pwd)
+# The project's MIT licence: beside this script in tcc-source.tar.gz, one folder up in the repository.
+licence=$here/LICENSE
+[ -f "$licence" ] || licence=$here/../LICENSE
+mkdir -p "$1"
+out=$(cd "$1" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
+
+echo "== toolchain: $SDK"
+curl -fsSL "$SDK_URL" -o sdk.tar.gz
+echo "$SDK_SHA256  sdk.tar.gz" | sha256sum -c - >/dev/null
+tar xzf sdk.tar.gz
+sdk="$work/$SDK"
+
+echo "== source: TinyCC at $TCC_COMMIT"
+git init -q upstream
+git -C upstream fetch -q --depth 1 "$TCC_REPO" "$TCC_COMMIT"
+test "$(git -C upstream rev-parse FETCH_HEAD)" = "$TCC_COMMIT"
+# The source tree that is built and shipped. TinyCC's files are unchanged. Left out: the
+# upstream adapter (zig/), its web page (docs/) and its prebuilt Wasm files.
+src="$work/tcc-source"
+mkdir -p "$src/tinycc" "$src/generated"
+git -C upstream archive FETCH_HEAD | tar x -C "$src/tinycc" --exclude=zig --exclude=docs --exclude='*.wasm'
+cp "$here/adapter.c" "$here/build.sh" "$here/README.md" "$src/"
+cp "$licence" "$src/LICENSE"
+# What TinyCC's configure would write, for this one use: compile C to RISC-V 64 objects.
+cat > "$src/generated/config.h" <<'EOF'
+/* Written by build.sh in place of TinyCC's configure. */
+#define TCC_VERSION "0.9.27"
+#define CONFIG_TCC_STATIC 1
+#define CONFIG_TCC_BACKTRACE 0
+#define CONFIG_TCC_BCHECK 0
+#define CONFIG_TCC_PREDEFS 1
+EOF
+# TinyCC's own step: its predefined macros (include/tccdefs.h) become strings in the compiler.
+(cd "$src/tinycc" && ${CC:-cc} -DC2STR conftest.c -o "$work/c2str" && "$work/c2str" include/tccdefs.h "$src/generated/tccdefs_.h")
+
+echo "== notices"
+raw=https://raw.githubusercontent.com
+{
+  echo "tcc.wasm: what is in it, and under which licence"
+  echo "================================================="
+  echo
+  echo "- TinyCC, from $TCC_REPO at $TCC_COMMIT."
+  echo "  LGPL-2.1-or-later: see COPYING-TCC.txt. Its complete source, and how to build it, is"
+  echo "  in tcc-source.tar.gz, beside this file."
+  echo "- The adapter (adapter.c in tcc-source.tar.gz). MIT, below."
+  echo "- wasi-libc, at $WASI_LIBC_COMMIT, from $SDK:"
+  echo "  parts of musl (MIT), dlmalloc (CC0) and wasi-libc's own code"
+  echo "  (Apache-2.0 WITH LLVM-exception, Apache-2.0 or MIT). Notices below."
+  echo "- compiler-rt's builtins, from LLVM at $LLVM_COMMIT, from $SDK:"
+  echo "  Apache-2.0 WITH LLVM-exception. Notice below."
+  echo
+  echo "== The adapter =="
+  echo
+  echo "MIT License"
+  echo
+  echo "Copyright (c) 2026 Christopher Snow"
+  echo
+  sed -n '/^Permission/,$p' "$licence"
+  for f in LICENSE LICENSE-MIT LICENSE-APACHE-LLVM libc-top-half/musl/COPYRIGHT; do
+    echo; echo "== wasi-libc: $f =="; echo
+    curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/$f"
+  done
+  echo; echo "== wasi-libc: dlmalloc/src/malloc.c (its notice) =="; echo
+  curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/dlmalloc/src/malloc.c" | sed -n '2,4p'
+  echo; echo "== LLVM: compiler-rt/LICENSE.TXT =="; echo
+  curl -fsSL "$raw/llvm/llvm-project/$LLVM_COMMIT/compiler-rt/LICENSE.TXT"
+} > "$src/NOTICE-tcc.txt"
+cp "$src/tinycc/COPYING" "$src/COPYING-TCC.txt"
+
+echo "== build"
+cc="$sdk/bin/clang --target=wasm32-wasip1 --sysroot=$sdk/share/wasi-sysroot -O2 -ffile-prefix-map=$src/="
+cd "$src"
+# The flags of the upstream build (zig/build.sh), but with the predefined macros built in.
+$cc -c tinycc/tcc.c -o "$work/tcc.o" -Igenerated -Itinycc \
+  -DTCC_TARGET_RISCV64 \
+  -DCONFIG_TCC_CROSSPREFIX='"riscv64-"' \
+  -DCONFIG_TCC_CRTPREFIX='"/usr/riscv64-linux-gnu/lib"' \
+  -DCONFIG_TCC_LIBPATHS='"{B}:/usr/riscv64-linux-gnu/lib"' \
+  -DCONFIG_TCC_SYSINCLUDEPATHS='"{B}/include:/usr/riscv64-linux-gnu/include"' \
+  -DTCC_GITHASH='"main:b3d10a35"' \
+  -fno-strict-aliasing -w
+$cc -c adapter.c -o "$work/adapter.o" -Wall -Wextra -Wno-unused-parameter -Werror
+# libc-printscan-long-double: TinyCC reads long double constants with strtold.
+$cc -nostartfiles -Wl,--no-entry -Wl,--strip-all -o "$work/tcc.wasm" "$work/adapter.o" "$work/tcc.o" -lc-printscan-long-double
+
+echo "== check"
+# The page gives the module two functions and nothing else.
+node -e '
+const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1]));
+const names = list => list.map(i => (i.module ? i.module + "." : "") + i.name).sort().join(" ");
+const imports = names(WebAssembly.Module.imports(m)), exports = names(WebAssembly.Module.exports(m));
+if (imports !== "env.jsConsoleLogFlush env.jsConsoleLogWrite") throw Error("imports: " + imports);
+if (exports !== "allocUint8 compile_program memory") throw Error("exports: " + exports);
+' "$work/tcc.wasm"
+
+echo "== out: $out"
+cd "$work"
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=go-w -cf - tcc-source | gzip -9n > "$out/tcc-source.tar.gz"
+cp tcc.wasm "$out/tcc.wasm"
+cp "$src/COPYING-TCC.txt" "$src/NOTICE-tcc.txt" "$out/"
+cd "$out" && sha256sum tcc.wasm tcc-source.tar.gz
