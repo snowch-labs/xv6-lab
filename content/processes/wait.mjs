@@ -73,14 +73,17 @@ export default {
     also: [{change: ['exit(3)', 'exit(5)'], expect: {out: 'child ended with 5'},
       general: 'Output is right here, but with `exit(5)` in the child the parent should show 5, and it does not. Show what `wait` put into `status`.'}],
     without: [
+      {source: String.raw`^(?<![^])(?![^]*\bexit\s*\(\s*3\s*\))`, text: 'Keep `exit(3)` in the child: the check also runs your program with another number there.'},
       {source: String.raw`^(?<![^])(?![^]*\bwait\s*\(\s*&\s*status\s*\))`, text: 'Keep `wait(&status)`: the parent gets the child\u2019s exit status from it.'},
     ],
     hints: [
+      {phase: 'status', source: String.raw`\bexit\s*\(\s*status\s*\)`, text: 'The parent ends with `exit(status)`, so it ends with the child\u2019s 3 too. End the parent with `exit(0)`.'},
       {phase: 'status', status: 3, text: 'The program ended with exit status 3, so the parent ran `exit(3)` too. Only the child should: keep `exit(3)` inside the braces of `if (pid == 0)`.'},
       {phase: 'status', text: 'The parent did not end with `exit(0)`. Only the child ends with `exit(3)`, and the last line of the parent is `exit(0)`.'},
       {phase: 'output', out: '^child ended with 0$', source: String.raw`printf[^;]*;[^]*\bwait\s*\(`, text: 'The `printf` comes before `wait`, so `status` still holds 0 there. Which line should run first?',
         more: 'Move `wait(&status);` above the `printf`.'},
       {phase: 'output', out: '^child ended with 0$', text: '`status` still holds 0. Does the child still end with `exit(3)`, and does `wait` come before the `printf`?'},
+      {phase: 'output', out: '^child ended with -?\\d+$', text: 'That number is not the child\u2019s exit status. Show `status` after `wait(&status)` has filled it.'},
       {phase: 'output', out: '[A-Za-z]', text: 'Look at the words in Output. It should show exactly `child ended with 3`.'},
     ],
     general: 'Output should show exactly this:',

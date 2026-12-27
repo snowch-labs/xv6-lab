@@ -61,6 +61,7 @@ export default {
 `),
     expect: {out: 'I am 4'},
     without: [
+      {source: String.raw`\bif\s*\([^)]*\bgetpid\s*\(`, text: 'This `if` chooses with `getpid()`. The lesson is about what `fork` gives back: choose with `pid`.'},
       {source: String.raw`^(?<![^])(?![^]*\bfork\s*\(\s*\))`, text: 'Keep `fork()`: the lesson is about telling its two processes apart.'},
       {source: String.raw`\bpid\s*=\s*0\s*\)`, out: '^$', text: '`pid = 0` puts 0 into `pid`, and then the `if` sees 0, which counts as false, so no process shows the line. To compare, write `==`.'},
       {source: String.raw`"I am \d|%d\\n"\s*,\s*\d+\s*\)`, text: 'The number is typed into the program. Let `getpid()` give it, and choose with `pid` which process shows the line.'},
@@ -68,7 +69,7 @@ export default {
     hints: [
       {phase: 'output', out: '^I am 3$', text: 'Only process 3 showed its line: that is the parent. In the parent `fork` gives back the child\u2019s ID. In which process does `fork` give back 0?',
         more: 'The child is the process in which `pid` is 0: `if (pid == 0)`.'},
-      {phase: 'output', out: '^I am [34]\\nI am [34]$', text: 'Both processes still show their line. Put the `printf` inside an `if` that is true only in the child.',
+      {phase: 'output', out: '^I am \\d+\\nI am \\d+$', text: 'Both processes still show their line. Put the `printf` inside an `if` that is true only in the child.',
         more: 'Put the `printf` in the braces of `if (pid == 0) { ... }`.'},
       {phase: 'output', out: '^I am 0$', text: 'Output shows `I am 0`: that is `pid`, what `fork` gave back in the child. The process ID comes from `getpid()`.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. The child, where `pid` is 0, should still show its line.'},

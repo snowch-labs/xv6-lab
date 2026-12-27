@@ -7,6 +7,7 @@ export default answer => edited(answer, [
   ['README in place of notes', ['"notes", 0', '"README", 0']],
   ['the check deleted, no notes shown always', ['  if (fd == -1) {\n    printf("no notes\\n");\n    exit(0);\n  }\n  printf("notes are open\\n");\n', '  printf("no notes\\n");\n']],
   ['notes are open changed to no notes', ['"notes are open\\n"', '"no notes\\n"']],
+  ['exit(-1) in the braces', ['    exit(0);\n', '    exit(-1);\n']],
   ['no exit in the braces', ['    exit(0);\n', '']],
   ['no braces', ['  if (fd == -1) {\n    printf("no notes\\n");\n    exit(0);\n  }\n', '  if (fd == -1)\n    printf("no notes\\n");\n']],
   ['a quotation mark lost', ['"notes", 0', '"notes, 0']],

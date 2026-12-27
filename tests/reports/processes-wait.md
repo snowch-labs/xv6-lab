@@ -643,7 +643,7 @@ main(void)
 ```
 
 - Output: `"child ended with 4\n"`
-- Hint (output): Look at the words in Output. It should show exactly `child ended with 3`.
+- Hint (output): That number is not the child’s exit status. Show `status` after `wait(&status)` has filled it.
 
 ### the child ends with exit(0)
 
@@ -666,7 +666,7 @@ main(void)
 ```
 
 - Output: `"child ended with 0\n"`
-- Hint (output): `status` still holds 0. Does the child still end with `exit(3)`, and does `wait` come before the `printf`?
+- Hint (without): Keep `exit(3)` in the child: the check also runs your program with another number there.
 
 ### no braces around exit(3)
 

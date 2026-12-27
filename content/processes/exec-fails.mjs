@@ -70,7 +70,7 @@ export default {
     ],
     hints: [
       {phase: 'status', out: '^cannot run ehco\\n?$', text: 'Output is right, but the program ends with the wrong exit status. After the line, end it with `exit(1);`.'},
-      {phase: 'status', out: '^$', text: 'Nothing showed, and the program ended with exit status 0. After the `exec`, add a `printf` of `cannot run ehco`, and then `exit(1);`.'},
+      {phase: 'status', out: '^$', status: 0, text: 'Nothing showed, and the program ended with exit status 0. After the `exec`, add a `printf` of `cannot run ehco`, and then `exit(1);`.'},
       {phase: 'status', text: 'The program should end with exit status 1, which says that something went wrong. Put `exit(1);` after the line that says so.'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*1\s*\)\s*;[^]*\bexec\s*\(`, text: 'The program ends with `exit(1)` before it comes to `exec`. Put the `exec` first, and the new lines after it.'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*1\s*\)\s*;\s*printf`, text: '`exit(1)` ends the program before the `printf` comes. Put the `printf` first.'},
