@@ -9,7 +9,7 @@ in the browser. The runtime links that object into a ready xv6 program.
 | `build.sh` | Builds `tcc.wasm` from pinned source with a pinned toolchain | MIT |
 | `compare.mjs` | Compiles the same programs with two builds and lists every difference | MIT |
 | `tinycc-xv6.patch` | Our changes to TinyCC, so that it also builds the xv6 kernel: see the patch's first lines | LGPL-2.1-or-later |
-| TinyCC | upstream ([mob branch](https://repo.or.cz/tinycc.git), from its [GitHub mirror](https://github.com/TinyCC/tinycc)) at `99bb05f`, with `tinycc-xv6.patch` | LGPL-2.1-or-later |
+| TinyCC | upstream ([mob branch](https://repo.or.cz/tinycc.git), from its [GitHub mirror](https://github.com/TinyCC/tinycc)) at `ec246b3`, with `tinycc-xv6.patch` | LGPL-2.1-or-later |
 
 ## Build it
 
@@ -17,7 +17,7 @@ in the browser. The runtime links that object into a ready xv6 program.
 sh compiler/build.sh runtime
 ```
 
-This downloads wasi-sdk 25 (and checks its SHA-256), fetches TinyCC at `99bb05f`, applies
+This downloads wasi-sdk 25 (and checks its SHA-256), fetches TinyCC at `ec246b3`, applies
 `tinycc-xv6.patch`, and
 writes four files to `runtime/`:
 
