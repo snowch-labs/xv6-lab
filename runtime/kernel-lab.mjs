@@ -124,3 +124,72 @@ export function symbolsOf(image) {
   }
   return list;
 }
+
+// ---- The inspector --------------------------------------------------------------------------
+// What the inspector needs to know of struct proc, as the learner's own headers lay it out: the
+// page compiles this with them, and reads the numbers from the object's .data.
+export const LAYOUT = `#include "types.h"
+#include "param.h"
+#include "riscv.h"
+#include "spinlock.h"
+#include "proc.h"
+#define AT(f) ((unsigned long)&((struct proc *)0)->f)
+unsigned long inspect_layout[] = {sizeof(struct proc), AT(state), AT(parent), AT(pid), AT(sz), AT(pagetable), AT(name), NPROC};
+`;
+export function readLayout(object) {
+  const b = new Uint8Array(object), v = new DataView(b.buffer, b.byteOffset, b.byteLength), u64 = o => Number(v.getBigUint64(o, true));
+  const at = u64(40), size = v.getUint16(58, true), names = at + v.getUint16(62, true) * size;
+  const name = o => { let s = u64(names + 24) + v.getUint32(o, true), e = s; while (b[e]) e++; return new TextDecoder().decode(b.subarray(s, e)); };
+  // The array is where its symbol says: its section, and its place in that section.
+  const sections = Array.from({length: v.getUint16(60, true)}, (_, i) => at + i * size);
+  const table = sections.find(o => v.getUint32(o + 4, true) === 2);
+  if (table === undefined) throw new Error('the layout object has no symbols');
+  const strings = u64(sections[v.getUint32(table + 40, true)] + 24);
+  for (let e = u64(table + 24); e < u64(table + 24) + u64(table + 32); e += 24) {
+    let s = strings + v.getUint32(e, true), t = s; while (b[t]) t++;
+    if (new TextDecoder().decode(b.subarray(s, t)) !== 'inspect_layout') continue;
+    const base = u64(sections[v.getUint16(e + 6, true)] + 24) + u64(e + 8);
+    const n = [0, 1, 2, 3, 4, 5, 6, 7].map(k => u64(base + 8 * k));
+    return {size: n[0], state: n[1], parent: n[2], pid: n[3], sz: n[4], pagetable: n[5], name: n[6], nproc: n[7]};
+  }
+  throw new Error('the layout object has no inspect_layout');
+}
+
+const STATES = ['unused', 'sleeping', 'runnable', 'running', 'zombie'];
+
+// The processes in use: [{slot, pid, state, name, parent, sz, pagetable}]. `read(address)` gives
+// the 8 bytes there (a BigInt), or throws; `table` is the address of the kernel's proc[].
+export function processes(read, table, L) {
+  const word = a => read(a), int = a => Number(BigInt.asIntN(32, word(a) & 0xffffffffn));
+  const list = [];
+  for (let slot = 0; slot < L.nproc; slot++) {
+    const p = table + slot * L.size, state = int(p + L.state);
+    if (!state) continue;
+    const parent = Number(word(p + L.parent));
+    let name = '';
+    for (let k = 0; k < 16; k += 8) { const w = word(p + L.name + k); for (let j = 0; j < 8; j++) { const c = Number((w >> BigInt(8 * j)) & 0xffn); if (!c) { k = 16; break; } name += String.fromCharCode(c); } }
+    list.push({slot, pid: int(p + L.pid), state: STATES[state] ?? `state ${state}`, name, parent: parent ? int(parent + L.pid) : null, sz: Number(word(p + L.sz)), pagetable: Number(word(p + L.pagetable))});
+  }
+  return list;
+}
+
+// The mappings of an Sv39 page table, joined where pages follow each other with the same flags:
+// [{va, pa, pages, flags}], where flags is a word such as "R W X U". `root` is a physical address,
+// which xv6's kernel maps at the same address.
+export function mappings(read, root) {
+  const out = [], flags = pte => ['R', 'W', 'X', 'U'].filter((f, i) => pte & (2n << BigInt(i))).join(' ');
+  const walk = (table, level, va) => {
+    for (let i = 0; i < 512; i++) {
+      const pte = read(table + i * 8);
+      if (!(pte & 1n)) continue;
+      const at = va + i * 2 ** (12 + 9 * level), pa = Number((pte >> 10n) << 12n);
+      if (pte & 0xen) {   // R, W or X: a leaf
+        const f = flags(pte), pages = 2 ** (9 * level), last = out.at(-1);
+        if (last && last.flags === f && last.va + last.pages * 4096 === at && last.pa + last.pages * 4096 === pa) last.pages += pages;
+        else out.push({va: at, pa, pages, flags: f});
+      } else if (level) walk(pa, level - 1, at);
+    }
+  };
+  walk(root, 2, 0);
+  return out;
+}

@@ -52,3 +52,7 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .lab-terminal input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:1em;background:var(--paper);color:var(--ink)}
 .lab-terminal button{min-height:44px}
 .lab-answer{margin-top:10px}
+/* Look inside the kernel: its processes and a page table. */
+.lab-inspect{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.lab-inspect h3{margin-top:0}
+.lab-pages{white-space:pre;overflow-x:auto}

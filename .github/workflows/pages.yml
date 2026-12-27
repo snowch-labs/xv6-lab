@@ -56,9 +56,9 @@ jobs:
         run: |
           set -eu
           base=https://snowch-labs.github.io/xv6-lab/
-          for path in '' processes/fork/ calls/task/ app/lesson.mjs app/lab.mjs runtime/v0.0.5/frame.html runtime/v0.0.5/NOTICE.html \
-              runtime/v0.0.5/tcc.wasm runtime/v0.0.5/kernel.bin runtime/v0.0.5/fs.bin runtime/v0.0.5/tcc-source.tar.gz \
-              runtime/v0.0.5/kernel-sources.json runtime/v0.0.5/kernel-objects.tar runtime/v0.0.5/kernel-lab.mjs runtime/v0.0.5/kernel-lines.mjs; do
+          for path in '' processes/fork/ calls/task/ app/lesson.mjs app/lab.mjs runtime/v0.0.6/frame.html runtime/v0.0.6/NOTICE.html \
+              runtime/v0.0.6/tcc.wasm runtime/v0.0.6/kernel.bin runtime/v0.0.6/fs.bin runtime/v0.0.6/tcc-source.tar.gz \
+              runtime/v0.0.6/kernel-sources.json runtime/v0.0.6/kernel-objects.tar runtime/v0.0.6/kernel-lab.mjs runtime/v0.0.6/kernel-lines.mjs; do
             for try in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "$base$path") && [ "$code" = 200 ] && break
               sleep 10

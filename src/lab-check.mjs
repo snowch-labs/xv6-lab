@@ -31,8 +31,7 @@ export function labVerdict(lab, reply, files) {
   const panicOf = end => {
     const p = end.panic;
     // Where it happened: the function, and in a file that was compiled here, its line, which the page opens.
-    const at = p.line ? `, at line ${p.line} of \`${p.file}\`` : '';
-    const where = p.where ? ` It happened in \`${p.where.replace(/\+.*/, '')}\`${at}.` : '';
+    const where = p.where ? ` It happened in \`${p.where.replace(/\+.*/, '')}\`.` : '';
     const verdict = say('panic', {where: p.where, message: p.message}, 'The kernel stopped with a panic.',
       `It says \`${p.message}\`${p.cause ? `: ${p.cause}` : ''}.${where}`);
     if (p.line) { verdict.head = `The kernel stopped with a panic, at line ${p.line} of \`${p.file}\`.`; verdict.file = p.file; verdict.line = p.line; }

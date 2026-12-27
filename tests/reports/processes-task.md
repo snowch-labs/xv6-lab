@@ -795,7 +795,7 @@
 ```
 
 - Shown: `"scause 0x000000000000000f\nsepc=0x0000000080005450 stval=0x0000000000000000\npanic: kerneltrap\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped inside `argint`, which `sys_trace` called: `argint` writes the argument to the address that it gets. Give it the address of an `int` of your own: `argint(0, &mask)`.
+- Hint (panic): The kernel stopped with a panic, at line 60 of `kernel/syscall.c`. The kernel stopped inside `argint`, which `sys_trace` called: `argint` writes the argument to the address that it gets. Give it the address of an `int` of your own: `argint(0, &mask)`. (goes to kernel/syscall.c:60)
 
 ### bit num - 1
 

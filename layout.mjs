@@ -266,6 +266,22 @@ ${editor(sources[first])}
 <div data-output-box><h3 id="output-title">Console</h3>
 <pre class="output lab-console" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 <form class="lab-terminal" data-terminal hidden><label for="lab-line">Type a command for xv6</label><span><input id="lab-line" data-line autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Send</button></span></form>
+<section class="lab-inspect" data-inspect hidden aria-labelledby="inspect-title">
+<h3 id="inspect-title">Look inside the kernel</h3>
+<p>The kernel that you built is running. See its processes, as its table <code>proc[]</code> holds them, and the page table of each.</p>
+<p><button type="button" data-processes>Show the processes</button></p>
+<div class="table-box" data-process-box hidden><table>
+<caption class="visually-hidden">The processes of the kernel</caption>
+<thead><tr><th scope="col">PID</th><th scope="col">Name</th><th scope="col">State</th><th scope="col">Parent</th><th scope="col">Memory</th><th scope="col"><span class="visually-hidden">Page table</span></th></tr></thead>
+<tbody data-process-rows></tbody>
+</table></div>
+<div data-page-box hidden>
+<h4 data-page-title></h4>
+<p>Each line is a virtual address that the page table maps, the physical address of that page, and what may be done there: <strong>R</strong> read, <strong>W</strong> write, <strong>X</strong> run code, and <strong>U</strong> also in user mode. Without U, the process cannot use a page: the trampoline and the trapframe at the top are the kernel’s, and the guard page below the stack has no U so that a stack that grows too far stops with a fault.</p>
+<pre class="output lab-pages" data-page-list tabindex="0"></pre>
+</div>
+<p class="visually-hidden" data-inspect-status role="status"></p>
+</section>
 <p><button type="button" class="lesson-quiet" data-show-answer hidden>Show an answer</button></p>
 <p class="visually-hidden" data-announce role="status"></p>
 <div class="lab-answer" data-answer tabindex="-1" hidden>
