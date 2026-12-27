@@ -219,7 +219,7 @@ async function build({source}) {
 // ---- Kernel labs ----------------------------------------------------------------------------
 // A lab builds the learner's kernel, adds the lab's programs to a copy of the disk, boots, and
 // types the lab's commands at the shell. The machine stays, so that the learner can type more.
-let lab = null, labFiles = null;
+let lab = null, labFiles = null, compilerModule = null;
 
 async function loadLab() {
   if (labFiles) return;
@@ -270,7 +270,7 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   const all = {...labFiles.original, ...files}, kernelFiles = Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('kernel/')));
   let built;
   try {
-    built = await buildKernel({compiler: assets.compiler, files: kernelFiles, original: labFiles.original, prebuilt: labFiles.prebuilt, objects: labFiles.objects});
+    built = await buildKernel({compiler: compilerModule ??= await WebAssembly.compile(assets.compiler), files: kernelFiles, original: labFiles.original, prebuilt: labFiles.prebuilt, objects: labFiles.objects});
   } catch (error) {
     return {ok: false, stage: 'kernel', out: error.message, messages: error.messages ?? [error.message]};
   }
@@ -294,7 +294,7 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   // For the inspector: struct proc as the learner's headers lay it out. Without it, the rest still works.
   try {
     const helper = {...kernelFiles, 'kernel/inspect-layout.c': LAYOUT};
-    machine.layout = readLayout((await compileC(await WebAssembly.compile(assets.compiler), 'kernel/inspect-layout.c', withHeaders('kernel/inspect-layout.c', helper))).bytes);
+    machine.layout = readLayout((await compileC(compilerModule ??= await WebAssembly.compile(assets.compiler), 'kernel/inspect-layout.c', withHeaders('kernel/inspect-layout.c', helper))).bytes);
   } catch { machine.layout = null; }
   const boot = await untilPrompt(machine, limit * 1e6);
   const transcript = [];

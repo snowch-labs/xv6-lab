@@ -277,7 +277,7 @@ ${editor(sources[first])}
 </table></div>
 <div data-page-box hidden>
 <h4 data-page-title></h4>
-<p>Each line is a virtual address that the page table maps, the physical address of that page, and what the process may do there: <strong>R</strong> read, <strong>W</strong> write, <strong>X</strong> run code, <strong>U</strong> in user mode. A page without U is the kernel’s.</p>
+<p>Each line is a virtual address that the page table maps, the physical address of that page, and what may be done there: <strong>R</strong> read, <strong>W</strong> write, <strong>X</strong> run code, and <strong>U</strong> also in user mode. Without U, the process cannot use a page: the trampoline and the trapframe at the top are the kernel’s, and the guard page below the stack has no U so that a stack that grows too far stops with a fault.</p>
 <pre class="output lab-pages" data-page-list tabindex="0"></pre>
 </div>
 <p class="visually-hidden" data-inspect-status role="status"></p>

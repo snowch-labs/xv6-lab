@@ -17,7 +17,7 @@ export function linesOf(bytes, addressOf) {
   }
   const text = (at, i) => { let e = at + i; while (b[e]) e++; return new TextDecoder().decode(b.subarray(at + i, e)); };
   for (const s of sections) s.name = text(sections[u16(62)].offset, s.nameAt);
-  const line = sections.findIndex(s => s.name === '.debug_line'), strs = sections.find(s => s.name === '.debug_line_str');
+  const line = sections.findIndex(s => s.name === '.debug_line'), strs = sections.find(s => s.name === '.debug_line_str'), debugStr = sections.find(s => s.name === '.debug_str');
   if (line < 0) return [];
   // The relocations of .debug_line: offset -> value. An address in a loaded section, or an offset
   // in another (such as .debug_line_str), which is the symbol's value plus the addend.
@@ -49,7 +49,7 @@ export function linesOf(bytes, addressOf) {
         const entry = {};
         for (const [content, form] of formats) {
           let value;
-          if (form === 0x1f || form === 0x0e) { value = strs ? text(strs.offset, word(at.i, 4)) : ''; at.i += 4; }    // line_strp, strp
+          if (form === 0x1f || form === 0x0e) { const from = form === 0x1f ? strs : debugStr; value = from ? text(from.offset, word(at.i, 4)) : ''; at.i += 4; }    // line_strp, strp
           else if (form === 0x08) { value = text(0, at.i); at.i += value.length + 1; }                                  // string
           else if (form === 0x0f) value = uleb(b, at);                                                                   // udata
           else if (form === 0x0b) value = b[at.i++];                                                                     // data1
