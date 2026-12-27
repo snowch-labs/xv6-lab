@@ -224,7 +224,7 @@ index 0000000..6689930
 +.balign 16
 +.global workbench_patch_start
 +workbench_patch_start:
-+.space 65536
++.space 8192
 +.global workbench_patch_end
 +workbench_patch_end:
 diff --git a/user/workbench.c b/user/workbench.c

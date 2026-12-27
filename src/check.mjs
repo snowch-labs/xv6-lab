@@ -20,6 +20,10 @@ export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 
   t3: 28, t4: 29, t5: 30, t6: 31, ...Object.fromEntries(Array.from({length: 32}, (_, n) => ['x' + n, n]))};
 
 export const signed = value => BigInt.asIntN(64, value);
+// After the end of main, a C program on xv6 runs on into whatever follows, and the processor
+// stops it at an instruction it does not have: SIGILL. (A memory fault is SIGSEGV.)
+export const RAN_ON = '`main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.';
+
 export const shown = out => out.replace(/\n$/, '');
 // Whether `out` is the texts of `turns`, one for each process, mixed: each in its own order.
 // xv6's printf writes one byte at a time, so two processes that take turns can mix one line.
@@ -129,7 +133,8 @@ export function verdict(fix, source, results) {
   const [first, start, ...rest] = results;
   const fail = (phase, facts = {}) => {
     const own = hint(fix, phase, {source, result: first, ...facts});
-    return {pass: false, phase, text: own?.text ?? (fix.lang === 'c' ? USUAL_C : USUAL)[phase] ?? fix.general, usual: !own, more: own?.more,
+    const usual = fix.lang === 'c' && phase === 'crash' && first.end.signal === 4 ? RAN_ON : (fix.lang === 'c' ? USUAL_C : USUAL)[phase];
+    return {pass: false, phase, text: own?.text ?? usual ?? fix.general, usual: !own, more: own?.more,
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};

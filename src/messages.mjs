@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Plain words for a program that did not build or did not end well. No page code, so
 // tests can use it. Text in `backticks` is shown as code.
-import {REGISTER} from './check.mjs';
+import {RAN_ON, REGISTER} from './check.mjs';
 
 const NUMBER = /^[-+]?(0x[0-9a-f]+|0b[01]+|\d+)$/i;
 // Characters that a phone keyboard or a copied document puts in place of plain ones.
@@ -128,8 +128,9 @@ function operands(op, code, rows) {
 export const PAST = 'The processor went on past the last line. What the processor runs now is not part of your program.';
 
 // How a program ended, when it did not end well: {line, text}, or null when it did.
-export function endHelp({end, crash}) {
+export function endHelp({end, crash}, lang = 'c') {
   if (!end || end.status !== undefined) return null;
+  if (end.signal === 4 && lang === 'c') return {line: 0, text: RAN_ON};
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
   if (end.memory) return {line: 0, text: 'The program used more memory than this small computer has, so the system stopped the program.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 60 million steps of the simulated computer, so it was stopped.'};

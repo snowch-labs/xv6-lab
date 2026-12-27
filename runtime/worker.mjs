@@ -26,7 +26,8 @@ const PROMPT = '$ ';
 let poisoned = false, zombieCall, symbols, assets, base, parked = null, parking = null, built = null, last = null, stopping = false, busy = false;
 
 const pause = () => new Promise(done => setTimeout(done, 0));
-const text = vm => { let out = '', byte; while ((byte = vm.get_output()) !== 0) out += String.fromCharCode(byte); return out; };
+// Every byte the console showed, zero bytes too: get_output() returns 0 also when there is none.
+const text = vm => String.fromCharCode(...vm.take_output());
 const refused = (code, error) => Object.assign(Error(error), {code});
 
 async function load(progress) {
@@ -183,8 +184,12 @@ async function run(limit = 60) {
   const prompt = out.lastIndexOf(PROMPT);
   if (prompt >= 0 && (end.status !== undefined || end.timeout)) out = out.slice(0, prompt) + out.slice(prompt + PROMPT.length);
   // xv6 ends a process that breaks a rule, and says so.
-  const trap = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=\d+\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/.exec(out);
-  if (trap) { out = out.replace(trap[0], ''); end = {signal: 11, scause: trap[1]}; }
+  // Each process that breaks one says so, and the first one decides how the run ended. An
+  // instruction that the processor does not have (scause 2) is SIGILL, and a fault on memory is SIGSEGV.
+  const TRAP = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=\d+\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/g, trap = TRAP.exec(out);
+  if (trap) { out = out.replace(TRAP, ''); end = {signal: Number(trap[1]) === 2 ? 4 : 11, scause: trap[1]}; }
+  // A zero byte shows nowhere on a screen, so Output shows it as a sign.
+  out = out.replaceAll('\0', '\u2400');
   const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[2])} : null, ms: Math.round(performance.now() - start)};
   last = {build: built, result};
   if (!poisoned) prepare();

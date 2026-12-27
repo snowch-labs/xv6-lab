@@ -131,8 +131,8 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset\ngo"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
-- Hint (broke): The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
+- Output: `"ready\nset\ngo\ngo\n"` · End: `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 
 ### line 7 twice
 
@@ -757,8 +757,49 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset\ngo"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
-- Hint (broke): The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
+- Output: `"ready\nset\ngo\ngo\n"` · End: `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+
+### return 0 above exit(0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  fork();
+  printf("go\n");
+  return 0;
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"` · End: `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+
+### a bad write in place of exit(0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  fork();
+  printf("go\n");
+  *(int*)0x40000000 = 1;
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"` · End: An instruction used a part of memory that the program may not use, so the system stopped the program.
+- Hint (crash): xv6 stopped the program, because it used memory that it may not use. Put back the lines that you did not mean to change.
 
 ### fork() twice in one line
 
