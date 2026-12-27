@@ -29,10 +29,7 @@ export default {
   fork();
   printf("two\\n");
 `),
-  action: 'run',
-  noStep: true,
   output: true,
-  registers: [],
   question: {
     line: 8,
     text: 'What will Output show?',

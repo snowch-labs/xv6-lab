@@ -13,7 +13,7 @@ import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, registers, stepOnly, action, stepIn, ending, hex, whole, memory, instructions, focus} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, focus} = JSON.parse($('lesson-data').textContent);
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -43,8 +43,6 @@ const asGiven = () => !fixing() && same(code.value, given.example);
 const worthKeeping = () => Boolean(record.choice) || record.answered || record.done || record.misses > 0 || ['example', 'fix'].some(mode => !same(work(mode), given[mode]));
 
 let steps = null, bench = null;
-// Whether the program came to its end by Step, and not by Run.
-let through = false;
 // Takes in what another tab has stored since. Where both changed the same thing, this page's change stays.
 function join() {
   const theirs = workIn(read(id)), {mode} = record;
@@ -84,7 +82,6 @@ function draw() {
   $('done').hidden = !record.done;
   end?.show();
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
-  $('run').hidden = Boolean(stepOnly) && !fixing();
   $('to-playground').href = address($('to-playground'), id, code.value, isLesson && fixing());
   if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
@@ -173,10 +170,9 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {registers: () => fixing() && fix.registers || registers, hex, whole, closes: !ending, memory, instructions, focus, fix, on: {
+  bench = mountWorkbench(article, {focus, fix, on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {
-      through = false;
       const clear = () => { $('fix-feedback').hidden = redo.parentNode.hidden = true; };
       if (steps) steps.hold(clear); else clear();
     },
@@ -190,16 +186,9 @@ function mount() {
       miss(source);
       return true;
     },
-    stepped({ran, line, live}) {
-      if (!isLesson) return;
-      // A line can take more than one step. The answer comes when all of it has run.
-      const last = typeof question.until === 'number' ? question.until : question.line;
-      if (live && asGiven() && !['end', 'crash'].includes(question.until) && (!last || (ran === last && line !== ran))) answered(`Line ${ran} has run`);
-    },
     async ended(result, ask) {
-      through = result.ran !== undefined;
       if (fixing()) {
-        if (result.ran !== undefined || result.end.stopped) return;
+        if (result.end.stopped) return;
         const outcome = verdict(fix, code.value, await ask('trials', trials(fix)));
         feedback($('fix-feedback'), outcome.pass, outcome.pass ? (isLesson ? 'Fixed.' : 'Your program is right.') : 'Not right yet.', advice(told, outcome), outcome.output);
         $('fix-feedback').hidden = false;
@@ -207,7 +196,7 @@ function mount() {
         if (outcome.pass) { record.done = true; save(); }
         else if (outcome.phase !== 'stopped') miss(code.value);
         draw();
-      } else if (asGiven() && question.until === 'crash') { if (result.crash) answered(result.crash.past ? 'Ran past its last line' : 'The system stopped the program'); }
+      } else if (asGiven() && question.until === 'crash') { if (result.end.signal) answered('The system stopped the program'); }
       else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'Ran to its end');
     },
   }});
@@ -256,17 +245,15 @@ function mount() {
     announce: $('announce'), redo, fix: {faulty: given.fix}, answer: right, answerText: right,
   };
   const lesson = {
-    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'), follow: action === 'step', stepIn,
+    form, article, code, reset: $('reset'), storage: $('storage'), status: $('status'),
     get output() { return bench.result; },
     get busy() { return bench.busy; },
-    get through() { return through; },
     get mode() { return record.mode; },
     get example() { return work('example'); },
     get fix() { return fixing() ? code.value : record.fix ?? null; },
     get marked() { return record.answered; },
     get choice() { return record.choice; },
     get done() { return record.done; },
-    get live() { return bench.live && !fixing(); },
     get shown() { return bench.ran; },
     get failed() { return bench.failed; },
     get missed() { return bench.missed && {mode: bench.missed}; },

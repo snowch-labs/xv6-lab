@@ -22,7 +22,6 @@ if (look) {
   look.classList.add('is-ready');
   look.querySelector('button').addEventListener('click', () => document.getElementById('manuals-open').click());
 }
-// In the playground Run, Step and the registers stand on the right.
 // No calculator: this course has no numbers to work out.
 // Shown only while the part that saves the course cannot be loaded.
 const missing = document.createElement('p');
