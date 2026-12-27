@@ -415,6 +415,227 @@
 - Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
 - Hint (require, general): Almost. Output is right, but the loop goes through `kmem.freelist` without holding `kmem.lock`. The kernel can switch to another process in the middle of the loop, and that process can take a page off the list, so the loop may follow a page that is no longer free. Call `acquire(&kmem.lock);` before the loop and `release(&kmem.lock);` after it. (goes to kernel/kalloc.c)
 
+### a comment with "while" above acquire
+
+`kernel/kalloc.c`:
+
+```diff
++ // Returns how many bytes of memory are free.
++ uint64
++ kfreemem(void)
++   uint64 n = 0;
++   // hold the lock while counting
++   for(r = kmem.freelist; r; r = r->next)
++     n += PGSIZE;
++   return n;
+```
+
+`kernel/defs.h`:
+
+```diff
++ uint64          kfreemem(void);
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_freemem 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_freemem(void);
++ [SYS_freemem] sys_freemem,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_freemem(void)
++   return kfreemem();
+```
+
+`user/user.h`:
+
+```diff
++ int freemem(void);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("freemem");
+```
+
+- Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
+- PASS: Done. The kernel now says how much memory it has left. `sbrk` took pages off its free list and gave them back, and the child’s 100 pages came back when its parent waited for it.
+
+### a comment with "for" on the line of n
+
+`kernel/kalloc.c`:
+
+```diff
++ // Returns how many bytes of memory are free.
++ uint64
++ kfreemem(void)
++   uint64 n = 0;  // 4096 bytes for each free page
++   for(r = kmem.freelist; r; r = r->next)
++     n += PGSIZE;
++   return n;
+```
+
+`kernel/defs.h`:
+
+```diff
++ uint64          kfreemem(void);
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_freemem 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_freemem(void);
++ [SYS_freemem] sys_freemem,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_freemem(void)
++   return kfreemem();
+```
+
+`user/user.h`:
+
+```diff
++ int freemem(void);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("freemem");
+```
+
+- Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
+- PASS: Done. The kernel now says how much memory it has left. `sbrk` took pages off its free list and gave them back, and the child’s 100 pages came back when its parent waited for it.
+
+### no lock, the brace on the line of kfreemem
+
+`kernel/kalloc.c`:
+
+```diff
++ // Returns how many bytes of memory are free.
++ uint64
++ kfreemem(void) {
++   uint64 n = 0;
++   for(r = kmem.freelist; r; r = r->next)
++     n += PGSIZE;
++   return n;
+```
+
+`kernel/defs.h`:
+
+```diff
++ uint64          kfreemem(void);
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_freemem 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_freemem(void);
++ [SYS_freemem] sys_freemem,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_freemem(void)
++   return kfreemem();
+```
+
+`user/user.h`:
+
+```diff
++ int freemem(void);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("freemem");
+```
+
+- Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
+- Hint (require, general): Almost. Output is right, but the loop goes through `kmem.freelist` without holding `kmem.lock`. The kernel can switch to another process in the middle of the loop, and that process can take a page off the list, so the loop may follow a page that is no longer free. Call `acquire(&kmem.lock);` before the loop and `release(&kmem.lock);` after it. (goes to kernel/kalloc.c)
+
+### uint64 freemem(void); in user.h
+
+`kernel/kalloc.c`:
+
+```diff
++ // Returns how many bytes of memory are free.
++ uint64
++ kfreemem(void)
++   uint64 n = 0;
++   for(r = kmem.freelist; r; r = r->next)
++     n += PGSIZE;
++   return n;
+```
+
+`kernel/defs.h`:
+
+```diff
++ uint64          kfreemem(void);
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_freemem 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_freemem(void);
++ [SYS_freemem] sys_freemem,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_freemem(void)
++   return kfreemem();
+```
+
+`user/user.h`:
+
+```diff
++ uint64 freemem(void);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("freemem");
+```
+
+- Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
+- PASS: Done. The kernel now says how much memory it has left. `sbrk` took pages off its free list and gave them back, and the child’s 100 pages came back when its parent waited for it.
+
 ### no release
 
 `kernel/kalloc.c`:

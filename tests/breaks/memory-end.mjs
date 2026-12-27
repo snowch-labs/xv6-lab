@@ -5,6 +5,8 @@ import {COMMON, edited} from './common.mjs';
 export default answer => edited(answer, [
   ['sbrk(5000), one byte too few', ['sbrk(8192)', 'sbrk(5000)']],
   ['sbrk(4097)', ['sbrk(8192)', 'sbrk(4097)']],
+  ['sbrk(4096 + 1)', ['sbrk(8192)', 'sbrk(4096 + 1)']],
+  ['sbrk(4096 + 905), just enough', ['sbrk(8192)', 'sbrk(4096 + 905)']],
   ['sbrk(5001), just enough', ['sbrk(8192)', 'sbrk(5001)']],
   ['sbrk(4096) as given', ['sbrk(8192)', 'sbrk(4096)']],
   ['sbrk(4096) twice', ['  char *p = sbrk(8192);\n', '  char *p = sbrk(4096);\n  sbrk(4096);\n']],

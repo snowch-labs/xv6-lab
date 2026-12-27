@@ -526,7 +526,7 @@ main(void)
 ```
 
 - Output: `"ok\n"`
-- Hint (without): The program gives back 4096 bytes twice, but it asked for them only once, so one of the two gives back memory that it had from the start. Give the page back once, after `write`.
+- Hint (without): The program gives the page back and then asks for one again. Ask once, and give it back once, after `write`.
 
 ### sbrk(-4096) above the letters
 
@@ -573,7 +573,7 @@ main(void)
 ```
 
 - Output: `"␀␀␀"`
-- Hint (without): The program gives back 4096 bytes twice, but it asked for them only once, so one of the two gives back memory that it had from the start. Give the page back once, after `write`.
+- Hint (without): The program gives the page back and then asks for one again. Ask once, and give it back once, after `write`.
 
 ### sbrk(4096) in place of sbrk(-4096)
 

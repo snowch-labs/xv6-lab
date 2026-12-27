@@ -10,5 +10,6 @@ export default answer => edited(answer, [
   ['the loop runs once', ['i < 2', 'i < 1']],
   ['the child gives the memory back', ['        printf("got it\\n");\n', '        printf("got it\\n");\n      sbrk(-10000000);\n']],
   ['no exit in the child', ['      exit(0);\n', '']],
+  ['if and else with braces in the child', ['      if (p == (char *)-1)\n        printf("no memory\\n");\n      else\n        printf("got it\\n");\n', '      if (p == (char *)-1) {\n        printf("no memory\\n");\n      } else {\n        printf("got it\\n");\n      }\n']],
   ...COMMON,
 ]);

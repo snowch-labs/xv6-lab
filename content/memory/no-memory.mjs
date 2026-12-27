@@ -24,7 +24,7 @@ export default {
   objective: 'Say what `sbrk` gives back when the kernel has not enough memory.',
   intro: [
     'The simulated computer has 16 MB of memory. Line 7 asks for 100,000,000 bytes, about 100 MB.',
-    {strong: 'The C here:', text: '`(char *)-1` is -1 written as an address. `sbrk` gives back an address, so this is how it says -1. `else` runs the line under it when the `if` does not run its own.'},
+    {strong: 'The C here:', text: '`(char *)-1` is -1 written as an address. `sbrk` gives back an address, so this is how it says -1. An `if` without braces runs only the one line under it, and `else` runs the line under it when the `if` does not run its own.'},
   ],
   focus: [7],
   program: c(`  char *p = sbrk(100000000);

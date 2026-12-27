@@ -59,7 +59,7 @@ export default {
     'The kernel can now give that page to any process that asks. An address in memory that was given back must not be used again.',
   ],
   tries: ['Put a copy of line 10 above line 9. Guess what Output shows now, and then run the program.'],
-  takeaway: '`sbrk` with a negative number gives memory back. After that, the process cannot use it.',
+  takeaway: '`sbrk` with a negative number gives memory back. After that, the process must not use it.',
   fix: {
     lang: 'c',
     focus: [11],
@@ -77,8 +77,8 @@ export default {
       {source: String.raw`^(?<![^])(?![^]*${GIVE_BACK})`, text: 'Keep `sbrk(-4096);`: the program should give the page back when it no longer needs it.'},
       {source: String.raw`^(?<![^])(?![^]*\bp\s*\[\s*0\s*\]\s*=\s*'o'\s*;)`, text: 'Keep `p[0] = \'o\';` and the lines under it: the program should write the letters into its page.'},
       {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"|\bprintf\s*\(`, text: 'Keep `write(1, p, 3)`: the program should show the bytes that it put into its page.'},
-      {source: String.raw`${GIVE_BACK}[^]*${GIVE_BACK}`, text: 'The program gives back 4096 bytes twice, but it asked for them only once, so one of the two gives back memory that it had from the start. Give the page back once, after `write`.'},
       {source: String.raw`${GIVE_BACK}[^]*\bsbrk\s*\(\s*4096\s*\)`, text: 'The program gives the page back and then asks for one again. Ask once, and give it back once, after `write`.'},
+      {source: String.raw`${GIVE_BACK}[^]*${GIVE_BACK}`, text: 'The program gives back 4096 bytes twice, but it asked for them only once, so one of the two gives back memory that it had from the start. Give the page back once, after `write`.'},
     ],
     hints: [
       {phase: 'output', out: '^$', source: String.raw`${GIVE_BACK}[^]*\bwrite\s*\(`, text: 'Nothing showed. `sbrk(-4096)` gave the page back before `write` came to it. The kernel then could not read the bytes at `p`, so `write` wrote nothing.',

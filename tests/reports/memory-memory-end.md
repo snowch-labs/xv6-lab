@@ -359,6 +359,46 @@ main(void)
 - Output: `"z\n"`
 - Hint (without): Output is right, but `p[5000]` is past the bytes that the program asked for: `sbrk(n)` gives `p[0]` to `p[n - 1]`. The kernel gave a whole page, so xv6 did not stop the program this time. Ask for at least 5001 bytes.
 
+### sbrk(4096 + 1)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *p = sbrk(4096 + 1);
+  p[0] = 'a';
+  p[5000] = 'z';
+  printf("%c\n", p[5000]);
+  exit(0);
+}
+```
+
+- Output: `"z\n"`
+- Hint (without): Output is right, but `p[5000]` is past the bytes that the program asked for: `sbrk(n)` gives `p[0]` to `p[n - 1]`. The kernel gave a whole page, so xv6 did not stop the program this time. Ask for at least 5001 bytes.
+
+### sbrk(4096 + 905), just enough
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *p = sbrk(4096 + 905);
+  p[0] = 'a';
+  p[5000] = 'z';
+  printf("%c\n", p[5000]);
+  exit(0);
+}
+```
+
+- Output: `"z\n"`
+- PASS (pass): The process asked for every byte that it uses.
+
 ### sbrk(5001), just enough
 
 ```c

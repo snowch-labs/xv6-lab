@@ -15,8 +15,8 @@ ${body}  exit(0);
 // end, and the page's own words say so.
 const ENDS = String.raw`(?<![^])(?=[^]*\bexit\s*\(\s*0\s*\)\s*;\s*\}\s*(?![^]))`;
 
-// Asks for 4097 to 5000 bytes: p[5000] is past them, but in the same page, so xv6 does not stop it.
-const TOO_FEW = String.raw`\bsbrk\s*\(\s*(?:409[7-9]|4[1-9]\d\d|5000)\s*\)`;
+// Asks for 4097 to 5000 bytes, also as 4096 + n: p[5000] is past them, but in the same page, so xv6 does not stop it.
+const TOO_FEW = String.raw`\bsbrk\s*\(\s*(?:409[7-9]|4[1-9]\d\d|5000|4096\s*\+\s*(?:[1-9]\d?|[1-8]\d\d|90[0-4]))\s*\)`;
 
 export default {
   id: 'memory-end',
@@ -61,12 +61,13 @@ export default {
     'The kernel gives memory in whole pages of 4096 bytes. If a program asks for 100 bytes, a few bytes past them may still be in its page, and xv6 does not stop it there. Use only the bytes that you asked for.',
   ],
   tries: ['Change 4096 to 8192 on line 7. Guess what Output shows now, and then run the program.'],
-  takeaway: 'A process can use only the memory that it has. Past the end, xv6 stops it.',
+  takeaway: 'A process may use only the memory that it asked for. Past the end of its pages, xv6 stops it.',
   fix: {
     lang: 'c',
     focus: [7],
     goal: ['Output should show this line:', {code: 'z'},
-      'The program writes to `p[0]` and to `p[5000]`, so it needs 5001 bytes. Change it so that it asks for enough memory.'],
+      'The program writes to `p[0]` and to `p[5000]`, so it needs 5001 bytes. Change it so that it asks for enough memory.',
+      {strong: 'The C here:', text: '`%c` in the text of `printf` shows one character.'}],
     program: c(`  char *p = sbrk(4096);
   p[0] = 'a';
   p[5000] = 'z';

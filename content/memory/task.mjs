@@ -43,9 +43,10 @@ main(void)
 }
 `;
 
-// In kernel/kalloc.c: a function body, from its `{` to its `}`, with a loop that follows `->next`
-// before any acquire(): the list is read without its lock.
-const UNLOCKED = String.raw`\n\{\n(?:(?!\n\}|acquire\s*\()[^])*?\b(?:for|while)\b(?:(?!\n\})[^])*?->\s*next`;
+// In kernel/kalloc.c: from a `{`, a loop that follows `->next` before any acquire() and before the
+// function's closing `}` at the start of a line: the list is read without its lock. The loop is
+// `for (` or `while (`, so that a comment with the word "for" or "while" does not count.
+const UNLOCKED = String.raw`\)\s*\{(?:(?!\n\}|acquire\s*\()[^])*?\b(?:for|while)\s*\((?:(?!\n\})[^])*?->\s*next`;
 
 export default {
   id: 'task',
@@ -73,7 +74,7 @@ export default {
     expect: ['sbrk took 10 pages\ngave back 10 pages', 'child: 100 pages\nmissing: 0 pages'],
     require: [
       {file: 'kernel/syscall.h', distinct: String.raw`^\s*#\s*define\s+SYS_\w+\s+(\d+)`, text: 'Two calls in `kernel/syscall.h` have the same number now, so the table in `kernel/syscall.c` has one function for both, and the other call is lost. Give `SYS_freemem` a number that no other call has, such as 22.'},
-      {file: 'user/user.h', source: String.raw`\bint\s+freemem\s*\(\s*(?:void)?\s*\)\s*;`, text: 'Output is right, but `user/user.h` does not declare `freemem`. Programs know the calls from `user/user.h`: add `int freemem(void);` with the others.'},
+      {file: 'user/user.h', source: String.raw`\b(?:int|uint|uint64|long)\s+freemem\s*\(\s*(?:void)?\s*\)\s*;`, text: 'Output is right, but `user/user.h` does not declare `freemem`. Programs know the calls from `user/user.h`: add `int freemem(void);` with the others.'},
       {file: 'kernel/defs.h', source: String.raw`\buint64\s+kfreemem\s*\(\s*(?:void)?\s*\)\s*;`, text: 'Output is right, but `kernel/defs.h` does not declare `kfreemem`. A file that calls a function that it does not know guesses that it gives back an `int`, which has room for only 32 of the 64 bits of a `uint64`. Add `uint64 kfreemem(void);` under `// kalloc.c`.'},
       {file: 'kernel/kalloc.c', source: String.raw`^(?<![^])(?![^]*${UNLOCKED})`, text: 'Output is right, but the loop goes through `kmem.freelist` without holding `kmem.lock`. The kernel can switch to another process in the middle of the loop, and that process can take a page off the list, so the loop may follow a page that is no longer free. Call `acquire(&kmem.lock);` before the loop and `release(&kmem.lock);` after it.'},
     ],
