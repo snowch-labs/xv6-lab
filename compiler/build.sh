@@ -29,7 +29,7 @@ cd "$work"
 export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
 
 echo "== toolchain: $SDK"
-curl -fsSL "$SDK_URL" -o sdk.tar.gz
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SDK_URL" -o sdk.tar.gz
 echo "$SDK_SHA256  sdk.tar.gz" | sha256sum -c - >/dev/null
 tar xzf sdk.tar.gz
 sdk="$work/$SDK"
@@ -92,12 +92,12 @@ else
   sed -n '/^Permission/,$p' "$licence"
   for f in LICENSE LICENSE-MIT LICENSE-APACHE-LLVM libc-top-half/musl/COPYRIGHT libc-bottom-half/cloudlibc/LICENSE; do
     echo; echo "== wasi-libc: $f =="; echo
-    curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/$f"
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/$f"
   done
   echo; echo "== wasi-libc: dlmalloc/src/malloc.c (its notice) =="; echo
-  curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/dlmalloc/src/malloc.c" | sed -n '2,5p'
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/dlmalloc/src/malloc.c" | sed -n '2,5p'
   echo; echo "== LLVM: compiler-rt/LICENSE.TXT =="; echo
-  curl -fsSL "$raw/llvm/llvm-project/$LLVM_COMMIT/compiler-rt/LICENSE.TXT"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$raw/llvm/llvm-project/$LLVM_COMMIT/compiler-rt/LICENSE.TXT"
 } > "$src/NOTICE-tcc.txt"
 fi
 cp "$src/tinycc/COPYING" "$src/COPYING-TCC.txt"
