@@ -291,10 +291,28 @@ index 75bb96c..9a4492f 100644
 +codegen-units = 1
 +panic = "abort"
 diff --git a/src/cpu.rs b/src/cpu.rs
-index aa20266..4ac1f13 100644
+index aa20266..e3caf71 100644
 --- a/src/cpu.rs
 +++ b/src/cpu.rs
-@@ -734,8 +734,11 @@ impl Cpu {
+@@ -328,7 +328,16 @@ impl Cpu {
+ 				return result;
+ 			},
+ 			Err(()) => {
+-				panic!("Unknown instruction PC:{:x} WORD:{:x}", instruction_address, original_word);
++				// As the processor does: an illegal-instruction exception with the instruction's
++				// bits in tval, so that the operating system can end the program. (This emulator
++				// used to panic here, which stopped the whole machine.)
++				return Err(Trap {
++					trap_type: TrapType::IllegalInstruction,
++					value: match (original_word & 0x3) == 0x3 {
++						true => original_word as u64,
++						false => (original_word & 0xffff) as u64
++					}
++				});
+ 			}
+ 		};
+ 	}
+@@ -734,8 +743,11 @@ impl Cpu {
  				self.csr[CSR_MIE_ADDRESS as usize] |= value & 0x222;
  			},
  			CSR_SIP_ADDRESS => {
@@ -308,7 +326,7 @@ index aa20266..4ac1f13 100644
  			},
  			CSR_MIDELEG_ADDRESS => {
  				self.csr[address as usize] = value & 0x666; // from qemu
-@@ -3564,6 +3567,35 @@ mod test_cpu {
+@@ -3564,11 +3576,59 @@ mod test_cpu {
  		Cpu::new(Box::new(DummyTerminal::new()))
  	}
  
@@ -344,6 +362,140 @@ index aa20266..4ac1f13 100644
  	#[test]
  	fn initialize() {
  		let _cpu = create_cpu();
+ 	}
+ 
++	#[test]
++	fn unknown_instruction_is_an_illegal_instruction_trap() {
++		let mut cpu = create_cpu();
++		cpu.get_mut_mmu().init_memory(4);
++		cpu.update_pc(DRAM_BASE);
++		// 0xffffffff decodes to no instruction.
++		match cpu.get_mut_mmu().store_word(DRAM_BASE, 0xffffffff) {
++			Ok(()) => {},
++			Err(_e) => panic!("Failed to store")
++		};
++		match cpu.tick_operate() {
++			Ok(()) => panic!("An unknown instruction ran"),
++			Err(trap) => {
++				assert!(matches!(trap.trap_type, TrapType::IllegalInstruction));
++				assert_eq!(0xffffffff, trap.value);
++			}
++		};
++	}
++
+ 	#[test]
+ 	fn update_pc() {
+ 		let mut cpu = create_cpu();
+diff --git a/src/default_terminal.rs b/src/default_terminal.rs
+index fd9b8ae..93b4e6d 100644
+--- a/src/default_terminal.rs
++++ b/src/default_terminal.rs
+@@ -37,4 +37,23 @@ impl Terminal for DefaultTerminal {
+ 			false => 0
+ 		}
+ 	}
++
++	fn take_output(&mut self) -> Vec<u8> {
++		std::mem::take(&mut self.output_data)
++	}
++}
++
++#[cfg(test)]
++mod test_default_terminal {
++	use super::*;
++
++	#[test]
++	fn take_output_keeps_zero_bytes() {
++		let mut terminal = DefaultTerminal::new();
++		for byte in [b'a', 0, b'b'] {
++			terminal.put_byte(byte);
++		}
++		assert_eq!(vec![b'a', 0, b'b'], terminal.take_output());
++		assert_eq!(Vec::<u8>::new(), terminal.take_output());
++	}
+ }
+\ No newline at end of file
+diff --git a/src/device/uart.rs b/src/device/uart.rs
+index 9df6473..7af4c59 100644
+--- a/src/device/uart.rs
++++ b/src/device/uart.rs
+@@ -16,6 +16,7 @@ pub struct Uart {
+ 	clock: u64,
+ 	rbr: u8, // receiver buffer register
+ 	thr: u8, // transmitter holding register
++	thr_full: bool, // whether thr holds a byte to send: the byte itself may be zero
+ 	ier: u8, // interrupt enable register
+ 	iir: u8, // interrupt identification register
+ 	lcr: u8, // line control register
+@@ -34,6 +35,7 @@ impl Uart {
+ 			clock: 0,
+ 			rbr: 0,
+ 			thr: 0,
++			thr_full: false,
+ 			ier: 0,
+ 			iir: 0,
+ 			lcr: 0,
+@@ -68,9 +70,10 @@ impl Uart {
+ 
+ 		// Writes output.
+ 		// 0x10 is just an arbitary number @TODO: Fix me
+-		if (self.clock % 0x10) == 0 && self.thr != 0 {
++		if (self.clock % 0x10) == 0 && self.thr_full {
+ 			self.terminal.put_byte(self.thr);
+ 			self.thr = 0;
++			self.thr_full = false;
+ 			self.lsr |= LSR_THR_EMPTY;
+ 			self.update_iir();
+ 			if (self.ier & IER_THREINT_BIT) != 0 {
+@@ -101,7 +104,7 @@ impl Uart {
+ 
+ 	fn update_iir(&mut self) {
+ 		let rx_ip = (self.ier & IER_RXINT_BIT) != 0 && self.rbr != 0;
+-		let thre_ip = (self.ier & IER_THREINT_BIT) != 0 && self.thr == 0;
++		let thre_ip = (self.ier & IER_THREINT_BIT) != 0 && !self.thr_full;
+ 
+ 		// Which should be prioritized RX interrupt or THRE interrupt?
+ 		if rx_ip {
+@@ -155,6 +158,7 @@ impl Uart {
+ 			0x10000000 => match (self.lcr >> 7) == 0 {
+ 				true => {
+ 					self.thr = value;
++					self.thr_full = true;
+ 					self.lsr &= !LSR_THR_EMPTY;
+ 					self.update_iir();
+ 				},
+@@ -166,7 +170,7 @@ impl Uart {
+ 					// but some drivers seem to rely on it.
+ 					if (self.ier & IER_THREINT_BIT) == 0 &&
+ 						(value & IER_THREINT_BIT) != 0 &&
+-						self.thr == 0 {
++						!self.thr_full {
+ 						self.thre_ip = true;
+ 					}
+ 					self.ier = value;
+@@ -192,3 +196,22 @@ impl Uart {
+ 		&mut self.terminal
+ 	}
+ }
++
++#[cfg(test)]
++mod test_uart {
++	use super::*;
++	use default_terminal::DefaultTerminal;
++
++	#[test]
++	fn a_zero_byte_is_sent_and_the_transmitter_empties() {
++		let mut uart = Uart::new(Box::new(DefaultTerminal::new()));
++		for byte in [0u8, b'a'] {
++			uart.store(0x10000000, byte);
++			for _ in 0..0x20 {
++				uart.tick();
++			}
++			assert!(uart.load(0x10000005) & LSR_THR_EMPTY != 0);
++		}
++		assert_eq!(vec![0, b'a'], uart.terminal.take_output());
++	}
++}
 diff --git a/src/mmu.rs b/src/mmu.rs
 index 82104ae..857d04f 100644
 --- a/src/mmu.rs
@@ -464,6 +616,29 @@ index 82104ae..857d04f 100644
  impl MemoryWrapper {
  	fn new() -> Self {
  		MemoryWrapper {
+diff --git a/src/terminal.rs b/src/terminal.rs
+index eb5a556..3a5da0a 100644
+--- a/src/terminal.rs
++++ b/src/terminal.rs
+@@ -10,6 +10,18 @@ pub trait Terminal {
+ 	/// This method returns zero if the buffer is empty.
+ 	fn get_output(&mut self) -> u8;
+ 
++	/// Takes every output byte that waits, zero bytes too. (`get_output()` returns zero both for
++	/// a zero byte and for no output.) A terminal that does not have its own way loses zero bytes.
++	fn take_output(&mut self) -> Vec<u8> {
++		let mut bytes = vec![];
++		loop {
++			match self.get_output() {
++				0 => return bytes,
++				byte => bytes.push(byte)
++			}
++		}
++	}
++
+ 	/// Puts an input ascii byte data to input buffer.
+ 	/// The data is expected to be read by `Emulator` via `get_input()`
+ 	/// and be handled.
 diff --git a/wasm/Cargo.toml b/wasm/Cargo.toml
 index 98c1182..518c02c 100644
 --- a/wasm/Cargo.toml
@@ -482,3 +657,19 @@ index 98c1182..518c02c 100644
 -crate-type = ["cdylib"]
 \ No newline at end of file
 +crate-type = ["cdylib"]
+diff --git a/wasm/src/lib.rs b/wasm/src/lib.rs
+index 9a81d1f..0dc3f29 100644
+--- a/wasm/src/lib.rs
++++ b/wasm/src/lib.rs
+@@ -239,6 +239,11 @@ impl WasmRiscv {
+ 		self.emulator.get_mut_terminal().get_output()
+ 	}
+ 
++	/// Takes every output byte that waits, zero bytes too, as a `Uint8Array`.
++	pub fn take_output(&mut self) -> Vec<u8> {
++		self.emulator.get_mut_terminal().take_output()
++	}
++
+ 	/// Puts ascii code byte sent from terminal to the emulator.
+ 	///
+ 	/// # Arguments

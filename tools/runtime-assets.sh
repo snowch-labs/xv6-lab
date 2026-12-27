@@ -8,11 +8,12 @@
 #
 # What it makes, and from what:
 # - xv6 (MIT): mit-pdos/xv6-riscv at d7c0a1b with tools/guest/xv6.patch. The kernel
-#   (kernel.bin), the disk (fs.bin), the program base (user-base.bin, the `workbench` program
-#   with its link slot cut from 64 KiB to 8 KiB, so that exec() reads 13 blocks and not 69),
+#   (kernel.bin), the disk (fs.bin), the program base (user-base.bin, the `workbench` program,
+#   whose link slot the patch makes 8 KiB, so that exec() reads 13 blocks and not 69),
 #   the headers a program may include (headers.json), and the source (xv6-source.tar.gz).
 # - The emulator (MIT): takahirox/riscv-rust at 8ee69d7 with tools/emulator/riscv-rust.patch
-#   (two corrections, and the Cargo lockfile). riscv_emu_rust_wasm*, and its source.
+#   (four corrections, a way to read zero bytes of output, and the Cargo lockfile; its
+#   tests run first). riscv_emu_rust_wasm*, and its source.
 # - The C compiler (LGPL-2.1-or-later): TinyCC, from compiler/build.sh.
 # Every file has an extension that says what it is, because a host serves a file by its extension.
 set -eu
@@ -50,8 +51,6 @@ make -s -C "$work/guest" TOOLPREFIX=riscv64-linux-gnu- kernel/kernel fs.img >/de
 # Without debug sections, which hold paths of the computer that built them. The symbols stay.
 riscv64-linux-gnu-strip --strip-debug -R .comment -o "$out/kernel.bin" "$work/guest/kernel/kernel"
 node "$here/tools/strip-image.mjs" "$here/runtime/workbench/filesystem.js" "$work/guest/fs.img" "$out/fs.bin"
-sed -i 's/\.space 65536/.space 8192/' "$work/guest/user/workbench-slot.S"
-make -s -C "$work/guest" TOOLPREFIX=riscv64-linux-gnu- user/_workbench >/dev/null
 riscv64-linux-gnu-strip --strip-debug -R .comment -o "$out/user-base.bin" "$work/guest/user/_workbench"
 # The headers that a program may include: every .h file of kernel/ and user/.
 python3 -I - "$work/xv6-source" "$out/headers.json" <<'EOF'
@@ -68,6 +67,7 @@ fetch "$EMU_REPO" "$EMU_COMMIT" riscv-rust
 pack riscv-rust "$out/riscv-rust-source.tar.gz"
 cp "$work/riscv-rust/LICENSE" "$out/LICENSE-riscv-rust.txt"
 cp "$here/tools/emulator/LICENSES-runtime-dependencies.txt" "$out/"
+cargo "+$RUST" test -q --locked --manifest-path "$work/riscv-rust/Cargo.toml" --target-dir "$work/target" -p riscv_emu_rust >/dev/null
 cargo "+$RUST" build -q --locked --manifest-path "$work/riscv-rust/Cargo.toml" --target-dir "$work/target" -p riscv_emu_rust_wasm --release --target wasm32-unknown-unknown \
   --config "build.rustflags=['--remap-path-prefix=$work=/build','--remap-path-prefix=$HOME=/home']"
 wasm-bindgen "$work/target/wasm32-unknown-unknown/release/riscv_emu_rust_wasm.wasm" --target web --out-dir "$out"

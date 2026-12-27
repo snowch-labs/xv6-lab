@@ -366,7 +366,7 @@ export function mountWorkbench(root, {registers = [], hex = false, whole = false
     stepping = false; next = 0; ui.restart.hidden = true;
     ran = built;
     if (result.end.stopped || result.end.timeout) missed = here;
-    const help = endHelp(result);
+    const help = endHelp(result, built);
     drawExit(result);
     if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text); return; }
     say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');

@@ -131,8 +131,8 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset\ngo"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
-- Hint (broke): The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
+- Output: `"ready\nset\ngo\ngo\n"` · End: The program has no `exit(0)`, so after its last line it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): The program has no `exit(0)`, so after its last line it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 
 ### line 7 twice
 
@@ -757,8 +757,8 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset\ngo"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
-- Hint (broke): The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
+- Output: `"ready\nset\ngo\ngo\n"` · End: The program has no `exit(0)`, so after its last line it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): The program has no `exit(0)`, so after its last line it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 
 ### fork() twice in one line
 
