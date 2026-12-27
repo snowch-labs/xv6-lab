@@ -198,6 +198,42 @@ main(void)
 - Hint (output): `echo` showed only `there`. The first text in the list is the program’s name, so `echo` does not show it. What should the first text be?
 - Again: Make the list `{"echo", "hi", "there", 0}`.
 
+### x as the first text
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *argv[] = {"x", "hi", "there", 0};
+  exec("echo", argv);
+  exit(0);
+}
+```
+
+- Output: `"hi there\n"`
+- Hint (without): Output is right, because xv6’s `echo` does not look at the first text. But by custom the first text is the program’s name: make it `"echo"`.
+
+### an empty first text
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *argv[] = {"", "hi", "there", 0};
+  exec("echo", argv);
+  exit(0);
+}
+```
+
+- Output: `"hi there\n"`
+- Hint (without): Output is right, because xv6’s `echo` does not look at the first text. But by custom the first text is the program’s name: make it `"echo"`.
+
 ### no 0 at the end
 
 ```c

@@ -649,7 +649,7 @@ main(void)
 ```
 
 - Output: `"sum is 5\n"`
-- Hint (also): Output is right here, but when the child works out `4 + 4` the parent should show 8, and it does not. Let the child send `sum`, and show what `wait` gives.
+- Hint (without): Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.
 
 ### the sum worked out in the parent
 
@@ -723,6 +723,103 @@ main(void)
 
 - Output: `""`
 - Hint (output): Nothing showed: no process came to the `printf`. Is it still there, and does an `exit` end the parent before it?
+
+### the parent works it out after wait, the child sends 0
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int sum = 0;
+  int status;
+  if (fork() == 0) {
+    sum = 2 + 3;
+    exit(0);
+  }
+  wait(&status);
+  sum = 2 + 3;
+  printf("sum is %d\n", sum);
+  exit(0);
+}
+```
+
+- Output: `"sum is 5\n"`
+- Hint (without): Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.
+
+### sum worked out above fork, the parent shows sum
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int sum = 0;
+  int status;
+  sum = 2 + 3;
+  if (fork() == 0) {
+    exit(0);
+  }
+  wait(&status);
+  printf("sum is %d\n", sum);
+  exit(0);
+}
+```
+
+- Output: `"sum is 5\n"`
+- Hint (without): Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.
+
+### int sum = 2 + 3 on line 7, the child sends 0, the parent shows sum
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int sum = 2 + 3;
+  int status;
+  if (fork() == 0) {
+    exit(0);
+  }
+  wait(&status);
+  printf("sum is %d\n", sum);
+  exit(0);
+}
+```
+
+- Output: `"sum is 5\n"`
+- Hint (without): Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.
+
+### the child sends it, the parent copies status into sum
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int sum = 0;
+  int status;
+  if (fork() == 0) {
+    sum = 2 + 3;
+    exit(sum);
+  }
+  wait(&status);
+  sum = status;
+  printf("sum is %d\n", sum);
+  exit(0);
+}
+```
+
+- Output: `"sum is 5\n"`
+- PASS (pass): The child sent its result through its exit status, because the two processes do not share memory.
 
 ### no fork
 

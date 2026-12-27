@@ -61,7 +61,7 @@ export default {
 `),
     expect: {out: 'hi there'},
     without: [
-      {source: String.raw`\{\s*"(?!echo")[^"]*"\s*,\s*"hi"`, out: '^hi there$', text: 'Output is right, because xv6\u2019s `echo` does not look at the first text. But by custom the first text is the program\u2019s name: make it `"echo"`.'},
+      {source: String.raw`\{\s*"(?!echo")[^"]*"\s*,\s*"hi"`, out: '^hi there\\n?$', text: 'Output is right, because xv6\u2019s `echo` does not look at the first text. But by custom the first text is the program\u2019s name: make it `"echo"`.'},
       {source: String.raw`^(?<![^])(?![^]*\bexec\s*\(\s*"echo"\s*,\s*argv\s*\))`, text: 'Keep `exec("echo", argv)`: `echo` should show the line.'},
       {source: String.raw`\bprintf\s*\(\s*"[^"]*\b(?:hi|there)\b`, text: 'Let `echo` show the line, with the right list of texts. This lesson is about that list.'},
     ],

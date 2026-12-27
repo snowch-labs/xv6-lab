@@ -4,6 +4,8 @@ import {COMMON, edited} from './common.mjs';
 
 export default answer => edited(answer, [
   ['the list unchanged', ['{"echo", "hi", "there", 0}', '{"hi", "there", 0}']],
+  ['x as the first text', ['{"echo", "hi"', '{"x", "hi"']],
+  ['an empty first text', ['{"echo", "hi"', '{"", "hi"']],
   ['no 0 at the end', ['"there", 0}', '"there"}']],
   ['hi there as one text', ['{"echo", "hi", "there", 0}', '{"echo", "hi there", 0}']],
   ['echo last', ['{"echo", "hi", "there", 0}', '{"hi", "there", "echo", 0}']],
