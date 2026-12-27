@@ -93,7 +93,6 @@ export function linkKernel(inputs) {
       if (globals.has(s.name) && s.bind === 1 && globals.get(s.name).bind === 1) throw new Error(`${s.name}: defined twice (${globals.get(s.name).object.name}, ${o.name})`);
       if (!globals.has(s.name) || globals.get(s.name).bind === 2) globals.set(s.name, {...s, object: o});
     }
-  for (const name of Object.keys(marks)) if (globals.has(name)) throw new Error(`${name}: kernel.ld gives it its value; ${globals.get(name).object.name} defines it too`);
   for (const [o, r] of gotWanted) { const s = symbolOf(o, r.symbol), key = keyOf(o, s); if (!got.has(key)) { got.set(key, at); at += 8; } }
   data[1] = at;
   // .bss
@@ -103,6 +102,7 @@ export function linkKernel(inputs) {
   for (const o of objects) for (const s of o.symbols)
     if (s.section === COMMON && !globals.has(s.name) && !commons.has(s.name)) { at = align(at, s.value); commons.set(s.name, at); at += s.size; }
   marks.end = at;
+  for (const name of Object.keys(marks)) if (globals.has(name)) throw new Error(`${name}: kernel.ld gives it its value; ${globals.get(name).object.name} defines it too`);
   const bss = [bssStart, at];
 
   function addressOf(o, s) {

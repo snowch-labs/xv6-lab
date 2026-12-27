@@ -10,7 +10,8 @@
 # - xv6 (MIT): mit-pdos/xv6-riscv at d7c0a1b with tools/guest/xv6.patch. The kernel
 #   (kernel.bin), the disk (fs.bin), the program base (user-base.bin, the `workbench` program,
 #   whose link slot the patch makes 8 KiB, so that exec() reads 13 blocks and not 69),
-#   the headers a program may include (headers.json), and the source (xv6-source.tar.gz).
+#   the headers a program may include (headers.json), the source (xv6-source.tar.gz), and for
+#   kernel labs the kernel's sources (kernel-sources.json) and objects (kernel-objects.tar).
 # - The emulator (MIT): takahirox/riscv-rust at 8ee69d7 with tools/emulator/riscv-rust.patch
 #   (four corrections, a way to read zero bytes of output, and the Cargo lockfile; its
 #   tests run first). riscv_emu_rust_wasm*, and its source.
@@ -59,6 +60,20 @@ root = pathlib.Path(sys.argv[1])
 files = {str(p.relative_to(root)): p.read_text() for folder in ['kernel', 'user'] for p in sorted((root / folder).glob('*.h'))}
 pathlib.Path(sys.argv[2]).write_text(json.dumps(files, separators=(',', ':')))
 EOF
+# For kernel labs: the kernel's own source files and usys.pl, which the page builds a changed
+# kernel from (kernel-sources.json), and the objects of this build, which it links for the files
+# that the learner did not change (kernel-objects.tar, without debug sections).
+python3 -I - "$work/xv6-source" "$out/kernel-sources.json" <<'EOF'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+files = {str(p.relative_to(root)): p.read_text() for pattern in ['kernel/*.c', 'kernel/*.S'] for p in sorted(root.glob(pattern))}
+files['user/usys.pl'] = (root / 'user/usys.pl').read_text()
+files['Makefile'] = (root / 'Makefile').read_text()   # its OBJS: the order of the kernel's objects
+pathlib.Path(sys.argv[2]).write_text(json.dumps(files, separators=(',', ':')))
+EOF
+mkdir "$work/objects"
+for o in "$work"/guest/kernel/*.o; do riscv64-linux-gnu-strip --strip-debug -R .comment -o "$work/objects/${o##*/}" "$o"; done
+tar -C "$work/objects" --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$out/kernel-objects.tar" .
 
 echo "== kernel linker"
 # runtime/kernel-link.mjs must lay out the kernel as GNU ld does with kernel.ld: the same objects,

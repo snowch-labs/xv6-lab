@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: MIT
+// What a kernel lab needs besides building the kernel (kernel-build.mjs):
+// - addFile: a new program on a disposable copy of xv6's disk;
+// - stubs: the user-side stubs of the system calls that the learner added, made from their
+//   user/usys.pl and kernel/syscall.h as xv6's own build makes user/usys.S;
+// - explainPanic: what a kernel panic says, in words, and the function it happened in.
+
+// Adds a regular file to the root directory of an xv6 disk image (a copy is returned).
+export function addFile(image, name, bytes) {
+  const disk = new Uint8Array(image), v = new DataView(disk.buffer), B = 1024;
+  const u32 = o => v.getUint32(o, true), put = (o, x) => v.setUint32(o, x, true);
+  if (u32(B) !== 0x10203040) throw new Error('not an xv6 disk');
+  if (!name || name.length > 14 || name.includes('/')) throw new Error(`file name ${name}: 1 to 14 characters, no /`);
+  const size = u32(B + 4), ninodes = u32(B + 12), inodeStart = u32(B + 24), bitmapStart = u32(B + 28);
+  const inode = i => inodeStart * B + i * 64, bit = b => bitmapStart * B + (b >> 3);
+  const dataStart = bitmapStart + Math.ceil(size / (B * 8));
+  const allocate = () => {
+    for (let b = dataStart; b < size; b++) if (!(disk[bit(b)] & 1 << (b & 7))) { disk[bit(b)] |= 1 << (b & 7); disk.fill(0, b * B, (b + 1) * B); return b; }
+    throw new Error('the disk is full');
+  };
+  const blockOf = (at, i) => i < 12 ? u32(at + 12 + 4 * i) : u32(u32(at + 60) * B + 4 * (i - 12));
+  // The root directory: the name must be new, and a free entry takes it.
+  const root = inode(1), entries = u32(root + 8) / 16;
+  let free = -1;
+  for (let i = 0; i < entries; i++) {
+    const at = blockOf(root, i >> 6) * B + (i & 63) * 16, n = v.getUint16(at, true);
+    const entry = new TextDecoder().decode(disk.subarray(at + 2, at + 16)).replace(/\0.*$/s, '');
+    if (n && entry === name) throw new Error(`${name} is already on the disk`);
+    if (!n && free < 0) free = at;
+  }
+  if (free < 0) {
+    if (entries % 64) throw new Error('the root directory is not whole blocks');
+    const i = entries / 64; if (i >= 12) throw new Error('the root directory is full');
+    put(root + 12 + 4 * i, allocate()); put(root + 8, (entries + 64) * 16);
+    free = u32(root + 12 + 4 * i) * B;
+  }
+  let number = 0;
+  for (let i = 1; i < ninodes && !number; i++) if (v.getInt16(inode(i), true) === 0) number = i;
+  if (!number) throw new Error('no free inode');
+  const at = inode(number);
+  disk.fill(0, at, at + 64);
+  v.setInt16(at, 2, true); v.setInt16(at + 6, 1, true); put(at + 8, bytes.length);   // T_FILE, one link
+  const count = Math.ceil(bytes.length / B);
+  if (count > 12 + 256) throw new Error(`${name} is too big for an xv6 file`);
+  for (let i = 0; i < count; i++) {
+    const b = allocate();
+    if (i < 12) put(at + 12 + 4 * i, b);
+    else { if (!u32(at + 60)) put(at + 60, allocate()); put(u32(at + 60) * B + 4 * (i - 12), b); }
+    disk.set(bytes.subarray(i * B, (i + 1) * B), b * B);
+  }
+  v.setUint16(free, number, true); disk.fill(0, free + 2, free + 16);
+  disk.set(new TextEncoder().encode(name), free + 2);
+  return disk;
+}
+
+// The entries of usys.pl, and the numbers of syscall.h.
+const entries = text => [...String(text).matchAll(/^\s*entry\s*\(\s*(["'])(\w+)\1\s*\)\s*;/gm)].map(m => m[2]);   // Perl allows "x" and 'x', and spaces
+const numbers = text => Object.fromEntries([...String(text).matchAll(/^\s*#\s*define\s+SYS_(\w+)\s+(\d+)/gm)].map(m => [m[1], Number(m[2])]));
+
+// Top-level assembly for every entry of the learner's usys.pl that the course's prebuilt programs
+// do not have, as usys.pl would write it. Throws when syscall.h has no number for one.
+export function stubs({usys, syscalls, original}) {
+  const known = new Set(entries(original)), number = numbers(syscalls);
+  return entries(usys).filter(name => !known.has(name)).map(name => {
+    if (!(name in number)) throw Object.assign(new Error(`user/usys.pl: entry("${name}") needs SYS_${name} in kernel/syscall.h`), {file: 'user/usys.pl'});
+    return `__asm__(".global ${name}\\n${name}:\\n li a7, ${number[name]}\\n ecall\\n ret\\n");`;
+  }).join('\n');
+}
+
+// What scause says, for the causes a kernel lab meets.
+const CAUSES = {
+  0: 'the processor jumped to an address that is not on an instruction boundary',
+  1: 'the processor tried to run code at an address where there is no memory',
+  2: 'the processor met an instruction that it does not have',
+  3: 'a breakpoint',
+  5: 'a load from an address where there is no memory',
+  7: 'a store to an address where there is no memory',
+  8: 'a system call from user mode',
+  12: 'the processor tried to run code at an address that the page table does not map, or does not let it run',
+  13: 'a load from an address that the page table does not map, or does not let it read',
+  15: 'a store to an address that the page table does not map, or does not let it write',
+};
+
+// Reads a kernel panic from the console: {message, cause, scause, sepc, stval, where}, or null.
+// `symbols` is a list of {name, value, size} of the kernel image; the function that holds sepc
+// is named with its offset.
+export function explainPanic(out, symbols = []) {
+  const m = /panic: ([^\n]*)/.exec(out);
+  if (!m) return null;
+  const scause = /scause (0x[0-9a-f]+)/.exec(out)?.[1], trap = /sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)/.exec(out);
+  const result = {message: m[1].trim()};
+  if (scause) {
+    const code = Number(BigInt(scause) & 0xffn), interrupt = BigInt(scause) >> 63n;
+    result.scause = scause;
+    result.cause = interrupt ? 'an interrupt that the kernel does not expect' : CAUSES[code] ?? `exception ${code}`;
+  }
+  if (trap) {
+    result.sepc = trap[1]; result.stval = trap[2];
+    const at = Number(BigInt(trap[1]));
+    const f = symbols.filter(s => s.size && at >= s.value && at < s.value + s.size).sort((a, b) => b.value - a.value)[0];
+    if (f) result.where = `${f.name}+0x${(at - f.value).toString(16)}`;
+  }
+  return result;
+}
+
+// The functions and objects of an ELF image: [{name, value, size}].
+export function symbolsOf(image) {
+  const b = new Uint8Array(image), v = new DataView(b.buffer, b.byteOffset, b.byteLength), u64 = o => Number(v.getBigUint64(o, true));
+  const at = u64(40), size = v.getUint16(58, true), count = v.getUint16(60, true), list = [];
+  for (let i = 0; i < count; i++) {
+    const o = at + i * size; if (v.getUint32(o + 4, true) !== 2) continue;
+    const strings = u64(at + v.getUint32(o + 40, true) * size + 24);
+    for (let e = u64(o + 24); e < u64(o + 24) + u64(o + 32); e += 24) {
+      const kind = b[e + 4] & 15; if (kind !== 1 && kind !== 2) continue;
+      let s = strings + v.getUint32(e, true), t = s; while (b[t]) t++;
+      list.push({name: new TextDecoder().decode(b.subarray(s, t)), value: u64(e + 8), size: u64(e + 16)});
+    }
+  }
+  return list;
+}

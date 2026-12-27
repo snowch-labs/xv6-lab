@@ -64,6 +64,12 @@ for (let i = 0; i < x.length; i += 4) if (word(x, i) !== word(y, i)) {
   else pairs++;
   if (p === i) i += 4;
 }
+// Every GOT load, also where both linkers chose the same offset, must load the same address.
+for (let i = 0; i + 8 <= x.length; i += 2) {
+  const ta = target(x, i); if (ta === null) continue;
+  const tb = target(y, i), va = A.cell(ta), vb = tb === null ? null : B.cell(tb);
+  if (va !== null && va !== vb) fail(`.text 0x${(base + i).toString(16)}: a GOT load gives ${va.toString(16)} and ${vb?.toString(16)}`);
+}
 if (!A.found['.rodata'].bytes.every((c, i) => c === B.found['.rodata'].bytes[i])) fail('.rodata: differs');
 const da = A.found['.data'].bytes, db = B.found['.data'].bytes;
 if (A.found['.data'].address !== B.found['.data'].address || !da.every((c, i) => c === db[i])) fail('.data: differs before the GOT');

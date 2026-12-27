@@ -5,7 +5,7 @@
 // answers {id, ok: true, result} or {id, ok: false, code, error}, progress {id, progress: [done, all]},
 // and events {event: 'crash'}. The machine itself runs in worker.mjs.
 const version = new URL('./', import.meta.url).pathname.split('/').at(-2);
-const FEATURES = ['c', 'xv6'];
+const FEATURES = ['c', 'xv6', 'kernel-lab'];
 const ports = new Set();
 let worker = null, ready = null, next = 0, program = null, fresh = false;
 const waiting = new Map();
@@ -59,6 +59,9 @@ const handlers = {
   run: async args => { await again(); return ask('run', args); },
   trials: async args => { await again(); return ask('trials', args); },
   usage: () => ({total: {files: 0, bytes: 0}}),
+  // Kernel labs: build the learner's kernel, boot it and type commands; then type more.
+  lab: args => ask('lab', args),
+  type: args => ask('type', args),
   interrupt: async () => worker ? ask('interrupt') : {interrupted: false},
   // Stop ends what runs. A machine with nothing to do is thrown away, so that its memory is free.
   async stop() {

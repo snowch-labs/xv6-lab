@@ -7,6 +7,7 @@ import write from './calls/write.mjs';
 import exit from './calls/exit.mjs';
 import getpid from './calls/getpid.mjs';
 import fail from './calls/fail.mjs';
+import callsTask from './calls/task.mjs';
 import fork from './processes/fork.mjs';
 import forkResult from './processes/fork-result.mjs';
 import wait from './processes/wait.mjs';
@@ -31,6 +32,7 @@ const course = {
     summary: 'Write with a system call, end a program, and check what a call gives back.',
     lead: 'A program asks the kernel for everything that it cannot do by itself, with system calls. Here you write bytes, end a program, and read what a call gives back.',
     lessons: [write, exit, getpid, fail],
+    task: callsTask,
   }, {
     number: 2,
     folder: 'processes',
@@ -51,7 +53,7 @@ export function numbered({chapters, ...rest}) {
       if (numbers[id]) throw Error(`The lesson name ${id} is used twice, in ${numbers[id]} and ${chapter.number}.${i + 1}`);
       numbers[id] = `${chapter.number}.${i + 1}`;
     }
-    return {...chapter, lessons: chapter.lessons.map(unit => page(unit, 'lesson', numbers[unit.id]))};
+    return {...chapter, lessons: chapter.lessons.map(unit => page(unit, 'lesson', numbers[unit.id])), task: page(chapter.task, 'task')};
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
     Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;
