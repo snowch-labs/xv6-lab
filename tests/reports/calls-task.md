@@ -354,7 +354,7 @@
 ```
 
 - Shown: `"scause 0x000000000000000d\nsepc=0x0000000080003d90 stval=0x0000000000000038\npanic: kerneltrap\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped inside `sys_getppid`: it read from an address that it may not use. Look at the pointer that it follows. The parent is `myproc()->parent`.
+- Hint (panic): The kernel stopped with a panic, at line 29 of `kernel/sysproc.c`. The kernel stopped inside `sys_getppid`: it read from an address that it may not use. Look at the pointer that it follows. The parent is `myproc()->parent`. (goes to kernel/sysproc.c:29)
 
 ### the parent pointer, not its pid
 

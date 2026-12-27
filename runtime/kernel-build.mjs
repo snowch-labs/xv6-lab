@@ -10,6 +10,7 @@
 // original; the other objects are the prebuilt ones. Returns {image, compiled, messages}, or
 // throws an Error whose `messages` are the compiler's lines.
 import {linkKernel} from './kernel-link.mjs';
+import {linesOf} from './kernel-lines.mjs';
 
 // What TinyCC needs besides the kernel's own files: its stdarg.h (printf.c includes it), and
 // GCC's __sync built-ins, which xv6 uses and TinyCC does not have.
@@ -65,7 +66,8 @@ function reads(path, files, seen = new Set()) {
 const tidy = line => line.replace(/^(?:kernel\/)+(?=kernel\/)/, '');
 
 // Compiles one file with a new instance of tcc.wasm. Resolves to {bytes, messages}.
-export async function compile(module, path, text) {
+// `debug` adds DWARF line tables (-gdwarf), which leave the code as it is.
+export async function compile(module, path, text, debug = false) {
   let instance, line = '';
   const messages = [], decoder = new TextDecoder();
   const imports = {env: {
@@ -75,7 +77,7 @@ export async function compile(module, path, text) {
   instance = await WebAssembly.instantiate(module, imports);
   const put = s => { const b = new TextEncoder().encode(s + '\0'), p = instance.exports.allocUint8(b.length); new Uint8Array(instance.exports.memory.buffer, p, b.length).set(b); return p; };
   try {
-    const p = instance.exports.compile_program(put(JSON.stringify(['-c', '-nostdinc', '-fno-common', path])), put(text));
+    const p = instance.exports.compile_program(put(JSON.stringify(['-c', '-nostdinc', '-fno-common', ...(debug ? ['-gdwarf'] : []), path])), put(text));
     const n = new DataView(instance.exports.memory.buffer).getUint32(p, true);
     if (line) messages.push(tidy(line));
     if (!n) throw new Error('no object');
@@ -97,10 +99,14 @@ export async function buildKernel({compiler, files, original, prebuilt, objects}
     const base = `kernel/${name.replace(/\.o$/, '')}`, path = `${base}.c` in all ? `${base}.c` : `${base}.S`;
     if (!(path in all)) throw new Error(`${name}: there is no ${base}.c or ${base}.S`);
     if (!changed(path) && prebuilt[name]) { list.push({name, bytes: prebuilt[name]}); continue; }
-    const out = await compile(module, path, prepare(path, all));
+    const out = await compile(module, path, prepare(path, all), true);
     compiled.push(path); messages.push(...out.messages.filter(Boolean));
     list.push({name, bytes: out.bytes});
   }
   if (compiled.length) list.push({name: 'tccsync.o', bytes: (await compile(module, 'tccsync.S', EXTRA['tccsync.S'])).bytes});
-  return {image: linkKernel(list), compiled, messages};
+  // The source lines of what was compiled here, for a panic: [{address, file, line}].
+  const placed = {}, image = linkKernel(list, placed), lines = [];
+  for (const o of list) if (o.name !== 'tccsync.o' && !Object.is(o.bytes, prebuilt[o.name])) lines.push(...linesOf(o.bytes, i => placed[o.name][i]));
+  lines.sort((a, b) => a.address - b.address);
+  return {image, compiled, messages, lines};
 }

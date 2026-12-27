@@ -30,9 +30,13 @@ export function labVerdict(lab, reply, files) {
   const boot = reply.boot?.end ?? {};
   const panicOf = end => {
     const p = end.panic;
-    const where = p.where ? ` It happened in \`${p.where.replace(/\+.*/, '')}\`.` : '';
-    return say('panic', {where: p.where, message: p.message}, 'The kernel stopped with a panic.',
+    // Where it happened: the function, and in a file that was compiled here, its line, which the page opens.
+    const at = p.line ? `, at line ${p.line} of \`${p.file}\`` : '';
+    const where = p.where ? ` It happened in \`${p.where.replace(/\+.*/, '')}\`${at}.` : '';
+    const verdict = say('panic', {where: p.where, message: p.message}, 'The kernel stopped with a panic.',
       `It says \`${p.message}\`${p.cause ? `: ${p.cause}` : ''}.${where}`);
+    if (p.line) { verdict.head = `The kernel stopped with a panic, at line ${p.line} of \`${p.file}\`.`; verdict.file = p.file; verdict.line = p.line; }
+    return verdict;
   };
   if (boot.panic) return panicOf(boot);
   if (!boot.prompt) return say('boot', {}, 'The kernel did not start.', boot.timeout ? 'It did not reach the shell in time. Did a change make it wait, or loop, as it starts?' : 'The machine broke down while the kernel started. Put back the lines that you did not mean to change.');

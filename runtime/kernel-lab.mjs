@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {lineAt} from './kernel-lines.mjs';
+
 // What a kernel lab needs besides building the kernel (kernel-build.mjs):
 // - addFile: a new program on a disposable copy of xv6's disk;
 // - stubs: the user-side stubs of the system calls that the learner added, made from their
@@ -84,7 +86,9 @@ const CAUSES = {
 // Reads a kernel panic from the console: {message, cause, scause, sepc, stval, where}, or null.
 // `symbols` is a list of {name, value, size} of the kernel image; the function that holds sepc
 // is named with its offset.
-export function explainPanic(out, symbols = []) {
+// `lines` ([{address, file, line}], from kernel-build.mjs) gives the source line of sepc, where the
+// learner's own files hold it.
+export function explainPanic(out, symbols = [], lines = []) {
   const m = /panic: ([^\n]*)/.exec(out);
   if (!m) return null;
   const scause = /scause (0x[0-9a-f]+)/.exec(out)?.[1], trap = /sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)/.exec(out);
@@ -99,6 +103,8 @@ export function explainPanic(out, symbols = []) {
     const at = Number(BigInt(trap[1]));
     const f = symbols.filter(s => s.size && at >= s.value && at < s.value + s.size).sort((a, b) => b.value - a.value)[0];
     if (f) result.where = `${f.name}+0x${(at - f.value).toString(16)}`;
+    const row = f && lineAt(lines, at);
+    if (row && row.address >= f.value) { result.file = row.file.replace(/^(?:kernel\/)+(?=kernel\/)/, ''); result.line = row.line; }
   }
   return result;
 }
