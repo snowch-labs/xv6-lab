@@ -150,8 +150,8 @@ After three wrong tries the page offers the answer. `solution` holds it: `change
 The plan has an optional project at the end of each part. **Every chapter ends with a task**, on
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
-(below): Chapter 1's task adds a system call, and Chapter 2's gives each process a setting of its
-own that fork copies. A chapter is not ready without its task. The projects come with the parts
+(below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
+own that fork copies, and Chapter 3's counts the kernel's free memory. A chapter is not ready without its task. The projects come with the parts
 that need them.
 
 ## A chapter task that changes the kernel

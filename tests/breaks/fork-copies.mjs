@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MIT
+// The breaks of lesson 3.5's answer beyond the ones that every lesson gets.
+import {COMMON, edited} from './common.mjs';
+
+export default answer => edited(answer, [
+  ['wait in the loop and twice after it', ['    wait(0);\n  }\n', '    wait(0);\n  }\n  wait(0);\n  wait(0);\n']],
+  ['wait above the if', ['    if (fork() == 0) {', '    wait(0);\n    if (fork() == 0) {']],
+  ['wait in the child', ['      exit(0);\n    }\n    wait(0);\n', '      wait(0);\n      exit(0);\n    }\n']],
+  ['sbrk(5000000)', ['sbrk(10000000)', 'sbrk(5000000)']],
+  ['the loop runs once', ['i < 2', 'i < 1']],
+  ['the child gives the memory back', ['        printf("got it\\n");\n', '        printf("got it\\n");\n      sbrk(-10000000);\n']],
+  ['no exit in the child', ['      exit(0);\n', '']],
+  ...COMMON,
+]);

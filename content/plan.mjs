@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Every chapter of the course in order, by part, also the ones that are not written yet. Chapters 1
-// and 2 are written. The rest is the plan of the course.
+// to 3 are written. The rest is the plan of the course.
 export const PLAN = [
   {title: 'Programs and processes', summary: 'Ask the kernel for work, make processes, and run other programs.', chapters: [
     {folder: 'calls', title: 'Programs ask the kernel', summary: 'Write with a system call, end a program, and check what a call gives back.'},
     {folder: 'processes'},
-    {folder: 'memory', title: 'Memory', summary: 'See that each process has its own memory, and ask the kernel for more.'},
+    {folder: 'memory'},
   ]},
   {title: 'Files and processes together', summary: 'Open files, join processes with pipes, and let them take turns.', chapters: [
     {folder: 'files', title: 'Files', summary: 'Open, read and write files, and see what a descriptor is.'},
