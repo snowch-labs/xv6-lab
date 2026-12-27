@@ -13,7 +13,7 @@ import {linkKernel} from './kernel-link.mjs';
 
 // What TinyCC needs besides the kernel's own files: its stdarg.h (printf.c includes it), and
 // GCC's __sync built-ins, which xv6 uses and TinyCC does not have.
-const EXTRA = {
+export const EXTRA = {
   'stdarg.h': '#ifndef _STDARG_H\n#define _STDARG_H\ntypedef __builtin_va_list va_list;\n#define va_start __builtin_va_start\n#define va_arg __builtin_va_arg\n#define va_copy __builtin_va_copy\n#define va_end __builtin_va_end\n#endif\n',
   'tccsync.S': `/* GCC's __sync built-ins that xv6 uses, for files that TinyCC builds. */
 .text
@@ -38,7 +38,7 @@ const keyOf = (name, files) => name in files ? name : `kernel/${name}`;
 
 // The file with its headers put in place, each once, with #line so that messages name the
 // right file and line.
-function prepare(path, files) {
+export function prepare(path, files) {
   const seen = new Set();
   const expand = (text, at) => text.split('\n').map((line, i) => {
     const m = line.match(/^\s*#\s*include\s*["<]([^">]+)[">]/);
@@ -49,7 +49,10 @@ function prepare(path, files) {
     seen.add(key);
     return `#line 1 "${key}"\n${expand(files[key], key)}\n#line ${i + 2} "${at}"`;
   }).join('\n');
-  return `#line 1 "${path}"\n${expand(files[path], path)}`;
+  // The __sync built-ins come from tccsync.S: declared, so that TinyCC does not warn about code
+  // that the learner did not write.
+  const sync = path.endsWith('.c') ? 'void __sync_synchronize(void); int __sync_lock_test_and_set(volatile void *, int); void __sync_lock_release(volatile void *);\n' : '';
+  return `${sync}#line 1 "${path}"\n${expand(files[path], path)}`;
 }
 
 // Every header a file reads, through the headers it includes.
@@ -58,24 +61,27 @@ function reads(path, files, seen = new Set()) {
   return seen;
 }
 
+// TinyCC names a file of a #line from the folder of the file it compiles: kernel/kernel/x.c.
+const tidy = line => line.replace(/^(?:kernel\/)+(?=kernel\/)/, '');
+
 // Compiles one file with a new instance of tcc.wasm. Resolves to {bytes, messages}.
-async function compile(module, path, text) {
+export async function compile(module, path, text) {
   let instance, line = '';
   const messages = [], decoder = new TextDecoder();
   const imports = {env: {
     jsConsoleLogWrite: (p, n) => { line += decoder.decode(new Uint8Array(instance.exports.memory.buffer, p, n)); },
-    jsConsoleLogFlush: () => { messages.push(line); line = ''; },
+    jsConsoleLogFlush: () => { messages.push(tidy(line)); line = ''; },
   }};
   instance = await WebAssembly.instantiate(module, imports);
   const put = s => { const b = new TextEncoder().encode(s + '\0'), p = instance.exports.allocUint8(b.length); new Uint8Array(instance.exports.memory.buffer, p, b.length).set(b); return p; };
   try {
     const p = instance.exports.compile_program(put(JSON.stringify(['-c', '-nostdinc', '-fno-common', path])), put(text));
     const n = new DataView(instance.exports.memory.buffer).getUint32(p, true);
-    if (line) messages.push(line);
+    if (line) messages.push(tidy(line));
     if (!n) throw new Error('no object');
     return {bytes: new Uint8Array(instance.exports.memory.buffer, p + 4, n).slice(), messages};
   } catch (error) {
-    if (line) messages.push(line);
+    if (line) messages.push(tidy(line));
     const said = messages.filter(m => /:\d+: (error|warning)/.test(m));
     throw Object.assign(new Error(said.at(-1) ?? `${path}: the compiler stopped (${error.message})`), {messages});
   }

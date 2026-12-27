@@ -93,6 +93,7 @@ export function linkKernel(inputs) {
       if (globals.has(s.name) && s.bind === 1 && globals.get(s.name).bind === 1) throw new Error(`${s.name}: defined twice (${globals.get(s.name).object.name}, ${o.name})`);
       if (!globals.has(s.name) || globals.get(s.name).bind === 2) globals.set(s.name, {...s, object: o});
     }
+  for (const name of Object.keys(marks)) if (globals.has(name)) throw new Error(`${name}: kernel.ld gives it its value; ${globals.get(name).object.name} defines it too`);
   for (const [o, r] of gotWanted) { const s = symbolOf(o, r.symbol), key = keyOf(o, s); if (!got.has(key)) { got.set(key, at); at += 8; } }
   data[1] = at;
   // .bss
@@ -131,7 +132,7 @@ export function linkKernel(inputs) {
   const word = a => view.getUint32(a - BASE, true), put = (a, x) => view.setUint32(a - BASE, x >>> 0, true);
   const half = a => view.getUint16(a - BASE, true), putHalf = (a, x) => view.setUint16(a - BASE, x & 0xffff, true);
   const hi20 = x => Math.floor((x + 0x800) / PAGE), lo12 = x => x - hi20(x) * PAGE;
-  const U = (a, x) => put(a, (word(a) & 0xfff) | ((hi20(x) & 0xfffff) << 12));
+  const U = (a, x) => { if (x + 0x800 < -(2 ** 31) || x + 0x800 >= 2 ** 31) throw new Error(`a 32-bit offset at 0x${a.toString(16)} is out of range`); put(a, (word(a) & 0xfff) | ((hi20(x) & 0xfffff) << 12)); };
   const I = (a, x) => put(a, (word(a) & 0xfffff) | ((x & 0xfff) << 20));
   const S = (a, x) => put(a, (word(a) & 0x1fff07f) | ((x & 0x1f) << 7) | ((x & 0xfe0) << 20));
   const range = (x, bits, what, o) => { if (x % 2 || x < -(2 ** (bits - 1)) || x >= 2 ** (bits - 1)) throw new Error(`${o.name}: ${what} out of range`); };
@@ -178,9 +179,10 @@ export function linkKernel(inputs) {
 
   // Symbols of the image: the marks, every global, and every named local.
   const out = [];
-  for (const [n, a] of Object.entries(marks)) out.push({name: n, value: a, info: 0x10, size: 0, section: n === 'end' ? 4 : n.startsWith('workbench_data') ? 3 : 1});
+  for (const [n, a] of Object.entries(marks)) out.push({name: n, value: a, info: 0x10, size: 0, section: n === 'end' ? 4 : n.startsWith('workbench_data') || n === '_GLOBAL_OFFSET_TABLE_' ? 3 : 1});
   for (const o of objects) for (const s of o.symbols)
-    if (s.name && (s.kind === 0 || s.kind === 1 || s.kind === 2) && (s.section && s.section < 0xff00 && o.sections[s.section].address !== undefined))
+    if (s.name && (s.kind === 0 || s.kind === 1 || s.kind === 2) && (s.section && s.section < 0xff00 && o.sections[s.section].address !== undefined)
+      && (s.bind === 0 || globals.get(s.name)?.object === o))   // a global once: the definition that won
       out.push({name: s.name, value: addressOf(o, s), info: (s.bind << 4) | s.kind, size: s.size, section: sectionOf(o.sections[s.section])});
   for (const [n, a] of commons) out.push({name: n, value: a, info: 0x11, size: 0, section: 4});
   function sectionOf(sec) { const g = place(sec); return g === 'text' || g === 'trampoline' ? 1 : /rodata/.test(g) ? 2 : /data/.test(g) ? 3 : 4; }

@@ -87,6 +87,9 @@ rm -f "$out"/*.d.ts
 
 echo "== compiler"
 sh "$here/compiler/build.sh" "$out"
+# The GOT, which TinyCC's objects use and GCC's do not: the kernel compiled with this tcc.wasm,
+# linked by runtime/kernel-link.mjs and by GNU ld, loads the same addresses.
+node "$here/tests/kernel-got.mjs" "$work/xv6-source" "$out/tcc.wasm" "$work/linkcheck/noeh.ld"
 
 cp "$here/LICENSE" "$out/LICENSE.txt"
 cd "$out" && ls -l && sha256sum *.wasm *.bin *.tar.gz
