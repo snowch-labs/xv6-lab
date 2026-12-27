@@ -1,0 +1,132 @@
+From 0b940781bf1a2085e8b06942f9699d3c4e8d903d Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:50 +0000
+Subject: [PATCH 2/9] riscv64-asm: know the privileged CSRs by name
+
+csrr, csrw, csrs and csrc accepted only the unprivileged counters and
+the FP CSRs by name. Add the supervisor and machine CSRs that kernels
+use (sstatus, sie, stvec, sepc, scause, stval, sip, satp, stimecmp,
+mstatus, medeleg, mideleg, mie, mtvec, mscratch, mepc, mhartid, ...).
+---
+ riscv64-asm.c | 62 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ riscv64-tok.h | 31 ++++++++++++++++++++++++++
+ 2 files changed, 93 insertions(+)
+
+diff --git a/riscv64-asm.c b/riscv64-asm.c
+index 2a25db1c..f6753661 100644
+--- a/riscv64-asm.c
++++ b/riscv64-asm.c
+@@ -2142,6 +2142,68 @@ static int asm_parse_csrvar(int t)
+         return 0xc82;
+     case TOK_ASM_timeh:
+         return 0xc81;
++    case TOK_ASM_sstatus:
++        return 0x100;
++    case TOK_ASM_sie:
++        return 0x104;
++    case TOK_ASM_stvec:
++        return 0x105;
++    case TOK_ASM_scounteren:
++        return 0x106;
++    case TOK_ASM_senvcfg:
++        return 0x10a;
++    case TOK_ASM_sscratch:
++        return 0x140;
++    case TOK_ASM_sepc:
++        return 0x141;
++    case TOK_ASM_scause:
++        return 0x142;
++    case TOK_ASM_stval:
++        return 0x143;
++    case TOK_ASM_sip:
++        return 0x144;
++    case TOK_ASM_stimecmp:
++        return 0x14d;
++    case TOK_ASM_satp:
++        return 0x180;
++    case TOK_ASM_mstatus:
++        return 0x300;
++    case TOK_ASM_misa:
++        return 0x301;
++    case TOK_ASM_medeleg:
++        return 0x302;
++    case TOK_ASM_mideleg:
++        return 0x303;
++    case TOK_ASM_mie:
++        return 0x304;
++    case TOK_ASM_mtvec:
++        return 0x305;
++    case TOK_ASM_mcounteren:
++        return 0x306;
++    case TOK_ASM_menvcfg:
++        return 0x30a;
++    case TOK_ASM_mscratch:
++        return 0x340;
++    case TOK_ASM_mepc:
++        return 0x341;
++    case TOK_ASM_mcause:
++        return 0x342;
++    case TOK_ASM_mtval:
++        return 0x343;
++    case TOK_ASM_mip:
++        return 0x344;
++    case TOK_ASM_pmpcfg0:
++        return 0x3a0;
++    case TOK_ASM_pmpaddr0:
++        return 0x3b0;
++    case TOK_ASM_mvendorid:
++        return 0xf11;
++    case TOK_ASM_marchid:
++        return 0xf12;
++    case TOK_ASM_mimpid:
++        return 0xf13;
++    case TOK_ASM_mhartid:
++        return 0xf14;
+     default:
+         return -1;
+     }
+diff --git a/riscv64-tok.h b/riscv64-tok.h
+index caf5d17c..7b4730a8 100644
+--- a/riscv64-tok.h
++++ b/riscv64-tok.h
+@@ -399,6 +399,37 @@
+  DEF_ASM(frm)
+  DEF_ASM(instret)
+  DEF_ASM(time)
++ DEF_ASM(sstatus)
++ DEF_ASM(sie)
++ DEF_ASM(stvec)
++ DEF_ASM(scounteren)
++ DEF_ASM(senvcfg)
++ DEF_ASM(sscratch)
++ DEF_ASM(sepc)
++ DEF_ASM(scause)
++ DEF_ASM(stval)
++ DEF_ASM(sip)
++ DEF_ASM(stimecmp)
++ DEF_ASM(satp)
++ DEF_ASM(mstatus)
++ DEF_ASM(misa)
++ DEF_ASM(medeleg)
++ DEF_ASM(mideleg)
++ DEF_ASM(mie)
++ DEF_ASM(mtvec)
++ DEF_ASM(mcounteren)
++ DEF_ASM(menvcfg)
++ DEF_ASM(mscratch)
++ DEF_ASM(mepc)
++ DEF_ASM(mcause)
++ DEF_ASM(mtval)
++ DEF_ASM(mip)
++ DEF_ASM(pmpcfg0)
++ DEF_ASM(pmpaddr0)
++ DEF_ASM(mvendorid)
++ DEF_ASM(marchid)
++ DEF_ASM(mimpid)
++ DEF_ASM(mhartid)
+  /* RV32I-only */
+  DEF_ASM(cycleh)
+  DEF_ASM(instreth)
+-- 
+2.43.0
+

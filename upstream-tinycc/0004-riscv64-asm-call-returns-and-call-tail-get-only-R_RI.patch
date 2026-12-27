@@ -1,0 +1,47 @@
+From 01e3e229124d6c9eb623ac3525ff24bcac4ada10 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:50 +0000
+Subject: [PATCH 4/9] riscv64-asm: call returns, and call/tail get only
+ R_RISCV_CALL
+
+call emitted "auipc ra; jalr zero, 0(ra)", which jumps but does not
+link, so the callee returned to the caller's caller. Emit
+"jalr ra, 0(ra)".
+
+The operand of call and tail also went through the generic operand
+parser, which adds a GOT_HI20 (or PCREL_HI20) and a PCREL_LO12_I
+relocation for any symbol. Together with R_RISCV_CALL the linker then
+patched the jalr with the GOT offset, and the call went elsewhere.
+Parse it without those relocations.
+---
+ riscv64-asm.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/riscv64-asm.c b/riscv64-asm.c
+index 251f8f9e..2cc049a7 100644
+--- a/riscv64-asm.c
++++ b/riscv64-asm.c
+@@ -398,7 +398,9 @@ static void asm_unary_opcode(TCCState *s1, int token)
+     uint32_t opcode = (0x1C << 2) | 3 | (2 << 12);
+     Operand op;
+ 
++    sym_mode = token == TOK_ASM_call || token == TOK_ASM_tail ? SYM_NONE : SYM_DEFAULT;
+     parse_operands(s1, &op, 1);
++    sym_mode = SYM_DEFAULT;
+     /* Note: Those all map to CSR--so they are pseudo-instructions. */
+     opcode |= ENCODE_RD(op.reg);
+ 
+@@ -440,8 +442,8 @@ static void asm_unary_opcode(TCCState *s1, int token)
+         /* auipc ra, 0 */
+         greloca(cur_text_section, op.e.sym, ind, R_RISCV_CALL, 0);
+         asm_emit_opcode(3 | (5 << 2) | ENCODE_RD(1));
+-        /* jalr zero, 0(ra) */
+-        asm_emit_opcode(0x67 | (0 << 12) | ENCODE_RS1(1));
++        /* jalr ra, 0(ra): a call comes back */
++        asm_emit_opcode(0x67 | (0 << 12) | ENCODE_RD(1) | ENCODE_RS1(1));
+         return;
+     case TOK_ASM_tail:
+         /* auipc x6, 0 */
+-- 
+2.43.0
+

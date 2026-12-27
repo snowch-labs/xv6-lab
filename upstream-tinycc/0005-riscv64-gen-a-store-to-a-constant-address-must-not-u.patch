@@ -1,0 +1,30 @@
+From 0285bd74cc8f43d429a103fd66c26ae74024511d Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:50 +0000
+Subject: [PATCH 5/9] riscv64-gen: a store to a constant address must not use
+ s0
+
+store() built a constant address in s0, the frame pointer, and so a
+function that writes to a fixed address (such as a device register)
+lost its frame: it returned through a wrong ra. Use t0, the scratch
+register that load_symofs() uses too.
+---
+ riscv64-gen.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/riscv64-gen.c b/riscv64-gen.c
+index 02d5139b..f17b67aa 100644
+--- a/riscv64-gen.c
++++ b/riscv64-gen.c
+@@ -585,7 +585,7 @@ ST_FUNC void store(int r, SValue *sv)
+         fc = 0; // XXX support offsets regs
+     } else if (fr == VT_CONST) {
+         int64_t si = sv->c.i;
+-        ptrreg = 8; // s0
++        ptrreg = 5; // t0, a scratch register (s0 is the frame pointer)
+         si >>= 32;
+         if (si != 0) {
+ 	    load_large_constant(ptrreg, fc, si);
+-- 
+2.43.0
+

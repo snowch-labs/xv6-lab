@@ -1,0 +1,85 @@
+From c28ab25fe1c23dd1e7fcf8ff542b90fcac286cf5 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:50 +0000
+Subject: [PATCH 3/9] riscv64-asm: la and lla give the address of a symbol
+
+la was "auipc rd; lw rd, 0(rd)" with a PC-relative relocation against
+the symbol itself, so it loaded the low 32 bits of the word stored at
+the symbol instead of its address.
+
+Now lla is always "auipc; addi" with PCREL_HI20/PCREL_LO12_I, and la
+loads the address from the GOT ("auipc; ld" with GOT_HI20) for a symbol
+that is not static, and is the same as lla for a static one. That is
+the rule of GNU as for -fPIC, and how tcc's own C code reaches globals
+on riscv64.
+---
+ riscv64-asm.c | 28 +++++++++++++++++++---------
+ 1 file changed, 19 insertions(+), 9 deletions(-)
+
+diff --git a/riscv64-asm.c b/riscv64-asm.c
+index f6753661..251f8f9e 100644
+--- a/riscv64-asm.c
++++ b/riscv64-asm.c
+@@ -76,6 +76,11 @@ static void asm_unary_opcode(TCCState *s1, int token);
+ static void asm_branch_opcode(TCCState *s1, int token, int argc);
+ ST_FUNC void gen_expr32(ExprValue *pe);
+ static void parse_operand(TCCState *s1, Operand *op);
++/* How parse_operand addresses a symbol: through the GOT if it is not static
++   (la), always pc-relative (lla), or with no relocation (call, tail, which
++   add their own). sym_got says whether it used the GOT. */
++enum { SYM_DEFAULT, SYM_PCREL, SYM_NONE };
++static int sym_mode, sym_got;
+ static void parse_branch_offset_operand(TCCState *s1, Operand *op);
+ static void parse_operands(TCCState *s1, Operand *ops, int count);
+ static void parse_mem_access_operands(TCCState *s1, Operand* ops);
+@@ -227,8 +232,13 @@ static void parse_operand(TCCState *s1, Operand *op)
+ 
+         label.type.t = VT_VOID | VT_STATIC;
+ 
+-        /* use the medium PIC model: GOT, auipc, lw */
+-        if (op->e.sym->type.t & VT_STATIC)
++        if (sym_mode == SYM_NONE) {
++            op->type = OP_IM32;
++            return;
++        }
++        /* use the medium PIC model: GOT, auipc, ld */
++        sym_got = sym_mode == SYM_DEFAULT && !(op->e.sym->type.t & VT_STATIC);
++        if (!sym_got)
+             greloca(cur_text_section, op->e.sym, ind, R_RISCV_PCREL_HI20, 0);
+         else
+             greloca(cur_text_section, op->e.sym, ind, R_RISCV_GOT_HI20, 0);
+@@ -512,7 +522,10 @@ static void asm_binary_opcode(TCCState* s1, int token)
+     int32_t lo;
+     uint32_t hi;
+ 
++    sym_mode = token == TOK_ASM_lla ? SYM_PCREL : SYM_DEFAULT;
++    sym_got = 0;
+     parse_operands(s1, &ops[0], 2);
++    sym_mode = SYM_DEFAULT;
+     switch (token) {
+     case TOK_ASM_lui:
+         asm_emit_u(token, (0xD << 2) | 3, &ops[0], &ops[1]);
+@@ -625,16 +638,13 @@ static void asm_binary_opcode(TCCState* s1, int token)
+     /* pseudoinstructions */
+     /* rd, sym */
+     case TOK_ASM_la:
+-        /* auipc rd, 0 */
+-        asm_emit_u(token, 3 | (5 << 2), ops, ops + 1);
+-        /* lw rd, rd, 0 */
+-        asm_emit_i(token, 3 | (2 << 12), ops, ops, ops + 1);
+-        return;
+     case TOK_ASM_lla:
+         /* auipc rd, 0 */
+         asm_emit_u(token, 3 | (5 << 2), ops, ops + 1);
+-        /* addi rd, rd, 0 */
+-        asm_emit_i(token, 3 | (4 << 2), ops, ops, ops + 1);
++        if (sym_got) /* ld rd, 0(rd): the address from the GOT */
++            asm_emit_i(token, 3 | (3 << 12), ops, ops, ops + 1);
++        else /* addi rd, rd, 0 */
++            asm_emit_i(token, 3 | (4 << 2), ops, ops, ops + 1);
+         return;
+     case TOK_ASM_li:
+         if(ops[1].type != OP_IM32 && ops[1].type != OP_IM12S){
+-- 
+2.43.0
+

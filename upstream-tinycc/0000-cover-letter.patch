@@ -1,0 +1,69 @@
+From fde0535d901fa5b4efcfd704898a4d474e2a4bb2 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:10:33 +0000
+Subject: [PATCH 0/9] riscv64: fixes for kernel code (sret/mret/CSRs, la, call, constant addresses, epilogue)
+
+Hello,
+
+These patches let tcc build a whole RISC-V 64 kernel: xv6-riscv, the
+teaching kernel. The kernel it builds boots, and passes 52 of the 53
+tests of xv6's usertests (sbrkmuch needs more memory than the emulated
+machine has, also with GCC). We use it to compile xv6 in a web browser
+for a course, with tcc built for WebAssembly.
+
+Patches 1 and 2 add what kernel code needs: sret, mret, sfence.vma, and
+the privileged CSRs by name. Patches 3 to 8 fix bugs that are not
+specific to kernels:
+
+- la loaded the word at a symbol instead of its address;
+- call did not return (jalr zero), and call/tail got a stray GOT
+  relocation;
+- a store to a constant address used s0, the frame pointer, as scratch;
+- constant pointers, and constant addresses of loads and stores, with
+  bit 31 set (or from 0x7ffff800) were sign-extended;
+- the epilogue read ra and s0 from below sp, so a signal or interrupt
+  handler on the same stack could overwrite them;
+- a symbol defined in the same C file was refused as an asm operand.
+
+Patch 9 adds tests2/164_riscv_kernel (riscv64 only, like 141). Its
+encodings are the same words as GNU as gives.
+
+Tested on top of ec246b34 with a cross riscv64-tcc and qemu-riscv64
+(user mode): every commit builds; 164_riscv_kernel passes; and of the
+tests2 programs, the same 114 pass before and after the series (the
+others fail the same way in this setup, for want of their Makefile
+flags; 141_riscv_asm differs in one fcsr line under qemu, before and
+after).
+
+One choice to point out, in patch 3: la goes through the GOT for a
+symbol that is not static, and is the same as lla for a static one.
+That is GNU as's rule under -fPIC, and how tcc's own C code reaches
+globals on riscv64. Without -fPIC, GNU as makes la the same as lla; we
+did not add that distinction, as tcc does not have it for C either.
+
+Thank you.
+
+AUTHOR NAME (9):
+  riscv64-asm: add sret, mret and sfence.vma
+  riscv64-asm: know the privileged CSRs by name
+  riscv64-asm: la and lla give the address of a symbol
+  riscv64-asm: call returns, and call/tail get only R_RISCV_CALL
+  riscv64-gen: a store to a constant address must not use s0
+  riscv64-gen: zero-extend 32-bit constants for pointers and addresses
+  riscv64-gen: reload ra and s0 before the epilogue frees the frame
+  riscv64-asm: accept a symbol that the C file defines
+  tests2: 164_riscv_kernel, what kernel code needs on riscv64
+
+ riscv64-asm.c                        | 122 +++++++++++++++++++++++----
+ riscv64-gen.c                        |  19 +++--
+ riscv64-tok.h                        |  34 ++++++++
+ tests/tests2/164_riscv_kernel.c      | 122 +++++++++++++++++++++++++++
+ tests/tests2/164_riscv_kernel.expect |  21 +++++
+ tests/tests2/Makefile                |   2 +
+ 6 files changed, 297 insertions(+), 23 deletions(-)
+ create mode 100644 tests/tests2/164_riscv_kernel.c
+ create mode 100644 tests/tests2/164_riscv_kernel.expect
+
+-- 
+2.43.0
+

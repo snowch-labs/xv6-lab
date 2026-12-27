@@ -1,0 +1,198 @@
+From fde0535d901fa5b4efcfd704898a4d474e2a4bb2 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:09:43 +0000
+Subject: [PATCH 9/9] tests2: 164_riscv_kernel, what kernel code needs on
+ riscv64
+
+The encodings of sret, mret, sfence.vma and csrr/csrw with privileged
+CSR names (the same words as GNU as); la, lla, call and tail on symbols
+of the same file; loads and stores through constant addresses below
+0x7ffff800, from 0x7ffff800 and with bit 31 set, with a local that must
+survive; a pointer constant with bit 31 set; and the epilogue, which
+must restore sp after it has loaded ra and s0. Like 141, riscv64 only.
+---
+ tests/tests2/164_riscv_kernel.c      | 122 +++++++++++++++++++++++++++
+ tests/tests2/164_riscv_kernel.expect |  21 +++++
+ tests/tests2/Makefile                |   2 +
+ 3 files changed, 145 insertions(+)
+ create mode 100644 tests/tests2/164_riscv_kernel.c
+ create mode 100644 tests/tests2/164_riscv_kernel.expect
+
+diff --git a/tests/tests2/164_riscv_kernel.c b/tests/tests2/164_riscv_kernel.c
+new file mode 100644
+index 00000000..4d8c5897
+--- /dev/null
++++ b/tests/tests2/164_riscv_kernel.c
+@@ -0,0 +1,122 @@
++#include <stdio.h>
++#include <sys/mman.h>
++
++#ifdef __riscv
++
++/* What kernel code needs from tcc on riscv64: the privileged instructions
++   and CSR names, la/lla/call/tail that work, loads and stores through
++   constant addresses, and an epilogue that an interrupt cannot break.  */
++
++/* Encodings: read from .text, never run (they trap in user mode).  */
++extern unsigned int priv_insns[], priv_end[];
++__asm__(".text\n"
++        ".globl priv_insns\n"
++        "priv_insns:\n"
++        " sret\n"
++        " mret\n"
++        " sfence.vma\n"
++        " sfence.vma zero, zero\n"
++        " sfence.vma a0\n"
++        " sfence.vma a0, a1\n"
++        " csrr a0, sstatus\n"
++        " csrw satp, a1\n"
++        " csrr a2, scause\n"
++        " csrw stvec, a3\n"
++        " csrr a4, sepc\n"
++        " csrr a5, mhartid\n"
++        " csrw mstatus, a6\n"
++        " csrw mepc, a7\n"
++        ".globl priv_end\n"
++        "priv_end:\n");
++
++int global_var;
++static int static_var;
++
++void *la_global(void) { void *p; __asm__("la %0, global_var" : "=r"(p)); return p; }
++void *la_static(void) { void *p; __asm__("la %0, static_var" : "=r"(p)); return p; }
++void *lla_global(void) { void *p; __asm__("lla %0, global_var" : "=r"(p)); return p; }
++
++int counter;
++void bump(void) { counter++; }
++extern void call_twice(void);
++extern void tail_bump(void);
++__asm__(".text\n"
++        ".globl call_twice\n"
++        "call_twice:\n"
++        " addi sp, sp, -16\n"
++        " sd ra, 8(sp)\n"
++        " call bump\n"
++        " call bump\n"
++        " ld ra, 8(sp)\n"
++        " addi sp, sp, 16\n"
++        " ret\n"
++        ".globl tail_bump\n"
++        "tail_bump:\n"
++        " tail bump\n");
++
++/* Stores through constant addresses, with a local that must survive. */
++int store_fixed(void)
++{
++    int keep = 1234;
++    *(volatile unsigned char *)0x40000000 = 7;
++    *(volatile int *)0x7ffff800 = 8;
++    *(volatile int *)0x80001000 = 9;
++    return keep;
++}
++
++int load_fixed(void)
++{
++    return *(volatile unsigned char *)0x40000000 * 100
++         + *(volatile int *)0x7ffff800 * 10
++         + *(volatile int *)0x80001000;
++}
++
++static int frame(int x)
++{
++    int a[4];
++    a[x & 3] = x;
++    return a[x & 3];
++}
++
++int main(void)
++{
++    unsigned int *p;
++    unsigned long page[] = {0x40000000, 0x7ffff000, 0x80001000};
++    int i;
++
++    for (p = priv_insns; p < priv_end; p++)
++        printf("%08x\n", *p);
++
++    printf("la global %d, la static %d, lla global %d\n",
++           la_global() == &global_var, la_static() == &static_var,
++           lla_global() == &global_var);
++
++    call_twice();
++    tail_bump();
++    printf("counter %d\n", counter);
++
++    for (i = 0; i < 3; i++)
++        if (mmap((void *)page[i], 4096, PROT_READ | PROT_WRITE,
++                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) != (void *)page[i])
++            printf("no page at %lx\n", page[i]);
++    printf("keep %d\n", store_fixed());
++    printf("through variables %d %d %d\n", *(unsigned char *)page[0],
++           *(int *)(page[1] + 0x800), *(int *)page[2]);
++    printf("through constants %d\n", load_fixed());
++
++    printf("pointer %lx\n", (unsigned long)(char *)0x81000000);
++
++    /* The epilogue restores sp last: the instruction before ret is
++       "addi sp, t0, 0" (mv sp, t0), after the loads of ra and s0. */
++    for (p = (unsigned int *)frame; *p != 0x00008067; p++)
++        ;
++    printf("before ret %08x, frame %d\n", p[-1], frame(5));
++    return 0;
++}
++
++#else
++int main(void)
++{
++    return 0;
++}
++#endif
+diff --git a/tests/tests2/164_riscv_kernel.expect b/tests/tests2/164_riscv_kernel.expect
+new file mode 100644
+index 00000000..2f4ffc0c
+--- /dev/null
++++ b/tests/tests2/164_riscv_kernel.expect
+@@ -0,0 +1,21 @@
++10200073
++30200073
++12000073
++12000073
++12050073
++12b50073
++10002573
++18059073
++14202673
++10569073
++14102773
++f14027f3
++30081073
++34189073
++la global 1, la static 1, lla global 1
++counter 3
++keep 1234
++through variables 7 8 9
++through constants 789
++pointer 81000000
++before ret 00028113, frame 5
+diff --git a/tests/tests2/Makefile b/tests/tests2/Makefile
+index 2a07ef3c..137071c2 100644
+--- a/tests/tests2/Makefile
++++ b/tests/tests2/Makefile
+@@ -93,6 +93,7 @@ ifneq (-$(ARCH)-,-arm64-)
+ endif
+ ifneq (-$(ARCH)-,-riscv64-)
+  SKIP += 141_riscv_asm.test # riscv64 asm
++ SKIP += 164_riscv_kernel.test # riscv64 kernel asm and codegen
+ endif
+ ifneq (-$(ARCH)-$(CONFIG_WIN32)-,-arm64-yes-)
+  SKIP += 145_winarm64_interlocked.test
+@@ -175,6 +176,7 @@ endif
+ 132_bound_test.test: FLAGS += -b
+ 140_arm64_extasm.test: GEN = $(GEN-TCC)
+ 141_riscv_asm.test: GEN = $(GEN-TCC)
++164_riscv_kernel.test: GEN = $(GEN-TCC)
+ 
+ # TLS needs executable and pthread, not -run
+ 144_tls.test: FLAGS += -pthread
+-- 
+2.43.0
+

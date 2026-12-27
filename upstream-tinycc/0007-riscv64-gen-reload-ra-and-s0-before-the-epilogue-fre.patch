@@ -1,0 +1,38 @@
+From 2b524898cc676d3d57604a9be7bd04dbad33b4b7 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:51 +0000
+Subject: [PATCH 7/9] riscv64-gen: reload ra and s0 before the epilogue frees
+ the frame
+
+The epilogue was "addi sp, s0, N; ld ra, -8(s0); ld s0, -16(s0)": it
+read the saved registers from below the new sp. Anything that uses the
+stack between those instructions overwrites them: a signal handler on
+the same stack, or in a kernel an interrupt handler (xv6's kernelvec
+pushes 256 bytes). Load them first, through t0:
+"ld ra, -8(s0); mv t0, s0; ld s0, -16(t0); addi sp, t0, N".
+---
+ riscv64-gen.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/riscv64-gen.c b/riscv64-gen.c
+index 37ea94ac..d2b4eca1 100644
+--- a/riscv64-gen.c
++++ b/riscv64-gen.c
+@@ -1103,9 +1103,12 @@ ST_FUNC void gfunc_epilog(void)
+     loc = (loc - num_va_regs * 8);
+     d = v = (-loc + 15) & -16;
+ 
+-    EI(0x13, 0, 2, 8, num_va_regs * 8); // addi sp, s0, num_va_regs*8
++    /* Load the saved registers before sp frees the frame: an interrupt that
++       comes in between may use the stack below sp (as xv6's kernelvec does). */
+     EI(0x03, 3, 1, 8, -8); // ld ra, -8(s0)
+-    EI(0x03, 3, 8, 8, -16); // ld s0, -16(s0)
++    EI(0x13, 0, 5, 8, 0); // mv t0, s0
++    EI(0x03, 3, 8, 5, -16); // ld s0, -16(t0)
++    EI(0x13, 0, 2, 5, num_va_regs * 8); // addi sp, t0, num_va_regs*8
+     EI(0x67, 0, 0, 1, 0); // jalr x0, 0(x1), aka ret
+ 
+     large_ofs_ind = ind;
+-- 
+2.43.0
+

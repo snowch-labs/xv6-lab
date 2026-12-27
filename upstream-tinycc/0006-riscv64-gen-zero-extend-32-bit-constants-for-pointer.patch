@@ -1,0 +1,63 @@
+From bd48031134a292c1421d19b81804fcb0558a1159 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:51 +0000
+Subject: [PATCH 6/9] riscv64-gen: zero-extend 32-bit constants for pointers
+ and addresses
+
+A constant pointer such as (char *)0x81000000 was loaded with lui and
+addiw, which sign-extend, giving 0xffffffff81000000. load() already
+zero-extends such a constant for a long long; do it for a pointer too.
+
+The same holds for loads and stores through a constant address: lui
+alone sign-extends an address with bit 31 set, and one from 0x7ffff800
+to 0x7fffffff, where lui rounds up to 0x80000000. Build those with
+load_large_constant(), in load(), store() and unaligned_addr().
+---
+ riscv64-gen.c | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/riscv64-gen.c b/riscv64-gen.c
+index f17b67aa..37ea94ac 100644
+--- a/riscv64-gen.c
++++ b/riscv64-gen.c
+@@ -325,7 +325,7 @@ static int unaligned_addr(SValue *sv, int forstore)
+     } else if (v == VT_CONST) {
+         int64_t si = sv->c.i;
+         si >>= 32;
+-        if (si != 0) {
++        if (si != 0 || (uint32_t)fc >= 0x7ffff800u) { /* lui would sign-extend it */
+             load_large_constant(7, fc, si);
+             fc = SIGN7(fc);
+         } else {
+@@ -429,7 +429,7 @@ ST_FUNC void load(int r, SValue *sv)
+         } else if (v == VT_CONST) {
+             int64_t si = sv->c.i;
+             si >>= 32;
+-            if (si != 0) {
++            if (si != 0 || (uint32_t)fc >= 0x7ffff800u) { /* lui would sign-extend it */
+ 		load_large_constant(rr, fc, si);
+                 fc = SIGN7(fc);
+             } else {
+@@ -475,8 +475,8 @@ ST_FUNC void load(int r, SValue *sv)
+                 fc = SIGN7(fc);
+                 rb = rr;
+                 do32bit = 0;
+-            } else if (bt == VT_LLONG) {
+-                /* A 32bit unsigned constant for a 64bit type.
++            } else if (bt == VT_LLONG || bt == VT_PTR) {
++                /* A 32bit unsigned constant for a 64bit type, pointers too.
+                    lui always sign extends, so we need to do an explicit zext.*/
+                 zext = 1;
+             }
+@@ -587,7 +587,7 @@ ST_FUNC void store(int r, SValue *sv)
+         int64_t si = sv->c.i;
+         ptrreg = 5; // t0, a scratch register (s0 is the frame pointer)
+         si >>= 32;
+-        if (si != 0) {
++        if (si != 0 || (uint32_t)fc >= 0x7ffff800u) { /* lui would sign-extend it */
+ 	    load_large_constant(ptrreg, fc, si);
+             fc = SIGN7(fc);
+         } else {
+-- 
+2.43.0
+

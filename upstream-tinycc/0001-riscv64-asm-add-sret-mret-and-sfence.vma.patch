@@ -1,0 +1,70 @@
+From 08b1d3ef5ce3b13bede6df8ae5bf4cb8cbb339b2 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@example.com>
+Date: Sun, 27 Dec 2026 17:05:50 +0000
+Subject: [PATCH 1/9] riscv64-asm: add sret, mret and sfence.vma
+
+Kernel code needs the privileged return instructions and the TLB fence.
+sfence.vma takes zero, one or two register operands; without operands
+it is "sfence.vma zero, zero", as in GNU as.
+---
+ riscv64-asm.c | 19 +++++++++++++++++++
+ riscv64-tok.h |  3 +++
+ 2 files changed, 22 insertions(+)
+
+diff --git a/riscv64-asm.c b/riscv64-asm.c
+index b35615fc..2a25db1c 100644
+--- a/riscv64-asm.c
++++ b/riscv64-asm.c
+@@ -160,6 +160,12 @@ static void asm_nullary_opcode(TCCState *s1, int token)
+     case TOK_ASM_wfi:
+         asm_emit_opcode((0x1C << 2) | 3 | (0x105 << 20));
+         return;
++    case TOK_ASM_sret:
++        asm_emit_opcode(0x10200073);
++        return;
++    case TOK_ASM_mret:
++        asm_emit_opcode(0x30200073);
++        return;
+ 
+     /* Pseudoinstructions */
+     case TOK_ASM_ret:
+@@ -1724,9 +1730,22 @@ ST_FUNC void asm_opcode(TCCState *s1, int token)
+     case TOK_ASM_mrth:
+     case TOK_ASM_mrts:
+     case TOK_ASM_wfi:
++    case TOK_ASM_sret:
++    case TOK_ASM_mret:
+         asm_nullary_opcode(s1, token);
+         return;
+ 
++    case TOK_ASM_sfence_vma: { /* sfence.vma [rs1[, rs2]] */
++        Operand rs1 = zero, rs2 = zero;
++        if (tok != ';' && tok != TOK_LINEFEED && tok != TOK_EOF) {
++            parse_operand(s1, &rs1);
++            if (tok == ',') { next(); parse_operand(s1, &rs2); }
++        }
++        if (rs1.type != OP_REG || rs2.type != OP_REG) tcc_error("register expected");
++        asm_emit_opcode(0x12000073 | ENCODE_RS1(rs1.reg) | (REG_VALUE(rs2.reg) << 20));
++        return;
++    }
++
+     case TOK_ASM_fence:
+         asm_fence_opcode(s1, token);
+         return;
+diff --git a/riscv64-tok.h b/riscv64-tok.h
+index a94f05ee..caf5d17c 100644
+--- a/riscv64-tok.h
++++ b/riscv64-tok.h
+@@ -424,6 +424,9 @@
+  DEF_ASM(mrth)
+  DEF_ASM(hrts)
+  DEF_ASM(wfi)
++ DEF_ASM(sret)
++ DEF_ASM(mret)
++ DEF_ASM_WITH_SUFFIX(sfence, vma)
+ 
+ /* pseudoinstructions */
+  DEF_ASM(beqz)
+-- 
+2.43.0
+
