@@ -4,9 +4,10 @@ A course in the browser: you write small C programs that run on
 [xv6](https://github.com/mit-pdos/xv6-riscv), a real teaching kernel for RISC-V, and see
 what the kernel does for them. Nothing to install, no sign-up.
 
-This is the start of the course: one trial lesson, "Make a second process with `fork`". It
-runs at [snowch-labs.github.io/xv6-lab](https://snowch-labs.github.io/xv6-lab/). Each lesson
-has four steps: read a program and guess what it does, run it, see why, and fix a program.
+The course is being built. Chapter 1, "Programs ask the kernel", has four lessons, and
+chapter 2 has its first lesson, "Make a second process with `fork`". It runs at
+[snowch-labs.github.io/xv6-lab](https://snowch-labs.github.io/xv6-lab/). Each lesson has four
+steps: read a program and guess what it does, run it, see why, and fix a program.
 
 ## Work on the course
 
@@ -18,14 +19,15 @@ node serve.mjs
 ```
 
 It builds the site and serves it at `http://127.0.0.1:8347/xv6-lab/`. Start it again after
-a change. To check the hints of the lesson's fix in a real browser (Playwright and Chromium):
+a change. To check the hints of a lesson's fix in a real browser (Playwright and Chromium):
 
 ```sh
-node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/ > tests/break-answer-report.md
+node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/calls/write/ > tests/reports/calls-write.md
 ```
 
-It breaks the answer in about 50 small ways, runs each program on the real kernel, and
-writes the hint that each one gets. A person reads the report: every hint must be true.
+It breaks the answer in many small ways, runs each program on the real kernel, and writes the
+hint that each one gets. The breaks that every lesson gets are in the script, and a lesson's own
+are in `tests/breaks/`. A person reads the report: every hint must be true.
 
 ## The runtime
 

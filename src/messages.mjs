@@ -36,6 +36,10 @@ function cHelp(source, build) {
   if (/unsupported header/.test(said)) return {line, text: 'This page has only the headers of xv6. Use the two `#include` lines of the example.'};
   if (name) return {line, text: `Nothing in xv6 or in the program has the name \`${name}\`. Check the spelling: small and large letters count.`};
   if (/missing terminating|unterminated/.test(said)) return {line, text: 'A quotation mark is missing on this line. The text needs a `"` before it and another after it.'};
+  if (/redeclaration of '([A-Za-z_]\w*)'/.test(said)) return {line, text: `This line makes the variable \`${/redeclaration of '([A-Za-z_]\w*)'/.exec(said)[1]}\` again, but the program already has it. Make each variable once.`};
+  if (/too few arguments/.test(said)) return {line, text: 'A call on this line has too few values in its brackets. Look at how the lesson calls it.'};
+  if (/too many arguments/.test(said)) return {line, text: 'A call on this line has too many values in its brackets.'};
+  if (count('}') > count('{')) return {line: 0, text: 'There is a `}` too many. Each `}` closes one `{`.'};
   if (count('{') > count('}')) return {line: 0, text: 'A `}` is missing. Each `{` needs a `}` to close it, and the last line of the program is a `}`.'};
   if (count('(') !== count(')')) {
     const at = rows.findIndex(item => item.split('(').length !== item.split(')').length) + 1;

@@ -72,8 +72,9 @@ The build also writes `course.json`, the number of chapters that the
    does not give the answer. A hint may have a plainer text in `more`, for a learner who makes
    the same kind of mistake again.
 10. **Break the answer with a script:** `tests/break-answer.mjs` changes it in many small ways,
-    runs each program on the real runtime, and writes the hint that each one gets. Read every
-    hint beside its program: it must be true.
+    runs each program on the real runtime, and writes the hint that each one gets. Add the
+    lesson's own breaks in `tests/breaks/<lesson>.mjs`, and keep the report in `tests/reports/`.
+    Read every hint beside its program: it must be true.
 
 Before you ask for a review, read the page as a beginner on a phone. Most lessons should take
 three to five minutes.
@@ -81,8 +82,8 @@ three to five minutes.
 ## How to run the checks
 
 Make the runtime's files (`sh tools/runtime-assets.sh`), start `node serve.mjs`, and run
-`node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/`. The main
-README says more.
+`node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/CHAPTER/LESSON/` for each lesson.
+The main README says more.
 
 ## Fields
 

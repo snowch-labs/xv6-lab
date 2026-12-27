@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. In this trial only lesson 2.1 is written.
+// The course's contents, in order. Chapter 1 is written, and lesson 2.1 of chapter 2.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
+import write from './calls/write.mjs';
+import exit from './calls/exit.mjs';
+import getpid from './calls/getpid.mjs';
+import fail from './calls/fail.mjs';
 import fork from './processes/fork.mjs';
 
 const course = {
@@ -10,12 +14,19 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. This is a trial with one lesson.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapter 1 is ready, and the first lesson of chapter 2.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
   projects: [],
   chapters: [{
+    number: 1,
+    folder: 'calls',
+    title: 'Programs ask the kernel',
+    summary: 'Write with a system call, end a program, and check what a call gives back.',
+    lead: 'A program asks the kernel for everything that it cannot do by itself, with system calls. Here you write bytes, end a program, and read what a call gives back.',
+    lessons: [write, exit, getpid, fail],
+  }, {
     number: 2,
     folder: 'processes',
     title: 'Processes',
