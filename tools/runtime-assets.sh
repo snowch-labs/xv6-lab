@@ -60,6 +60,18 @@ files = {str(p.relative_to(root)): p.read_text() for folder in ['kernel', 'user'
 pathlib.Path(sys.argv[2]).write_text(json.dumps(files, separators=(',', ':')))
 EOF
 
+echo "== kernel linker"
+# runtime/kernel-link.mjs must lay out the kernel as GNU ld does with kernel.ld: the same objects,
+# without .eh_frame and without merged strings, which the page's linker leaves out, give the
+# same .text, .rodata and .data.
+cp -r "$work/xv6-source" "$work/linkcheck"
+echo 'CFLAGS += -fno-merge-constants' >> "$work/linkcheck/Makefile"
+make -s -C "$work/linkcheck" TOOLPREFIX=riscv64-linux-gnu- kernel/kernel >/dev/null
+sed 's|^  PROVIDE(end = .);|&\n  /DISCARD/ : { *(.eh_frame) }|' "$work/linkcheck/kernel/kernel.ld" > "$work/linkcheck/noeh.ld"
+(cd "$work/linkcheck" && riscv64-linux-gnu-ld -z max-page-size=4096 -T noeh.ld -o gnu-image \
+  $(sed -n '/^OBJS/,/^$/p' Makefile | grep -o '[a-z_]*\.o' | sed 's|^|kernel/|'))
+node "$here/tests/kernel-link.mjs" "$work/linkcheck" "$work/linkcheck/gnu-image"
+
 echo "== emulator"
 fetch "$EMU_REPO" "$EMU_COMMIT" riscv-rust
 # The source as it is built: without the upstream web page, pictures and old guest images.

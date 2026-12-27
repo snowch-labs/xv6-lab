@@ -3,5 +3,6 @@ runtime/*
 !runtime/frame.html
 !runtime/frame.mjs
 !runtime/worker.mjs
+!runtime/kernel-link.mjs
 !runtime/NOTICE.html
 !runtime/workbench/
