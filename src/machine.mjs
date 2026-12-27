@@ -14,9 +14,9 @@ const TITLE = 'The machine that runs your programs';
 let pin, runner, frame, early, times;
 
 // The runtime. In this trial it is not a release yet: its files stand in the course's own
-// folder, runtime/v0.0.2/, so the pin is made here and not read from runtime.json.
-export const available = () => pin ??= Promise.resolve(checkPin({runtimes: [{repository: 'trial', tag: 'runtime-xv6-v0.0.2',
-  runtime_url: new URL('runtime/v0.0.2/', root).href}]}, location.origin));
+// folder, runtime/v0.0.3/, so the pin is made here and not read from runtime.json.
+export const available = () => pin ??= Promise.resolve(checkPin({runtimes: [{repository: 'trial', tag: 'runtime-xv6-v0.0.3',
+  runtime_url: new URL('runtime/v0.0.3/', root).href}]}, location.origin));
 
 // None of these is about the learner's program. A program that does not build is an answer, not a failure.
 const WORDS = {

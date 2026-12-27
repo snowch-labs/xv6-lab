@@ -147,5 +147,36 @@ After three wrong tries the page offers the answer. `solution` holds it: `change
 
 ## Projects and practice
 
-The plan has an optional project at the end of each part, and a chapter ends with a task. Their
-pages are not written yet; they come with the chapters that need them.
+The plan has an optional project at the end of each part, and a chapter ends with a task. Chapter
+1's task is a kernel lab (below). The other tasks and the projects come with the chapters that need them.
+
+## A chapter task that changes the kernel
+
+A chapter's `task` with a `lab` field is a kernel lab: the learner changes files of xv6 itself,
+the page builds that kernel with TinyCC and boots it, and the lab's commands run at its shell.
+`calls/task.mjs` is the first. The page shows the files as tabs, with the course's text of each;
+the learner's changes are kept in the browser. After a check that boots, the learner can type
+more commands. `src/lab-check.mjs` says what a build shows.
+
+| Field of `lab` | What it holds |
+| --- | --- |
+| `goal` | What to do, as blocks (text, `code`, `strong`) |
+| `files` | The files the learner may change, as tabs, in order: `kernel/...` or `user/...` |
+| `programs` | `{name, source}`: C programs that the page builds with the learner's `user/` files and puts on the disk. New system calls in `user/usys.pl` get their stubs, with the numbers of `kernel/syscall.h` |
+| `commands` | What the page types at the shell, in order |
+| `expect` | What the last command should show, to the last line (one last `\n` does not count) |
+| `require` | What the files must have even when the output is right: `{file, source, text}`, a pattern the file must fit, or `{file, distinct, text}`, a pattern whose first group must not repeat |
+| `hints` | `{stage, text}` and what fits: see below |
+| `solution` | `{why, changes}`: `changes` maps each file to `[old text, new text]` pairs, which applied to the course's file give the answer |
+| `pass` | What the page says when it is right |
+
+A hint names its `stage` and, to fit, what it may name: `kernel` (the kernel did not build;
+`message`, a pattern for the compiler's or linker's words), `program` (a lab program did not
+build or link; `message`), `panic` (the kernel stopped; `where`, a pattern for the function and
+offset, such as `^sys_getppid`), `run` (the output is not `expect`; `out`). Any hint can name
+`file` and `source` too: a pattern that the learner's file must fit. The first hint that fits
+says what it says; otherwise the page's own words do. A build error names its file and line, and
+the page opens that file there.
+
+Check a lab with `node tests/break-lab.mjs http://127.0.0.1:8347/xv6-lab/CHAPTER/task/` and its
+breaks in `tests/breaks/CHAPTER-task.mjs`, and read every hint in the report, as for a lesson.

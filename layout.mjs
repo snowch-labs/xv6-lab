@@ -226,7 +226,62 @@ ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden><
 ${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
 </section>`;
 
-export function lessonPage(course, chapter, unit) {
+// A kernel lab: the learner changes files of xv6 itself, builds and boots that kernel, and the
+// lab's commands run in it. `sources` maps each file of the lab to its text as the course has it.
+function labPage(course, chapter, unit, sources) {
+  const all = units(chapter), at = all.indexOf(unit), before = all[at - 1], following = course.chapters[course.chapters.indexOf(chapter) + 1];
+  const next = following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
+  const {lab, key} = unit, first = lab.files[0];
+  for (const file of lab.files) if (sources[file] === undefined) throw Error(`${key}: the course has no ${file}`);
+  const data = {key, lab: {...lab, given: Object.fromEntries(lab.files.map(file => [file, sources[file]]))}};
+  const tabs = lab.files.map((file, i) => `<button type="button" role="tab" class="lab-tab" id="tab-${i}" data-file="${esc(file)}" aria-selected="${i ? 'false' : 'true'}" aria-controls="lab-file">${esc(file)}</button>`).join('');
+  return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lab.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Chapter task</span></p>
+<article data-lesson="${key}" data-lab data-parts="${all.map(part => part.key).join(' ')}">
+<h1 aria-describedby="place">${esc(name(unit))}</h1>
+<div class="intro">
+${blocks(unit.intro)}
+</div>
+<div class="lesson-form">
+<div class="lesson-card">
+<div data-lab-goal>
+${blocks(lab.goal)}
+</div>
+${LOOK_UP}
+</div>
+<section class="lesson-card lab-files" aria-label="Files of xv6">
+<div class="lab-tabs" role="tablist" aria-label="Files">${tabs}</div>
+<div id="lab-file" role="tabpanel" aria-labelledby="tab-0">
+<div class="bar"><label for="program" data-file-name>${esc(first)}</label><span class="lab-file-buttons"><button type="button" class="lesson-quiet" data-diff aria-pressed="false">Show my changes</button><button type="button" class="reset-button" data-reset hidden>Reset this file</button></span></div>
+${editor(sources[first])}
+<pre class="lab-diff" data-diff-view tabindex="0" hidden></pre>
+</div>
+<p class="edit-note" data-storage role="status"></p>
+</section>
+<section class="lesson-card lesson-run" aria-label="Build and check">
+<p class="no-runtime">The kernel cannot be built here yet. The part that runs programs is still being made.</p>
+<div class="needs-runtime">
+<div class="controls"><button type="button" class="run-button primary" data-run>Build, boot and check</button><a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<p class="run-status" data-status role="status">Not built yet.</p>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+<div data-output-box><h3 id="output-title">Console</h3>
+<pre class="output lab-console" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
+<form class="lab-terminal" data-terminal hidden><label for="lab-line">Type a command for xv6</label><span><input id="lab-line" data-line autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Send</button></span></form>
+<p><button type="button" class="lesson-quiet" data-show-answer hidden>Show an answer</button></p>
+<div class="lab-answer" data-answer hidden>
+<p>${rich(lab.solution.why)}</p>
+${Object.entries(lab.solution.changes).map(([file, changes]) => `<h3>${esc(file)}</h3>\n${changes.map(([, to]) => plain(to.replace(/^\n+|\n+$/g, ''))).join('\n')}`).join('\n')}
+</div>
+</div>
+</section>
+<div class="lesson-done" data-done hidden><p><strong>Chapter task done.</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a></div>
+</div>
+<script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</article>
+<nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}">${esc(next.text)}</a></nav>`});
+}
+
+export function lessonPage(course, chapter, unit, sources) {
+  if (unit.lab) return labPage(course, chapter, unit, sources);
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
   const {question, fix, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';

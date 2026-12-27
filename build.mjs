@@ -33,12 +33,12 @@ export function trialBlock(folder = path.join(root, 'runtime')) {
   const size = bytes => `${bytes.toLocaleString('en')} bytes (${bytes < 1e6 ? `${(bytes / 1e3).toPrecision(bytes < 1e4 ? 2 : 3)} KB` : `${(bytes / 1e6).toPrecision(2)} MB`})`;
   const row = name => { const bytes = fs.readFileSync(path.join(folder, name)); return [name, size(bytes.length), createHash('sha256').update(bytes).digest('hex')]; };
   const rows = SOURCE_FILES.map(row);
-  return up => `<div class="runtime-sources" data-runtime="runtime-xv6-v0.0.2">
+  return up => `<div class="runtime-sources" data-runtime="runtime-xv6-v0.0.3">
 <p>Your programs run in the trial runtime: the xv6 kernel in a RISC-V emulator, and TinyCC, a C compiler under the LGPL-2.1-or-later, in your browser.</p>
-<p class="source-links">${NOTICES.map(([name, text]) => `<a href="${up}runtime/v0.0.2/${name}">${text}</a>`).join(' ')}</p>
+<p class="source-links">${NOTICES.map(([name, text]) => `<a href="${up}runtime/v0.0.3/${name}">${text}</a>`).join(' ')}</p>
 <p>Complete corresponding source for exactly these files:</p>
 <ul class="source-files">
-${rows.map(([name, bytes, sum]) => `<li><a href="${up}runtime/v0.0.2/${name}">${name}</a>, ${bytes}. SHA-256 <code>${sum}</code></li>`).join('\n')}
+${rows.map(([name, bytes, sum]) => `<li><a href="${up}runtime/v0.0.3/${name}">${name}</a>, ${bytes}. SHA-256 <code>${sum}</code></li>`).join('\n')}
 </ul>
 <p class="source-links"><a href="https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern">Report missing source or a licence concern</a></p>
 </div>
@@ -56,7 +56,7 @@ export async function build(out, {pin, block} = pinned()) {
   const course = {...COURSE, block};
   fs.cpSync(path.join(root, 'src'), path.join(out, 'app'), {recursive: true});
   // The trial runtime, in the folder that its pin names.
-  fs.cpSync(path.join(root, 'runtime'), path.join(out, 'runtime/v0.0.2'), {recursive: true});
+  fs.cpSync(path.join(root, 'runtime'), path.join(out, 'runtime/v0.0.3'), {recursive: true});
   write('app/manuals-data.mjs', `export const REFERENCE = ${JSON.stringify(REFERENCE)};\n`);
   write('runtime.json', JSON.stringify(pin, null, 2) + '\n');
   write('LICENSE.txt', fs.readFileSync(path.join(root, 'LICENSE')));
@@ -65,9 +65,12 @@ export async function build(out, {pin, block} = pinned()) {
   // The home page of all courses shows this number.
   const ready = course.chapters.length;
   write('course.json', JSON.stringify({chapters: {ready, planned: contents(course.plan, course.chapters).total - ready}}) + '\n');
+  // xv6's own files, for the chapter tasks that change the kernel: the runtime's build makes them.
+  const json = name => { try { return JSON.parse(fs.readFileSync(path.join(root, 'runtime', name), 'utf8')); } catch { return {}; } };
+  const sources = {...json('headers.json'), ...json('kernel-sources.json')};
   for (const chapter of course.chapters) {
     write(`${chapter.folder}/index.html`, chapterPage(course, chapter));
-    for (const unit of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) write(`${chapter.folder}/${unit.folder}/index.html`, lessonPage(course, chapter, unit));
+    for (const unit of [...chapter.lessons, chapter.task, chapter.practice, chapter.second].filter(Boolean)) write(`${chapter.folder}/${unit.folder}/index.html`, lessonPage(course, chapter, unit, sources));
     if (chapter.extra) write(`${chapter.folder}/${chapter.extra.folder}/index.html`, extraPage(course, chapter, chapter.extra));
   }
   // Each page names its styles and scripts with the version of all of them. Without that, a browser

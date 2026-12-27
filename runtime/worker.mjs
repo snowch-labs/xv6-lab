@@ -16,6 +16,8 @@ import init, {WasmRiscv} from './riscv_emu_rust_wasm.js';
 import {buildExercise} from './workbench/build.js';
 import {replaceGuestFile} from './workbench/filesystem.js';
 import {readElf} from './workbench/elf.js';
+import {buildKernel} from './kernel-build.mjs';
+import {addFile, stubs, explainPanic, symbolsOf} from './kernel-lab.mjs';
 
 const FILES = {
   emulator: 'riscv_emu_rust_wasm_bg.wasm', compiler: 'tcc.wasm', kernel: 'kernel.bin', disk: 'fs.bin', user: 'user-base.bin', headers: 'headers.json',
@@ -214,7 +216,103 @@ async function build({source}) {
   }
 }
 
+// ---- Kernel labs ----------------------------------------------------------------------------
+// A lab builds the learner's kernel, adds the lab's programs to a copy of the disk, boots, and
+// types the lab's commands at the shell. The machine stays, so that the learner can type more.
+let lab = null, labFiles = null;
+
+async function loadLab() {
+  if (labFiles) return;
+  const get = async name => { const r = await fetch(new URL(name, import.meta.url)).catch(() => null); if (!r?.ok) throw refused('network', `${name} did not arrive`); return r; };
+  const [sources, tar] = await Promise.all([get('kernel-sources.json').then(r => r.json()), get('kernel-objects.tar').then(r => r.arrayBuffer())]);
+  // kernel-objects.tar: ustar, one object per entry.
+  const bytes = new Uint8Array(tar), prebuilt = {};
+  for (let at = 0; at + 512 <= bytes.length && bytes[at];) {
+    const name = new TextDecoder().decode(bytes.subarray(at, at + 100)).replace(/\0.*$/s, '').replace(/^\.\//, '');
+    const size = parseInt(new TextDecoder().decode(bytes.subarray(at + 124, at + 136)).replace(/\0.*$/s, '').trim() || '0', 8);
+    if (name.endsWith('.o')) prebuilt[name] = bytes.slice(at + 512, at + 512 + size);
+    at += 512 + Math.ceil(size / 512) * 512;
+  }
+  const objects = sources.Makefile.match(/^OBJS = \\\n([^]*?)\n\n/m)[1].match(/\$K\/(\w+)\.o/g).map(o => o.slice(3));
+  labFiles = {original: {...assets.files, ...sources}, prebuilt, objects};
+}
+
+// Runs the machine until the shell's prompt shows after `from` characters of output, the kernel
+// panics, or the limit (emulated cycles) is spent. Returns {out, end}.
+async function untilPrompt(machine, limit) {
+  const {vm} = machine, start = machine.out.length;
+  for (let spent = 0; ; spent += CHUNK) {
+    try { vm.run_cycles(CHUNK); } catch (error) {
+      if (!(error instanceof WebAssembly.RuntimeError)) throw error;
+      poisoned = true; machine.broken = true;
+      return {out: machine.out.slice(start), end: {broke: true}};
+    }
+    machine.out += text(vm);
+    const out = machine.out.slice(start);
+    if (/panic: [^\n]*\n/.test(out)) { machine.broken = true; return {out, end: {panic: explainPanic(out, machine.symbols)}}; }
+    if (out.endsWith(PROMPT)) return {out: out.slice(0, -PROMPT.length), end: {prompt: true}};
+    if (spent > limit) return {out, end: {timeout: true}};
+    if (spent % (CHUNK * 4) === 0) { await pause(); if (stopping) return {out, end: {stopped: true}}; }
+  }
+}
+
+async function typeLine(machine, line, limit) {
+  for (const c of line + '\n') machine.vm.put_input(c.charCodeAt(0));
+  const got = await untilPrompt(machine, limit);
+  // The shell echoes what was typed: the transcript shows it once, as the command.
+  if (got.out.startsWith(line + '\n')) got.out = got.out.slice(line.length + 1);
+  return got;
+}
+
+async function labBuild({files = {}, programs = [], commands = [], limit = 600}) {
+  await loadLab();
+  lab?.vm.free(); lab = null;
+  const all = {...labFiles.original, ...files}, kernelFiles = Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('kernel/')));
+  let built;
+  try {
+    built = await buildKernel({compiler: assets.compiler, files: kernelFiles, original: labFiles.original, prebuilt: labFiles.prebuilt, objects: labFiles.objects});
+  } catch (error) {
+    return {ok: false, stage: 'kernel', out: error.message, messages: error.messages ?? [error.message]};
+  }
+  // The lab's programs, with the stubs of the learner's new system calls.
+  let disk = new Uint8Array(assets.disk);
+  for (const program of programs) {
+    try {
+      const extra = stubs({usys: all['user/usys.pl'], syscalls: all['kernel/syscall.h'], original: labFiles.original['user/usys.pl']});
+      const made = await buildExercise('user', program.source + '\n' + extra, {...assets, files: all});
+      disk = addFile(disk, program.name, made.elf);
+    } catch (error) {
+      // TCC names the program user/workbench.c, sometimes with one user/ more: it is the lab's program.
+      const said = String(error.message ?? error).replace(/^(?:user\/)+workbench\.c/, `user/${program.name}.c`);
+      return {ok: false, stage: 'program', program: program.name, out: said, messages: [said], compiled: built.compiled};
+    }
+  }
+  const vm = WasmRiscv.new();
+  vm.setup_program(new Uint8Array(built.image));
+  vm.setup_filesystem(disk);
+  const machine = {vm, out: '', symbols: symbolsOf(built.image)}, start = performance.now();
+  const boot = await untilPrompt(machine, limit * 1e6);
+  const transcript = [];
+  if (boot.end.prompt) for (const command of commands) {
+    const got = await typeLine(machine, command, limit * 1e6);
+    transcript.push({command, ...got});
+    if (!got.end.prompt) break;
+  }
+  const last = transcript.at(-1)?.end ?? boot.end;
+  if (last.prompt) lab = machine; else if (!poisoned) vm.free();
+  return {ok: true, compiled: built.compiled, warnings: built.messages, boot, transcript, ms: Math.round(performance.now() - start)};
+}
+
+async function labType({line = '', limit = 600}) {
+  if (!lab) throw refused('not-booted', 'Build and boot the kernel first');
+  const got = await typeLine(lab, String(line), limit * 1e6);
+  if (!got.end.prompt) { if (!poisoned) lab.vm.free(); lab = null; }
+  return got;
+}
+
 const commands = {
+  lab: labBuild,
+  type: labType,
   async start(data, progress) {
     if (!assets) await load(progress);
     await prepare();
