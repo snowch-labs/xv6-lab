@@ -41,75 +41,48 @@ The build also writes `course.json`, the number of chapters that the
 
 ## How to write a lesson
 
-Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
+`processes/fork.mjs` is the model.
 
 1. **Choose one idea.** If the text needs "also", it may be two lessons.
-2. **Look at what comes before it.** Use only words, registers and instructions that an
-   earlier lesson has explained. Put a lesson where the last one leaves the learner.
-   Text names another lesson as `lesson {add}` and the build puts its number there. To
-   move a lesson, move it in `course.mjs`.
-3. **Write the example.** About ten lines, and 33 characters wide at most, so that a
-   phone shows all of it. In the chapters Functions and Working with C it may have 25 lines, because it shows both sides of a call. The new idea is on one line.
-4. **Ask a question that is worth a guess.** It is about the new idea, and it comes
-   before the run. Each wrong choice is something that people really believe. Say what
-   in `mistake`. Two choices are often a coin toss, so look for a third.
-5. **Say what to do, and let the learner see it.** Give `stepOnly` to a lesson whose
-   point is lost when the whole program runs at once.
-6. **Explain what happened.** Two to four short pieces that name the lines. The
-   sentence to remember must be true for the whole course, also for instructions that
-   come later. "An `addi` reads" is safe where "an instruction reads" is not. Check each
-   statement about the kernel or C by running it, not from memory: on this course's own
-   xv6 (`node serve.mjs`), and in xv6's source.
-7. **Give a program to mend that the example does not solve.** Use other numbers and
-   other registers, or put the fault in another line. Copying the example must fail,
-   and so must copying any one line of it, or a line or a number from step 3. A
-   learner who has the idea needs one small change.
-8. **Show what the program should show.** Where Output counts, the goal has it as a block,
-   exactly as it appears. Never put it in a sentence, where a word such as "and" looks like
-   part of it.
-9. **Check what the program does, not how it is written.** Every right way passes. Say
-   in `again` which numbers the page changes, for each number that the answer depends
-   on, so that a typed answer fails.
-   If the program counts down, let `to` be less than `from`, because the page changes the
-   number again when it comes back. Write a number of more than 53 bits as text, in decimal.
-10. **Write the hints from real mistakes.** A hint says what the learner can see and
-   where to look: the line, and the place on it. Naming what is missing is not enough. The
-   first hint does not give the answer. A hint may have a plainer text in `more`, for a learner
-   who makes the same kind of mistake again. Try what the lesson has just told the
-   learner to do, also where it does not belong. Read each hint beside the program that the
-   learner has then.
-11. **Break the answer with a script:** `tests/break-answer.mjs` changes it in many small
-    ways, runs each program on the real runtime, and writes the hint that each one gets.
-    Read every hint beside its program.
+2. **Look at what comes before it.** Use only the C and the xv6 calls that an earlier lesson
+   has shown, or say on the line where it stands what a new piece of C means. Put a lesson
+   where the last one leaves the learner. Text names another lesson as `lesson {fork}` and the
+   build puts its number there. To move a lesson, move it in `course.mjs`.
+3. **Write the example.** About ten lines, and 33 characters wide at most, so that a phone
+   shows all of it. The new idea is on one line.
+4. **Ask a question that is worth a guess.** It is about the new idea, and it comes before the
+   run. Each wrong choice is something that people really believe. Say what in `mistake`. Two
+   choices are often a coin toss, so look for a third. Where the answer depends on the order of
+   two processes, ask only about what xv6 promises.
+5. **Explain what happened.** Two to four short pieces that name the lines. The sentence to
+   remember must be true for the whole course. Check each statement about the kernel or C by
+   running it, not from memory: on this course's own xv6 (`node serve.mjs`), and in xv6's
+   source. Where it matters, say in one sentence that the machine has one processor and that
+   its time is not real time.
+6. **Give a program to mend that the example does not solve.** Put the fault in another line,
+   or in another place of the idea. Copying the example must fail. A learner who has the idea
+   needs one small change.
+7. **Show what the program should show.** The goal has Output as a block, exactly as it
+   appears. Never put it in a sentence, where a word such as "and" looks like part of it.
+8. **Check what the program does, not how it is written.** Every right way passes. Where two
+   processes print, give what each of them shows in `expect.turns`, so that any mixing of the
+   two passes. Refuse with `without` what passes but does not use the idea.
+9. **Write the hints from real mistakes.** A hint says what the learner can see and where to
+   look: the line, and the place on it. Naming what is missing is not enough. The first hint
+   does not give the answer. A hint may have a plainer text in `more`, for a learner who makes
+   the same kind of mistake again.
+10. **Break the answer with a script:** `tests/break-answer.mjs` changes it in many small ways,
+    runs each program on the real runtime, and writes the hint that each one gets. Read every
+    hint beside its program: it must be true.
 
-Before you ask for a review:
-
-- Read the page as a beginner on a phone. Most lessons should take three to five minutes.
-- Step through every program to its end, and one step more: the example, each "Try a change" and
-  the program to fix.
-- Run the checks.
+Before you ask for a review, read the page as a beginner on a phone. Most lessons should take
+three to five minutes.
 
 ## How to run the checks
 
 Make the runtime's files (`sh tools/runtime-assets.sh`), start `node serve.mjs`, and run
 `node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/`. The main
 README says more.
-
-A chapter ends with a task, where the learner writes the calculation, and an optional
-page with more practice.
-
-## How to write a project
-
-A project stands at the end of a part, in a row of its own. It is optional, and it does not count in the
-course's progress. `projects/multiply.mjs` is the model. It is one program that the learner builds in four or five steps.
-`course.mjs` lists the projects, each with its `part`, counted from 0 in `plan.mjs`.
-
-- Each step has a `goal`, a `help` list and an `outline`, which open when the learner asks, and the checks of a `fix`.
-- `answer` is the whole program after the step, and the next step begins with it. `why` is one sentence.
-- `without` names what the program may not use, because the learner builds that thing: a pattern for a line, and what to say.
-- A step uses only what its part and the parts before have taught.
-- `tests/attempts.mjs` has right and wrong programs for each step. Also break the answer in many small ways, one line
-  at a time, and read the hint that each program gets. It must be true.
 
 ## Fields
 
@@ -118,47 +91,23 @@ course's progress. `projects/multiply.mjs` is the model. It is one program that 
 | `id` | The lesson's name. It is in the page's address, and the learner's saved work goes by it, so it never changes. No number in it |
 | `title`, `objective` | The heading, and the line in the chapter's list |
 | `intro`, `note` | What the learner reads before the question. At most two short things in all. The rest belongs in `why`. One small still picture from `content/pictures.mjs` may stand with them, when the question speaks of parts that the learner cannot see in the code |
-| `focus` | The lines that the lesson is about, marked until the program has run or changed. Every lesson of Chapter 1 has them, because its programs have lines that a later lesson explains. After Chapter 1 there are none |
+| `focus` | The lines that the lesson is about, marked until the program has run or changed |
 | `program` | The example |
-| `action` | `run` or `step`: the main thing to do in this lesson |
-| `output`, `status`, `registers` | What the page shows after a run. At most four registers, so they fit in one row on a phone |
-| `hex` | The page also writes each register in hexadecimal |
-| `whole` | Step does a whole line, also a line such as `la` that is built as two instructions |
-| `memory` | The page also shows the Memory table. With `true` it has a row for each number of 8 bytes that has a name in `.data`. For anything else, name the kind for each label: `{text: 'letters', stock: 'words', light: 'bytes'}`. The kind `hex` shows bytes in hexadecimal, `instructions` shows 4 bytes at a time in hexadecimal, and `false` leaves a label out |
-| `instructions` | The page also shows a table with the address, the number and the words of each instruction, and marks the next one. Only for a lesson that needs it, with a short program. With `'distance'` a jump shows how far it goes, in place of its label |
-| `noStep`, `stepOnly` | The lesson shows no Step button, or no Run button beside Step |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when that line has run, with `until: 9` when line 9 has run, with `until: 'end'` when the program has ended, or with `until: 'crash'` when it broke off |
+| `output`, `status` | What the page shows after a run: Output, and the exit status |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped it |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
-| `fix` | A program to mend: `goal`, `program`, `expect`, `again`, `hints`, `general`, `solution`, `pass`, `registers` if they are not those of the example, and `along`: how many parts of the goal go to the playground, if not all |
+| `fix` | A program to mend: `lang: 'c'`, `goal`, `program`, `expect`, `without`, `hints`, `general`, `solution`, `pass` |
 
 A choice shows its `label`, or its `output`, or else its `value`. Its `head` and `text`
 show after the run. A wrong choice says in `mistake` which wrong idea it tests. The page does not show it.
 
-When a line of the program jumps back, the page has a Next round button and shows a table of
-the registers in each round. No field is needed for that. The `run` text can name the button.
-The table shows the registers from `registers` that the loop itself uses.
-
 In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block. A `table`
 has a `head` and `rows`, and four short columns fit on a phone.
 
-`expect` and `again` say how a program is checked, and `src/check.mjs` does it. A
-hint is used when everything it names is true. The first one that fits is shown, so
-put the particular ones first. `tests/attempts.mjs` holds right and wrong answers for
-every program to mend. Add to it whenever a hint is added.
-
-In `again` the page changes the number `from` in `register` to `to` and expects `expect`. If
-the register should still hold `to` at the end, the learner may also have brought the number
-there from another register. If it should hold something else, only `register` itself counts.
-So a program that should move numbers cannot pass by typing them somewhere else.
-
-For numbers in memory, an entry of `again` has `set` in place of `register`: `set: {coins: [88]}` puts 88
-at the label `coins` before the program starts. With `address` the page moves the whole program,
-so an address that was typed fails. An `expect` can also have `memory`, such as
-`memory: {coins: [45]}` for what should be at `coins` when the program ends. Each `expect` of `again`
-then has it too. The phase of a hint for wrong numbers there is `memory`, and `holds: {coins: [40]}`
-in a hint fits when these numbers are there. In all three, a list of numbers has 8 bytes for each. Write
-`{words: [8, 130]}` for numbers of 4 bytes, `{bytes: [200, 15]}` for single bytes, and a text such as `'Rain'` for its
-letters with a 0 at the end. What stands after a shorter text does not count.
+`expect.out` is what Output should show. `expect.before` and `expect.turns` allow for two
+processes: `before` comes first, unmixed, and the two texts of `turns` may mix, each in its own
+order. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a program whose
+text fits `source` is refused with `text`, before it is run.
 
 ## The kinds of hint
 
@@ -167,27 +116,24 @@ and stops at the first that is not right:
 
 | `phase` | When | What it can also name |
 | --- | --- | --- |
-| `build` | The assembler or the linker stopped | `message`, a pattern for their words |
+| `build` | The compiler or the linker stopped | `message`, a pattern for their words |
 | `endless` | The program did not end | |
-| `crash` | The program broke off, or ran past its last line | |
+| `crash` | xv6 stopped the program: it used memory that it may not use, or ran on past the end of `main` | |
 | `status` | It ended, but not with exit status 0 | |
 | `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
-| `registers` | A register does not hold what `expect` says | `regs`, what registers hold. `wrong`, names of which one at least is wrong |
-| `start` | It is right only when the registers hold 0 before it starts | |
-| `again` | It is right for the given numbers only | `fails`, the names in `again` that went wrong |
 
-Every kind can also name `source`, a pattern for the program without its comments, and `regs`
-once the program has ended. `endless`, `crash`, `status` and `start` have words of their own
-when no hint fits. The others then show `general`, and `build` shows plain words for the
-assembler's message. After every check has passed the page shows `pass`, or a hint with the phase
+Every kind can also name `source`, a pattern for the program without its comments.
+`endless`, `crash` and `status` have words of their own when no hint fits. `output` then shows
+`general` with the block that Output should show, and `build` shows plain words for the
+compiler's message. After every check has passed the page shows `pass`, or a hint with the phase
 `pass` whose `source` fits: a right answer that needs another word.
 
 A hint can have a second text, `more`. The page shows it in place of `text` when it has already
 given a hint with the same `more`. So `text` points to the place, and `more` says what to do there.
 After three wrong tries the page offers the answer. `solution` holds it: `change`, a list of
-`[old text, new text]` for the program, and `why`, one sentence. The page works out which lines to
-show and where they go. Where the program has a comment such as `# Your code here`, it shows a
-whole program. A test runs every answer. An answer uses only instructions that the page or an
-earlier one has shown or named, and a test checks that too.
+`[old text, new text]` for the program, and `why`, one sentence.
 
-When no `output` hint fits, the page shows `general` and under it the block that Output should show.
+## Projects and practice
+
+The plan has an optional project at the end of each part, and a chapter ends with a task. Their
+pages are not written yet; they come with the chapters that need them.
