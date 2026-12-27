@@ -16,8 +16,9 @@ import execLesson from './processes/exec.mjs';
 import execFails from './processes/exec-fails.mjs';
 import processesTask from './processes/task.mjs';
 import sbrkLesson from './memory/sbrk.mjs';
-import memoryEnd from './memory/memory-end.mjs';
-import giveBack from './memory/give-back.mjs';
+import newPage from './memory/new-page.mjs';
+import badAddress from './memory/bad-address.mjs';
+import kernelChecks from './memory/kernel-checks.mjs';
 import noMemory from './memory/no-memory.mjs';
 import forkCopies from './memory/fork-copies.mjs';
 import memoryTask from './memory/task.mjs';
@@ -53,8 +54,8 @@ const course = {
     folder: 'memory',
     title: 'Memory',
     summary: 'Ask the kernel for more memory, give it back, and see what happens when there is none.',
-    lead: 'Each process has memory of its own, from address 0 up to an end. Here you ask the kernel for more, give it back, and see what the kernel does when a process goes past the end or there is no memory left.',
-    lessons: [sbrkLesson, memoryEnd, giveBack, noMemory, forkCopies],
+    lead: 'Each process has memory of its own, from address 0 up to an end. Here you ask the kernel for more and give it back, and see what the kernel does with a bad address and when there is no memory left.',
+    lessons: [sbrkLesson, newPage, badAddress, kernelChecks, noMemory, forkCopies],
     task: memoryTask,
   }],
 };

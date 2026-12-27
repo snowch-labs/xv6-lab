@@ -57,7 +57,7 @@ export default {
   why: [
     'The kernel looked for pages for 100 MB and ran out. It gave back the pages that it had found, and `sbrk` gave back -1. So line 9 ran.',
     'The process\u2019s memory is as it was before line 7: its end did not move.',
-    'The address -1 is far past the end of any process\u2019s memory. A program that uses it is stopped, as in lesson {memory-end}.',
+    'The address -1 is far past the end of any process\u2019s memory. A program that uses it is stopped, as in lesson {bad-address}.',
   ],
   tries: ['Change 100000000 to 1000000, which is about 1 MB. Guess what Output shows now, and then run the program.'],
   takeaway: 'When the kernel has not enough memory, `sbrk` gives back -1. Check it before you use the memory.',
