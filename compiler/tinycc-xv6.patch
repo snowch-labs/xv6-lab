@@ -8,15 +8,22 @@ and riscv64-gen.c:
 - call returns (jalr ra, not jalr zero), and the operand of call and tail gets no relocation of
   its own besides R_RISCV_CALL.
 - A store to a constant address uses t0, not s0, the frame pointer, as its scratch register.
-- A 32-bit constant with bit 31 set is zero-extended for a pointer, as for a long long.
+- A 32-bit constant with bit 31 set is zero-extended for a pointer, as for a long long, and
+  so is a constant address with bit 31 set that a load or a store goes through.
 - The epilogue loads ra and s0 before it moves sp up: an interrupt in between may use the
   stack below sp.
+- Each of the three files says on its first line that it was changed, and when.
 
 diff --git a/riscv64-asm.c b/riscv64-asm.c
-index b35615f..2cc049a 100644
+index b35615f..da59bf4 100644
 --- a/riscv64-asm.c
 +++ b/riscv64-asm.c
-@@ -76,6 +76,11 @@ static void asm_unary_opcode(TCCState *s1, int token);
+@@ -1,3 +1,4 @@
++/* Changed for xv6-lab on 2026-12-27: see tinycc-xv6.patch. */
+ /*************************************************************/
+ /*
+  *  RISCV64 assembler for TCC
+@@ -76,6 +77,11 @@ static void asm_unary_opcode(TCCState *s1, int token);
  static void asm_branch_opcode(TCCState *s1, int token, int argc);
  ST_FUNC void gen_expr32(ExprValue *pe);
  static void parse_operand(TCCState *s1, Operand *op);
@@ -28,7 +35,7 @@ index b35615f..2cc049a 100644
  static void parse_branch_offset_operand(TCCState *s1, Operand *op);
  static void parse_operands(TCCState *s1, Operand *ops, int count);
  static void parse_mem_access_operands(TCCState *s1, Operand* ops);
-@@ -160,6 +165,12 @@ static void asm_nullary_opcode(TCCState *s1, int token)
+@@ -160,6 +166,12 @@ static void asm_nullary_opcode(TCCState *s1, int token)
      case TOK_ASM_wfi:
          asm_emit_opcode((0x1C << 2) | 3 | (0x105 << 20));
          return;
@@ -41,7 +48,7 @@ index b35615f..2cc049a 100644
  
      /* Pseudoinstructions */
      case TOK_ASM_ret:
-@@ -221,8 +232,13 @@ static void parse_operand(TCCState *s1, Operand *op)
+@@ -221,8 +233,13 @@ static void parse_operand(TCCState *s1, Operand *op)
  
          label.type.t = VT_VOID | VT_STATIC;
  
@@ -57,7 +64,7 @@ index b35615f..2cc049a 100644
              greloca(cur_text_section, op->e.sym, ind, R_RISCV_PCREL_HI20, 0);
          else
              greloca(cur_text_section, op->e.sym, ind, R_RISCV_GOT_HI20, 0);
-@@ -382,7 +398,9 @@ static void asm_unary_opcode(TCCState *s1, int token)
+@@ -382,7 +399,9 @@ static void asm_unary_opcode(TCCState *s1, int token)
      uint32_t opcode = (0x1C << 2) | 3 | (2 << 12);
      Operand op;
  
@@ -67,7 +74,7 @@ index b35615f..2cc049a 100644
      /* Note: Those all map to CSR--so they are pseudo-instructions. */
      opcode |= ENCODE_RD(op.reg);
  
-@@ -424,8 +442,8 @@ static void asm_unary_opcode(TCCState *s1, int token)
+@@ -424,8 +443,8 @@ static void asm_unary_opcode(TCCState *s1, int token)
          /* auipc ra, 0 */
          greloca(cur_text_section, op.e.sym, ind, R_RISCV_CALL, 0);
          asm_emit_opcode(3 | (5 << 2) | ENCODE_RD(1));
@@ -78,7 +85,7 @@ index b35615f..2cc049a 100644
          return;
      case TOK_ASM_tail:
          /* auipc x6, 0 */
-@@ -506,7 +524,10 @@ static void asm_binary_opcode(TCCState* s1, int token)
+@@ -506,7 +525,10 @@ static void asm_binary_opcode(TCCState* s1, int token)
      int32_t lo;
      uint32_t hi;
  
@@ -89,7 +96,7 @@ index b35615f..2cc049a 100644
      switch (token) {
      case TOK_ASM_lui:
          asm_emit_u(token, (0xD << 2) | 3, &ops[0], &ops[1]);
-@@ -619,16 +640,13 @@ static void asm_binary_opcode(TCCState* s1, int token)
+@@ -619,16 +641,13 @@ static void asm_binary_opcode(TCCState* s1, int token)
      /* pseudoinstructions */
      /* rd, sym */
      case TOK_ASM_la:
@@ -110,7 +117,7 @@ index b35615f..2cc049a 100644
          return;
      case TOK_ASM_li:
          if(ops[1].type != OP_IM32 && ops[1].type != OP_IM12S){
-@@ -1724,9 +1742,22 @@ ST_FUNC void asm_opcode(TCCState *s1, int token)
+@@ -1724,9 +1743,22 @@ ST_FUNC void asm_opcode(TCCState *s1, int token)
      case TOK_ASM_mrth:
      case TOK_ASM_mrts:
      case TOK_ASM_wfi:
@@ -133,7 +140,7 @@ index b35615f..2cc049a 100644
      case TOK_ASM_fence:
          asm_fence_opcode(s1, token);
          return;
-@@ -2123,6 +2154,68 @@ static int asm_parse_csrvar(int t)
+@@ -2123,6 +2155,68 @@ static int asm_parse_csrvar(int t)
          return 0xc82;
      case TOK_ASM_timeh:
          return 0xc81;
@@ -203,10 +210,33 @@ index b35615f..2cc049a 100644
          return -1;
      }
 diff --git a/riscv64-gen.c b/riscv64-gen.c
-index a8aeba0..d1b7178 100644
+index a8aeba0..5418411 100644
 --- a/riscv64-gen.c
 +++ b/riscv64-gen.c
-@@ -464,8 +464,8 @@ ST_FUNC void load(int r, SValue *sv)
+@@ -1,3 +1,4 @@
++/* Changed for xv6-lab on 2026-12-27: see tinycc-xv6.patch. */
+ #ifdef TARGET_DEFS_ONLY
+ 
+ // Number of registers available to allocator:
+@@ -315,7 +316,7 @@ static int unaligned_addr(SValue *sv, int forstore)
+     } else if (v == VT_CONST) {
+         int64_t si = sv->c.i;
+         si >>= 32;
+-        if (si != 0) {
++        if (si != 0 || fc < 0) { /* lui alone would sign-extend bit 31 */
+             load_large_constant(7, fc, si);
+             fc = SIGN7(fc);
+         } else {
+@@ -419,7 +420,7 @@ ST_FUNC void load(int r, SValue *sv)
+         } else if (v == VT_CONST) {
+             int64_t si = sv->c.i;
+             si >>= 32;
+-            if (si != 0) {
++            if (si != 0 || fc < 0) { /* lui alone would sign-extend bit 31 */
+ 		load_large_constant(rr, fc, si);
+                 fc = SIGN7(fc);
+             } else {
+@@ -464,8 +465,8 @@ ST_FUNC void load(int r, SValue *sv)
                  fc = SIGN7(fc);
                  rb = rr;
                  do32bit = 0;
@@ -217,16 +247,19 @@ index a8aeba0..d1b7178 100644
                     lui always sign extends, so we need to do an explicit zext.*/
                  zext = 1;
              }
-@@ -574,7 +574,7 @@ ST_FUNC void store(int r, SValue *sv)
+@@ -574,9 +575,9 @@ ST_FUNC void store(int r, SValue *sv)
          fc = 0; // XXX support offsets regs
      } else if (fr == VT_CONST) {
          int64_t si = sv->c.i;
 -        ptrreg = 8; // s0
 +        ptrreg = 5; // t0, a scratch register (s0 is the frame pointer)
          si >>= 32;
-         if (si != 0) {
+-        if (si != 0) {
++        if (si != 0 || fc < 0) { /* lui alone would sign-extend bit 31 */
  	    load_large_constant(ptrreg, fc, si);
-@@ -1092,9 +1092,12 @@ ST_FUNC void gfunc_epilog(void)
+             fc = SIGN7(fc);
+         } else {
+@@ -1092,9 +1093,12 @@ ST_FUNC void gfunc_epilog(void)
      loc = (loc - num_va_regs * 8);
      d = v = (-loc + 15) & -16;
  
@@ -242,10 +275,15 @@ index a8aeba0..d1b7178 100644
  
      large_ofs_ind = ind;
 diff --git a/riscv64-tok.h b/riscv64-tok.h
-index a94f05e..7b4730a 100644
+index a94f05e..90c5b72 100644
 --- a/riscv64-tok.h
 +++ b/riscv64-tok.h
-@@ -399,6 +399,37 @@
+@@ -1,3 +1,4 @@
++/* Changed for xv6-lab on 2026-12-27: see tinycc-xv6.patch. */
+ /* ------------------------------------------------------------------ */
+ /* WARNING: relative order of tokens is important.                    */
+ 
+@@ -399,6 +400,37 @@
   DEF_ASM(frm)
   DEF_ASM(instret)
   DEF_ASM(time)
@@ -283,7 +321,7 @@ index a94f05e..7b4730a 100644
   /* RV32I-only */
   DEF_ASM(cycleh)
   DEF_ASM(instreth)
-@@ -424,6 +455,9 @@
+@@ -424,6 +456,9 @@
   DEF_ASM(mrth)
   DEF_ASM(hrts)
   DEF_ASM(wfi)
