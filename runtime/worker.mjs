@@ -148,6 +148,9 @@ async function run(limit = 60) {
   if (!machine || !onlyProgram(machine.disk, built.disk)) { machine?.vm.free(); machine = await park(built.disk); }
   const {vm} = machine, start = performance.now(), k = kernel(vm), cycles = limit * 1e6;
   vm.setup_filesystem(new Uint8Array(built.disk));
+  // The program's own process: the machine stands in its exec(). Its exit status is the run's.
+  // A child may end with another status, which only the parent's wait() sees.
+  const own = k.pid();
   let out = '', end, done = false, status = 0, spent = 0;
   const stops = new BigUint64Array([k.exit, k.zombie]);
   try {
@@ -159,8 +162,7 @@ async function run(limit = 60) {
         // exit() that is too early: another process may still be inside its own exit().)
         if (vm.run_until_breakpoints(stops, RUN) && k.pid() > 2) {
           if (vm.read_pc() === k.exit) {
-            const code = Number(BigInt.asIntN(32, vm.read_register(10)));
-            if (code !== 0 && status === 0 && code !== -1) status = code;
+            if (k.pid() === own) status = Number(BigInt.asIntN(32, vm.read_register(10)));
           } else if (k.state() === ZOMBIE && k.live() === 0) done = true;
         }
       } catch (error) {

@@ -702,6 +702,28 @@ main(void)
 - Output: `"no notes\n"`
 - Hint (without): Keep the line that says `notes are open`. It is for a file that does open.
 
+### exit(-1) in the braces
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fd = open("notes", 0);
+  if (fd == -1) {
+    printf("no notes\n");
+    exit(-1);
+  }
+  printf("notes are open\n");
+  exit(0);
+}
+```
+
+- Output: `"no notes\n"`
+- Hint (status): The program did not end as it should. Each process should end with `exit(0)`.
+
 ### no exit in the braces
 
 ```c
