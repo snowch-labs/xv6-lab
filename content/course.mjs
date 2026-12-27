@@ -28,7 +28,7 @@ const course = {
 // Gives every page its number, its folder and the name its saved work has.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
 export function numbered({chapters, ...rest}) {
-  const numbers = {};
+  const numbers = Object.create(null);
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
     for (const [i, {id}] of chapter.lessons.entries()) {
