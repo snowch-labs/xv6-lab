@@ -8,7 +8,8 @@ in the browser. The runtime links that object into a ready xv6 program.
 | `adapter.c` | Between TinyCC and the page: one file in, one object out | MIT |
 | `build.sh` | Builds `tcc.wasm` from pinned source with a pinned toolchain | MIT |
 | `compare.mjs` | Compiles the same programs with two builds and lists every difference | MIT |
-| TinyCC | from [lupyuen/tcc-riscv32-wasm](https://github.com/lupyuen/tcc-riscv32-wasm) at `8cffa69`, unchanged | LGPL-2.1-or-later |
+| `tinycc-xv6.patch` | Our changes to TinyCC, so that it also builds the xv6 kernel: see the patch's first lines | LGPL-2.1-or-later |
+| TinyCC | upstream ([mob branch](https://repo.or.cz/tinycc.git), from its [GitHub mirror](https://github.com/TinyCC/tinycc)) at `99bb05f`, with `tinycc-xv6.patch` | LGPL-2.1-or-later |
 
 ## Build it
 
@@ -16,13 +17,14 @@ in the browser. The runtime links that object into a ready xv6 program.
 sh compiler/build.sh runtime
 ```
 
-This downloads wasi-sdk 25 (and checks its SHA-256), fetches TinyCC at `8cffa69`, and
+This downloads wasi-sdk 25 (and checks its SHA-256), fetches TinyCC at `99bb05f`, applies
+`tinycc-xv6.patch`, and
 writes four files to `runtime/`:
 
 - `tcc.wasm`: the compiler.
-- `tcc-source.tar.gz`: the exact source it was built from. That is TinyCC's files, the
-  adapter, this build script, and the two files that the script makes (`config.h` and
-  TinyCC's own `tccdefs_.h`).
+- `tcc-source.tar.gz`: the exact source it was built from. That is TinyCC's files with the patch
+  applied, the patch, the adapter, this build script, and the three files that the script
+  makes (`config.h`, `setjmp.h` and TinyCC's own `tccdefs_.h`).
 - `COPYING-TCC.txt`: TinyCC's licence.
 - `NOTICE-tcc.txt`: the notices of everything linked in. That is the adapter (MIT), parts of
   wasi-libc (musl, MIT; dlmalloc, CC0; cloudlibc's `errno`, BSD-2-Clause; wasi-libc's own

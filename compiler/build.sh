@@ -9,8 +9,8 @@
 # Writes to OUTDIR: tcc.wasm, tcc-source.tar.gz, COPYING-TCC.txt, NOTICE-tcc.txt.
 set -eu
 
-TCC_REPO=https://github.com/lupyuen/tcc-riscv32-wasm
-TCC_COMMIT=8cffa69ed303d80206b7cb6e6e3737506243777c       # TinyCC for RISC-V 64 in Wasm, 2024-02-11
+TCC_REPO=https://github.com/TinyCC/tinycc                # a mirror of TinyCC's mob branch
+TCC_COMMIT=99bb05f00fa6494edb695c2e4df8140ef85e9c0a       # 2026-12-26, version 0.9.28rc
 SDK_URL=https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz
 SDK_SHA256=52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c
 SDK=wasi-sdk-25.0-x86_64-linux
@@ -34,8 +34,8 @@ echo "$SDK_SHA256  sdk.tar.gz" | sha256sum -c - >/dev/null
 tar xzf sdk.tar.gz
 sdk="$work/$SDK"
 
-# The source tree that is built and shipped. TinyCC's files are unchanged. Left out: the
-# upstream adapter (zig/), its web page (docs/) and its prebuilt Wasm files.
+# The source tree that is built and shipped: TinyCC with tinycc-xv6.patch applied, and the
+# patch itself. Left out: TinyCC's tests, examples and Windows files.
 src="$work/tcc-source"
 mkdir -p "$src/tinycc" "$src/generated"
 if [ -d "$here/tinycc" ]; then
@@ -47,18 +47,28 @@ else
   git init -q upstream
   git -C upstream fetch -q --depth 1 "$TCC_REPO" "$TCC_COMMIT"
   test "$(git -C upstream rev-parse FETCH_HEAD)" = "$TCC_COMMIT"
-  git -C upstream archive FETCH_HEAD | tar x -C "$src/tinycc" --exclude=zig --exclude=docs --exclude='*.wasm'
+  git -C upstream archive FETCH_HEAD | tar x -C "$src/tinycc" --exclude=tests --exclude=examples --exclude=win32
+  (cd "$src/tinycc" && git apply "$here/tinycc-xv6.patch")
 fi
-cp "$here/adapter.c" "$here/build.sh" "$here/README.md" "$src/"
+cp "$here/adapter.c" "$here/build.sh" "$here/README.md" "$here/tinycc-xv6.patch" "$src/"
 cp "$licence" "$src/LICENSE"
 # What TinyCC's configure would write, for this one use: compile C to RISC-V 64 objects.
 cat > "$src/generated/config.h" <<'EOF'
 /* Written by build.sh in place of TinyCC's configure. */
-#define TCC_VERSION "0.9.27"
+#define TCC_VERSION "0.9.28rc"
 #define CONFIG_TCC_STATIC 1
 #define CONFIG_TCC_BACKTRACE 0
 #define CONFIG_TCC_BCHECK 0
 #define CONFIG_TCC_PREDEFS 1
+EOF
+# TinyCC ends a compile that has an error with longjmp, after it printed the error. WebAssembly
+# has no setjmp without its exception-handling extension, so here setjmp gives 0 and longjmp
+# (in adapter.c) stops the module with a trap: each compile has a new instance anyway.
+cat > "$src/generated/setjmp.h" <<'EOF'
+/* Written by build.sh: see there. */
+typedef int jmp_buf[1];
+#define setjmp(env) 0
+_Noreturn void longjmp(jmp_buf env, int value);
 EOF
 # TinyCC's own step: its predefined macros (include/tccdefs.h) become strings in the compiler.
 (cd "$src/tinycc" && ${CC:-cc} -DC2STR conftest.c -o "$work/c2str" && "$work/c2str" include/tccdefs.h "$src/generated/tccdefs_.h")
@@ -72,7 +82,7 @@ else
   echo "tcc.wasm: what is in it, and under which licence"
   echo "================================================="
   echo
-  echo "- TinyCC, from $TCC_REPO at $TCC_COMMIT."
+  echo "- TinyCC, from $TCC_REPO at $TCC_COMMIT, with tinycc-xv6.patch."
   echo "  LGPL-2.1-or-later: see COPYING-TCC.txt. Its complete source, and how to build it, is"
   echo "  in tcc-source.tar.gz, beside this file."
   echo "- The adapter (adapter.c in tcc-source.tar.gz). MIT, below."
@@ -112,7 +122,7 @@ $cc -c tinycc/tcc.c -o "$work/tcc.o" -Igenerated -Itinycc \
   -DCONFIG_TCC_CRTPREFIX='"/usr/riscv64-linux-gnu/lib"' \
   -DCONFIG_TCC_LIBPATHS='"{B}:/usr/riscv64-linux-gnu/lib"' \
   -DCONFIG_TCC_SYSINCLUDEPATHS='"{B}/include:/usr/riscv64-linux-gnu/include"' \
-  -DTCC_GITHASH='"8cffa69"' \
+  -DTCC_GITHASH='"99bb05f"' \
   -fno-strict-aliasing -w
 $cc -c adapter.c -o "$work/adapter.o" -Wall -Wextra -Wno-unused-parameter -Werror
 # libc-printscan-long-double: TinyCC reads long double constants with strtold.

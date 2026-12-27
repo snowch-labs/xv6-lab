@@ -1,0 +1,295 @@
+Changes to TinyCC (LGPL-2.1-or-later, as TinyCC) so that it builds the xv6 kernel for RISC-V 64.
+compiler/build.sh applies this to TinyCC at the pinned commit. In riscv64-asm.c, riscv64-tok.h
+and riscv64-gen.c:
+
+- The assembler knows sret, mret and sfence.vma, and the names of the privileged CSRs.
+- la gives the address of a symbol (through the GOT for one that is not static), not the word
+  stored there; lla is always pc-relative.
+- call returns (jalr ra, not jalr zero), and the operand of call and tail gets no relocation of
+  its own besides R_RISCV_CALL.
+- A store to a constant address uses t0, not s0, the frame pointer, as its scratch register.
+- A 32-bit constant with bit 31 set is zero-extended for a pointer, as for a long long.
+- The epilogue loads ra and s0 before it moves sp up: an interrupt in between may use the
+  stack below sp.
+
+diff --git a/riscv64-asm.c b/riscv64-asm.c
+index b35615f..2cc049a 100644
+--- a/riscv64-asm.c
++++ b/riscv64-asm.c
+@@ -76,6 +76,11 @@ static void asm_unary_opcode(TCCState *s1, int token);
+ static void asm_branch_opcode(TCCState *s1, int token, int argc);
+ ST_FUNC void gen_expr32(ExprValue *pe);
+ static void parse_operand(TCCState *s1, Operand *op);
++/* How parse_operand addresses a symbol: through the GOT if it is not static
++   (la), always pc-relative (lla), or with no relocation (call, tail, which
++   add their own). sym_got says whether it used the GOT. */
++enum { SYM_DEFAULT, SYM_PCREL, SYM_NONE };
++static int sym_mode, sym_got;
+ static void parse_branch_offset_operand(TCCState *s1, Operand *op);
+ static void parse_operands(TCCState *s1, Operand *ops, int count);
+ static void parse_mem_access_operands(TCCState *s1, Operand* ops);
+@@ -160,6 +165,12 @@ static void asm_nullary_opcode(TCCState *s1, int token)
+     case TOK_ASM_wfi:
+         asm_emit_opcode((0x1C << 2) | 3 | (0x105 << 20));
+         return;
++    case TOK_ASM_sret:
++        asm_emit_opcode(0x10200073);
++        return;
++    case TOK_ASM_mret:
++        asm_emit_opcode(0x30200073);
++        return;
+ 
+     /* Pseudoinstructions */
+     case TOK_ASM_ret:
+@@ -221,8 +232,13 @@ static void parse_operand(TCCState *s1, Operand *op)
+ 
+         label.type.t = VT_VOID | VT_STATIC;
+ 
+-        /* use the medium PIC model: GOT, auipc, lw */
+-        if (op->e.sym->type.t & VT_STATIC)
++        if (sym_mode == SYM_NONE) {
++            op->type = OP_IM32;
++            return;
++        }
++        /* use the medium PIC model: GOT, auipc, ld */
++        sym_got = sym_mode == SYM_DEFAULT && !(op->e.sym->type.t & VT_STATIC);
++        if (!sym_got)
+             greloca(cur_text_section, op->e.sym, ind, R_RISCV_PCREL_HI20, 0);
+         else
+             greloca(cur_text_section, op->e.sym, ind, R_RISCV_GOT_HI20, 0);
+@@ -382,7 +398,9 @@ static void asm_unary_opcode(TCCState *s1, int token)
+     uint32_t opcode = (0x1C << 2) | 3 | (2 << 12);
+     Operand op;
+ 
++    sym_mode = token == TOK_ASM_call || token == TOK_ASM_tail ? SYM_NONE : SYM_DEFAULT;
+     parse_operands(s1, &op, 1);
++    sym_mode = SYM_DEFAULT;
+     /* Note: Those all map to CSR--so they are pseudo-instructions. */
+     opcode |= ENCODE_RD(op.reg);
+ 
+@@ -424,8 +442,8 @@ static void asm_unary_opcode(TCCState *s1, int token)
+         /* auipc ra, 0 */
+         greloca(cur_text_section, op.e.sym, ind, R_RISCV_CALL, 0);
+         asm_emit_opcode(3 | (5 << 2) | ENCODE_RD(1));
+-        /* jalr zero, 0(ra) */
+-        asm_emit_opcode(0x67 | (0 << 12) | ENCODE_RS1(1));
++        /* jalr ra, 0(ra): a call comes back */
++        asm_emit_opcode(0x67 | (0 << 12) | ENCODE_RD(1) | ENCODE_RS1(1));
+         return;
+     case TOK_ASM_tail:
+         /* auipc x6, 0 */
+@@ -506,7 +524,10 @@ static void asm_binary_opcode(TCCState* s1, int token)
+     int32_t lo;
+     uint32_t hi;
+ 
++    sym_mode = token == TOK_ASM_lla ? SYM_PCREL : SYM_DEFAULT;
++    sym_got = 0;
+     parse_operands(s1, &ops[0], 2);
++    sym_mode = SYM_DEFAULT;
+     switch (token) {
+     case TOK_ASM_lui:
+         asm_emit_u(token, (0xD << 2) | 3, &ops[0], &ops[1]);
+@@ -619,16 +640,13 @@ static void asm_binary_opcode(TCCState* s1, int token)
+     /* pseudoinstructions */
+     /* rd, sym */
+     case TOK_ASM_la:
+-        /* auipc rd, 0 */
+-        asm_emit_u(token, 3 | (5 << 2), ops, ops + 1);
+-        /* lw rd, rd, 0 */
+-        asm_emit_i(token, 3 | (2 << 12), ops, ops, ops + 1);
+-        return;
+     case TOK_ASM_lla:
+         /* auipc rd, 0 */
+         asm_emit_u(token, 3 | (5 << 2), ops, ops + 1);
+-        /* addi rd, rd, 0 */
+-        asm_emit_i(token, 3 | (4 << 2), ops, ops, ops + 1);
++        if (sym_got) /* ld rd, 0(rd): the address from the GOT */
++            asm_emit_i(token, 3 | (3 << 12), ops, ops, ops + 1);
++        else /* addi rd, rd, 0 */
++            asm_emit_i(token, 3 | (4 << 2), ops, ops, ops + 1);
+         return;
+     case TOK_ASM_li:
+         if(ops[1].type != OP_IM32 && ops[1].type != OP_IM12S){
+@@ -1724,9 +1742,22 @@ ST_FUNC void asm_opcode(TCCState *s1, int token)
+     case TOK_ASM_mrth:
+     case TOK_ASM_mrts:
+     case TOK_ASM_wfi:
++    case TOK_ASM_sret:
++    case TOK_ASM_mret:
+         asm_nullary_opcode(s1, token);
+         return;
+ 
++    case TOK_ASM_sfence_vma: { /* sfence.vma [rs1[, rs2]] */
++        Operand rs1 = zero, rs2 = zero;
++        if (tok != ';' && tok != TOK_LINEFEED && tok != TOK_EOF) {
++            parse_operand(s1, &rs1);
++            if (tok == ',') { next(); parse_operand(s1, &rs2); }
++        }
++        if (rs1.type != OP_REG || rs2.type != OP_REG) tcc_error("register expected");
++        asm_emit_opcode(0x12000073 | ENCODE_RS1(rs1.reg) | (REG_VALUE(rs2.reg) << 20));
++        return;
++    }
++
+     case TOK_ASM_fence:
+         asm_fence_opcode(s1, token);
+         return;
+@@ -2123,6 +2154,68 @@ static int asm_parse_csrvar(int t)
+         return 0xc82;
+     case TOK_ASM_timeh:
+         return 0xc81;
++    case TOK_ASM_sstatus:
++        return 0x100;
++    case TOK_ASM_sie:
++        return 0x104;
++    case TOK_ASM_stvec:
++        return 0x105;
++    case TOK_ASM_scounteren:
++        return 0x106;
++    case TOK_ASM_senvcfg:
++        return 0x10a;
++    case TOK_ASM_sscratch:
++        return 0x140;
++    case TOK_ASM_sepc:
++        return 0x141;
++    case TOK_ASM_scause:
++        return 0x142;
++    case TOK_ASM_stval:
++        return 0x143;
++    case TOK_ASM_sip:
++        return 0x144;
++    case TOK_ASM_stimecmp:
++        return 0x14d;
++    case TOK_ASM_satp:
++        return 0x180;
++    case TOK_ASM_mstatus:
++        return 0x300;
++    case TOK_ASM_misa:
++        return 0x301;
++    case TOK_ASM_medeleg:
++        return 0x302;
++    case TOK_ASM_mideleg:
++        return 0x303;
++    case TOK_ASM_mie:
++        return 0x304;
++    case TOK_ASM_mtvec:
++        return 0x305;
++    case TOK_ASM_mcounteren:
++        return 0x306;
++    case TOK_ASM_menvcfg:
++        return 0x30a;
++    case TOK_ASM_mscratch:
++        return 0x340;
++    case TOK_ASM_mepc:
++        return 0x341;
++    case TOK_ASM_mcause:
++        return 0x342;
++    case TOK_ASM_mtval:
++        return 0x343;
++    case TOK_ASM_mip:
++        return 0x344;
++    case TOK_ASM_pmpcfg0:
++        return 0x3a0;
++    case TOK_ASM_pmpaddr0:
++        return 0x3b0;
++    case TOK_ASM_mvendorid:
++        return 0xf11;
++    case TOK_ASM_marchid:
++        return 0xf12;
++    case TOK_ASM_mimpid:
++        return 0xf13;
++    case TOK_ASM_mhartid:
++        return 0xf14;
+     default:
+         return -1;
+     }
+diff --git a/riscv64-gen.c b/riscv64-gen.c
+index a8aeba0..d1b7178 100644
+--- a/riscv64-gen.c
++++ b/riscv64-gen.c
+@@ -464,8 +464,8 @@ ST_FUNC void load(int r, SValue *sv)
+                 fc = SIGN7(fc);
+                 rb = rr;
+                 do32bit = 0;
+-            } else if (bt == VT_LLONG) {
+-                /* A 32bit unsigned constant for a 64bit type.
++            } else if (bt == VT_LLONG || bt == VT_PTR) {
++                /* A 32bit unsigned constant for a 64bit type, pointers too.
+                    lui always sign extends, so we need to do an explicit zext.*/
+                 zext = 1;
+             }
+@@ -574,7 +574,7 @@ ST_FUNC void store(int r, SValue *sv)
+         fc = 0; // XXX support offsets regs
+     } else if (fr == VT_CONST) {
+         int64_t si = sv->c.i;
+-        ptrreg = 8; // s0
++        ptrreg = 5; // t0, a scratch register (s0 is the frame pointer)
+         si >>= 32;
+         if (si != 0) {
+ 	    load_large_constant(ptrreg, fc, si);
+@@ -1092,9 +1092,12 @@ ST_FUNC void gfunc_epilog(void)
+     loc = (loc - num_va_regs * 8);
+     d = v = (-loc + 15) & -16;
+ 
+-    EI(0x13, 0, 2, 8, num_va_regs * 8); // addi sp, s0, num_va_regs*8
++    /* Load the saved registers before sp frees the frame: an interrupt that
++       comes in between may use the stack below sp (as xv6's kernelvec does). */
+     EI(0x03, 3, 1, 8, -8); // ld ra, -8(s0)
+-    EI(0x03, 3, 8, 8, -16); // ld s0, -16(s0)
++    EI(0x13, 0, 5, 8, 0); // mv t0, s0
++    EI(0x03, 3, 8, 5, -16); // ld s0, -16(t0)
++    EI(0x13, 0, 2, 5, num_va_regs * 8); // addi sp, t0, num_va_regs*8
+     EI(0x67, 0, 0, 1, 0); // jalr x0, 0(x1), aka ret
+ 
+     large_ofs_ind = ind;
+diff --git a/riscv64-tok.h b/riscv64-tok.h
+index a94f05e..7b4730a 100644
+--- a/riscv64-tok.h
++++ b/riscv64-tok.h
+@@ -399,6 +399,37 @@
+  DEF_ASM(frm)
+  DEF_ASM(instret)
+  DEF_ASM(time)
++ DEF_ASM(sstatus)
++ DEF_ASM(sie)
++ DEF_ASM(stvec)
++ DEF_ASM(scounteren)
++ DEF_ASM(senvcfg)
++ DEF_ASM(sscratch)
++ DEF_ASM(sepc)
++ DEF_ASM(scause)
++ DEF_ASM(stval)
++ DEF_ASM(sip)
++ DEF_ASM(stimecmp)
++ DEF_ASM(satp)
++ DEF_ASM(mstatus)
++ DEF_ASM(misa)
++ DEF_ASM(medeleg)
++ DEF_ASM(mideleg)
++ DEF_ASM(mie)
++ DEF_ASM(mtvec)
++ DEF_ASM(mcounteren)
++ DEF_ASM(menvcfg)
++ DEF_ASM(mscratch)
++ DEF_ASM(mepc)
++ DEF_ASM(mcause)
++ DEF_ASM(mtval)
++ DEF_ASM(mip)
++ DEF_ASM(pmpcfg0)
++ DEF_ASM(pmpaddr0)
++ DEF_ASM(mvendorid)
++ DEF_ASM(marchid)
++ DEF_ASM(mimpid)
++ DEF_ASM(mhartid)
+  /* RV32I-only */
+  DEF_ASM(cycleh)
+  DEF_ASM(instreth)
+@@ -424,6 +455,9 @@
+  DEF_ASM(mrth)
+  DEF_ASM(hrts)
+  DEF_ASM(wfi)
++ DEF_ASM(sret)
++ DEF_ASM(mret)
++ DEF_ASM_WITH_SUFFIX(sfence, vma)
+ 
+ /* pseudoinstructions */
+  DEF_ASM(beqz)
