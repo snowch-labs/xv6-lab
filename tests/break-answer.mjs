@@ -29,7 +29,8 @@ function breaks(answer, given) {
     ['no \\n after set', ['set\\n', 'set']], ['a space before go', ['"go', '" go']], ['a quotation mark lost', ['"go\\n"', '"go\\n']],
     ['curly quotation marks', ['"ready\\n"', '\u201cready\\n\u201d']], ['exit(1) in place of exit(0)', ['exit(0)', 'exit(1)']], ['no closing brace', ['}\n', '\n']],
     ['an include lost', ['#include "user/user.h"\n', '']], ['stdio.h in place of user.h', ['user/user.h', 'stdio.h']],
-    ['return 0 in place of exit(0)', ['exit(0);', 'return 0;']], ['fork() twice in one line', ['fork();', 'fork(); fork();']],
+    ['return 0 in place of exit(0)', ['exit(0);', 'return 0;']], ['return 0 above exit(0)', ['  exit(0);', '  return 0;\n  exit(0);']],
+    ['a bad write in place of exit(0)', ['  exit(0);', '  *(int*)0x40000000 = 1;']], ['fork() twice in one line', ['fork();', 'fork(); fork();']],
     ['two printf of go and no fork', ['  fork();\n', '  printf("go\\n");\n']],
     ['fork commented out with //', ['  fork();', '  // fork();']], ['fork commented out with /* */', ['  fork();', '  /* fork(); */']],
     ['a comment that says fork();', ['  exit(0);', '  // one fork(); is enough\n  exit(0);']],
@@ -82,7 +83,7 @@ const report = await page.evaluate(async function (list) {
     const build = await frame.call('build', {source: program});
     if (!build.ok) { const help = buildHelp(program, build); said = {phase: 'build', line: help.line, text: buildHint(fix, program, build) ?? help.text, tool: build.out}; }
     else {
-      const results = await frame.call('trials', trials(fix)), v = verdict(fix, program, results), help = endHelp(results[0], program);
+      const results = await frame.call('trials', trials(fix)), v = verdict(fix, program, results), help = endHelp(results[0]);
       said = {phase: v.phase, pass: v.pass, text: v.text, more: v.more, out: results[0].out, end: help?.text};
     }
     } catch (error) { said = {phase: 'error', text: `${error.code}: ${error.message} ${error.cause?.message ?? ''} ${JSON.stringify(error.detail ?? '')}`}; await frame.retry?.(); await frame.call('start').catch(() => {}); }

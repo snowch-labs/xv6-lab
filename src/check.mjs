@@ -20,9 +20,9 @@ export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 
   t3: 28, t4: 29, t5: 30, t6: 31, ...Object.fromEntries(Array.from({length: 32}, (_, n) => ['x' + n, n]))};
 
 export const signed = value => BigInt.asIntN(64, value);
-// A C program with no exit() runs on past the end of main, into memory where there is no program.
-export const noExit = source => typeof source === 'string' && !/\bexit\s*\(/.test(source.replace(/\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)/g, ' '));
-export const NO_EXIT = 'The program has no `exit(0)`, so after its last line it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.';
+// After the end of main, a C program on xv6 runs on into whatever follows, and the processor
+// stops it at an instruction it does not have: SIGILL. (A memory fault is SIGSEGV.)
+export const RAN_ON = '`main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.';
 
 export const shown = out => out.replace(/\n$/, '');
 // Whether `out` is the texts of `turns`, one for each process, mixed: each in its own order.
@@ -133,7 +133,7 @@ export function verdict(fix, source, results) {
   const [first, start, ...rest] = results;
   const fail = (phase, facts = {}) => {
     const own = hint(fix, phase, {source, result: first, ...facts});
-    const usual = fix.lang === 'c' && phase === 'crash' && noExit(source) ? NO_EXIT : (fix.lang === 'c' ? USUAL_C : USUAL)[phase];
+    const usual = fix.lang === 'c' && phase === 'crash' && first.end.signal === 4 ? RAN_ON : (fix.lang === 'c' ? USUAL_C : USUAL)[phase];
     return {pass: false, phase, text: own?.text ?? usual ?? fix.general, usual: !own, more: own?.more,
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };

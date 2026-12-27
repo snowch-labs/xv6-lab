@@ -291,7 +291,7 @@ index 75bb96c..9a4492f 100644
 +codegen-units = 1
 +panic = "abort"
 diff --git a/src/cpu.rs b/src/cpu.rs
-index aa20266..e3caf71 100644
+index aa20266..119baaa 100644
 --- a/src/cpu.rs
 +++ b/src/cpu.rs
 @@ -328,7 +328,16 @@ impl Cpu {
@@ -326,7 +326,24 @@ index aa20266..e3caf71 100644
  			},
  			CSR_MIDELEG_ADDRESS => {
  				self.csr[address as usize] = value & 0x666; // from qemu
-@@ -3564,11 +3576,59 @@ mod test_cpu {
+@@ -3331,9 +3343,13 @@ const INSTRUCTIONS: [Instruction; INSTRUCTION_NUM] = [
+ 		mask: 0xffffffff,
+ 		data: 0x00200073,
+ 		name: "URET",
+-		operation: |_cpu, _word, _address| {
+-			// @TODO: Implement
+-			panic!("URET instruction is not implemented yet.");
++		operation: |_cpu, word, _address| {
++			// The N extension, which URET belongs to, is not here: so it is an illegal
++			// instruction, as on a processor without it. (It used to stop the machine.)
++			Err(Trap {
++				trap_type: TrapType::IllegalInstruction,
++				value: word as u64
++			})
+ 		},
+ 		disassemble: dump_empty
+ 	},
+@@ -3564,11 +3580,74 @@ mod test_cpu {
  		Cpu::new(Box::new(DummyTerminal::new()))
  	}
  
@@ -380,6 +397,21 @@ index aa20266..e3caf71 100644
 +				assert!(matches!(trap.trap_type, TrapType::IllegalInstruction));
 +				assert_eq!(0xffffffff, trap.value);
 +			}
++		};
++	}
++
++	#[test]
++	fn uret_is_an_illegal_instruction_trap() {
++		let mut cpu = create_cpu();
++		cpu.get_mut_mmu().init_memory(4);
++		cpu.update_pc(DRAM_BASE);
++		match cpu.get_mut_mmu().store_word(DRAM_BASE, 0x00200073) {
++			Ok(()) => {},
++			Err(_e) => panic!("Failed to store")
++		};
++		match cpu.tick_operate() {
++			Ok(()) => panic!("URET ran"),
++			Err(trap) => assert!(matches!(trap.trap_type, TrapType::IllegalInstruction))
 +		};
 +	}
 +

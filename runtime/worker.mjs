@@ -188,6 +188,8 @@ async function run(limit = 60) {
   // instruction that the processor does not have (scause 2) is SIGILL, and a fault on memory is SIGSEGV.
   const TRAP = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=\d+\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/g, trap = TRAP.exec(out);
   if (trap) { out = out.replace(TRAP, ''); end = {signal: Number(trap[1]) === 2 ? 4 : 11, scause: trap[1]}; }
+  // A zero byte shows nowhere on a screen, so Output shows it as a sign.
+  out = out.replaceAll('\0', '\u2400');
   const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[2])} : null, ms: Math.round(performance.now() - start)};
   last = {build: built, result};
   if (!poisoned) prepare();
