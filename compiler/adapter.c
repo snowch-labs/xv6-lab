@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Christopher Snow
 //
 // The adapter between TinyCC and the browser: it takes one C file in and gives one RISC-V
-// object out. TinyCC is linked to it unchanged, as a library would be (see build.sh).
+// object out. TinyCC, with tinycc-xv6.patch, is linked to it as a library would be (see build.sh).
 //
 // What the page sees, the same as the compiler it replaces:
 //   allocUint8(n)              room for n bytes in the module's memory
@@ -82,6 +82,10 @@ size_t fread(void *buffer, size_t size, size_t count, FILE *file) {
   ssize_t got = read(file->fd, buffer, size * count);
   return got < 0 || !size ? 0 : (size_t)got / size;
 }
+// For linker scripts, which TinyCC reads a character at a time; this world has none.
+int fgetc(FILE *file) { unsigned char c; return fread(&c, 1, 1, file) == 1 ? c : -1; }
+int getc(FILE *file) { return fgetc(file); }
+int ungetc(int c, FILE *file) { return c < 0 || fseek(file, -1, SEEK_CUR) ? -1 : c; }
 
 // Lines for the page's log, from stdout and stderr.
 static char line[512];
@@ -247,6 +251,7 @@ static int vfprintf_(FILE *file, const char *format, va_list ap) {
   free(text);
   return n;
 }
+int vfprintf(FILE *file, const char *format, va_list ap) { return vfprintf_(file, format, ap); }
 int fprintf(FILE *file, const char *format, ...) {
   va_list ap; va_start(ap, format); int n = vfprintf_(file, format, ap); va_end(ap); return n;
 }
@@ -282,11 +287,16 @@ _Noreturn void __assert_fail(const char *what, const char *file, int line, const
   __builtin_trap();
 }
 char *getenv(const char *name) { return NULL; }
+// TinyCC compares two file names by their full paths. Every name here is already one.
+char *realpath(const char *name, char *to) { return to ? strcpy(to, name) : strdup(name); }
 char *getcwd(char *to, size_t room) { if (room < 2) return errno = ERANGE, NULL; return strcpy(to, "/"); }
 time_t time(time_t *t) { if (t) *t = 0; return 0; }
 struct timeval;
 int gettimeofday(struct timeval *tv, void *zone) { memset(tv, 0, 16); return 0; }
 struct tm *localtime(const time_t *t) { static struct tm epoch = {.tm_mday = 1, .tm_year = 70, .tm_wday = 4}; return &epoch; }
+// TinyCC jumps out of a compile that has an error, after it printed the error: here that ends
+// the call with a trap (build.sh writes the setjmp.h that TinyCC sees).
+_Noreturn void longjmp(int *env, int value) { __builtin_trap(); }
 // One thread only: TinyCC's lock has nothing to wait for.
 typedef struct { int unused; } sem_t;
 int sem_init(sem_t *s, int shared, unsigned value) { return 0; }
@@ -327,6 +337,7 @@ EXPORT(compile_program) unsigned char *compile_program(char *options, const char
   static char *argv[66];
   int argc = 0;
   argv[argc++] = "tcc";
+  argv[argc++] = "-fno-asynchronous-unwind-tables";  // no .eh_frame: xv6 does not unwind
   char *p = options;
   while (*p == ' ') p++;
   if (*p++ != '[') __builtin_trap();

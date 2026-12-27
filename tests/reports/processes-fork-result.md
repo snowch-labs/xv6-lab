@@ -91,7 +91,7 @@ main(void)
 }
 ```
 
-- Did not build. Line 0. Compiler: `workbench.c:12: error: identifier expected`
+- Did not build. Line 0. Compiler: `workbench.c:12: error: expression expected before the end of the file`
 - Hint (build): A `}` is missing. Each `{` needs a `}` to close it, and the last line of the program is a `}`.
 
 ### line 11 deleted
@@ -152,7 +152,7 @@ main(void)
 }
 ```
 
-- Did not build. Line 0. Compiler: `workbench.c:14: error: identifier expected`
+- Did not build. Line 0. Compiler: `workbench.c:14: error: expression expected before the end of the file`
 - Hint (build): A `}` is missing. Each `{` needs a `}` to close it, and the last line of the program is a `}`.
 
 ### line 10 twice
@@ -597,7 +597,7 @@ main(void)
 }
 ```
 
-- Did not build. Line 0. Compiler: `workbench.c:13: error: identifier expected`
+- Did not build. Line 0. Compiler: `workbench.c:13: error: expression expected before the end of the file`
 - Hint (build): A `}` is missing. Each `{` needs a `}` to close it, and the last line of the program is a `}`.
 
 ### an include lost

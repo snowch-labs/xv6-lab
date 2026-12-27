@@ -208,7 +208,7 @@ async function build({source}) {
     // TCC's messages name the file as user/workbench.c, sometimes with one user/ more.
     // Two of TCC's messages say a character that a beginner may not see, so they say it in
     // words. (The upstream build of TCC left them unfilled, with %c and %s in them.)
-    const said = String(error?.message ?? error).replace(/'(?:%c|[^'])' expected \(got "(?:%s|[^"]*)"\)/, 'a character is missing here').replace(/missing terminating (?:%c|["']) character/, 'missing terminating quotation mark').replace(/^(?:user\/)+workbench\.c/, 'workbench.c'), where = /^workbench\.c:(\d+)(?::\d+)?:\s*(?:(error|warning):\s*)?(.*)$/.exec(said);
+    const said = String(error?.message ?? error).replace(/'(?:%c|[^'])' expected \(got (?:"(?:%s|[^"]*)"|'(?:%s|[^']*)')\)/, 'a character is missing here').replace(/'<eof>'/, 'the end of the file').replace(/missing terminating (?:%c|["']) character/, 'missing terminating quotation mark').replace(/^(?:user\/)+workbench\.c/, 'workbench.c'), where = /^workbench\.c:(\d+)(?::\d+)?:\s*(?:(error|warning):\s*)?(.*)$/.exec(said);
     const stage = /symbol|slot|relocation/i.test(said) && !where ? 'link' : 'compile';
     return {ok: false, stage, out: said, messages: [{line: where ? Number(where[1]) : 0, kind: where?.[2] ?? 'error', text: where ? where[3] : said}]};
   }
