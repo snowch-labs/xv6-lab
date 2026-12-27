@@ -1,4 +1,4 @@
-From fde0535d901fa5b4efcfd704898a4d474e2a4bb2 Mon Sep 17 00:00:00 2001
+From 8192cc9cc4231c5701c97f10669c2272c537d5bd Mon Sep 17 00:00:00 2001
 From: AUTHOR NAME <author@example.com>
 Date: Sun, 27 Dec 2026 17:09:43 +0000
 Subject: [PATCH 9/9] tests2: 164_riscv_kernel, what kernel code needs on
@@ -11,21 +11,25 @@ of the same file; loads and stores through constant addresses below
 survive; a pointer constant with bit 31 set; and the epilogue, which
 must restore sp after it has loaded ra and s0. Like 141, riscv64 only.
 ---
- tests/tests2/164_riscv_kernel.c      | 122 +++++++++++++++++++++++++++
+ tests/tests2/164_riscv_kernel.c      | 126 +++++++++++++++++++++++++++
  tests/tests2/164_riscv_kernel.expect |  21 +++++
  tests/tests2/Makefile                |   2 +
- 3 files changed, 145 insertions(+)
+ 3 files changed, 149 insertions(+)
  create mode 100644 tests/tests2/164_riscv_kernel.c
  create mode 100644 tests/tests2/164_riscv_kernel.expect
 
 diff --git a/tests/tests2/164_riscv_kernel.c b/tests/tests2/164_riscv_kernel.c
 new file mode 100644
-index 00000000..4d8c5897
+index 00000000..50534d24
 --- /dev/null
 +++ b/tests/tests2/164_riscv_kernel.c
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,126 @@
 +#include <stdio.h>
 +#include <sys/mman.h>
++
++#ifndef MAP_FIXED_NOREPLACE
++#define MAP_FIXED_NOREPLACE 0x100000 /* Linux */
++#endif
 +
 +#ifdef __riscv
 +
@@ -123,7 +127,7 @@ index 00000000..4d8c5897
 +
 +    for (i = 0; i < 3; i++)
 +        if (mmap((void *)page[i], 4096, PROT_READ | PROT_WRITE,
-+                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) != (void *)page[i])
++                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) != (void *)page[i])
 +            printf("no page at %lx\n", page[i]);
 +    printf("keep %d\n", store_fixed());
 +    printf("through variables %d %d %d\n", *(unsigned char *)page[0],

@@ -1,6 +1,6 @@
-From fde0535d901fa5b4efcfd704898a4d474e2a4bb2 Mon Sep 17 00:00:00 2001
+From 8192cc9cc4231c5701c97f10669c2272c537d5bd Mon Sep 17 00:00:00 2001
 From: AUTHOR NAME <author@example.com>
-Date: Sun, 27 Dec 2026 17:10:33 +0000
+Date: Sun, 27 Dec 2026 18:18:18 +0000
 Subject: [PATCH 0/9] riscv64: fixes for kernel code (sret/mret/CSRs, la, call, constant addresses, epilogue)
 
 Hello,
@@ -54,13 +54,13 @@ AUTHOR NAME (9):
   riscv64-asm: accept a symbol that the C file defines
   tests2: 164_riscv_kernel, what kernel code needs on riscv64
 
- riscv64-asm.c                        | 122 +++++++++++++++++++++++----
- riscv64-gen.c                        |  19 +++--
+ riscv64-asm.c                        | 122 ++++++++++++++++++++++----
+ riscv64-gen.c                        |  19 ++--
  riscv64-tok.h                        |  34 ++++++++
- tests/tests2/164_riscv_kernel.c      | 122 +++++++++++++++++++++++++++
+ tests/tests2/164_riscv_kernel.c      | 126 +++++++++++++++++++++++++++
  tests/tests2/164_riscv_kernel.expect |  21 +++++
  tests/tests2/Makefile                |   2 +
- 6 files changed, 297 insertions(+), 23 deletions(-)
+ 6 files changed, 301 insertions(+), 23 deletions(-)
  create mode 100644 tests/tests2/164_riscv_kernel.c
  create mode 100644 tests/tests2/164_riscv_kernel.expect
 

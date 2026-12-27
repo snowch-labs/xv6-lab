@@ -1,8 +1,9 @@
 # Sending this patch series to TinyCC
 
 These nine patches and the cover letter are made with `git format-patch` on top of TinyCC's
-`mob` branch at `ec246b34` (from its GitHub mirror, github.com/TinyCC/tinycc). They are not
-committed anywhere in xv6-lab.
+`mob` branch at `ec246b34` (from its GitHub mirror, github.com/TinyCC/tinycc). They are kept on
+the branch `claude/tinycc-upstream-series` of xv6-lab, in this folder, and have not been sent.
+HOW-TO-SEND.html has the same steps, with more detail.
 
 **The author is a placeholder.** Every patch says `AUTHOR NAME <author@example.com>`. Before
 you send, put in the name and email under which you want them in TinyCC's history:
@@ -23,6 +24,10 @@ https://bellard.org/tcc/ and https://repo.or.cz/tinycc.git. Two ways:
   write to the list about them.
 
 Before sending, check that `ec246b34` is still close to the head of `mob`; if not, rebase.
+
+**Optional:** TinyCC's `RELICENSING` file lists authors who agree that TinyCC, with their
+contributions, may also be used under MIT-style terms. Adding your name is your own choice, and not
+needed for the patches to be taken; if you want to, send it as a commit of its own.
 
 **What was tested** (in the cover letter too): every commit builds a cross `riscv64-tcc`; the
 new test `tests/tests2/164_riscv_kernel.c` passes under `qemu-riscv64`; and the same 114 programs

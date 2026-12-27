@@ -49,7 +49,7 @@
 <h2>Steps</h2>
 <ol class="steps">
 <li>
-<p><strong>Get the patches.</strong> They are in the folder <code>upstream-tinycc/</code> on the branch <code>claude/tinycc-upstream-series</code> of snowch-labs/xv6-lab. You also have them as attachments in the conversation.</p>
+<p><strong>Get the patches.</strong> They are in the folder <code>upstream-tinycc/</code> on the branch <code>claude/tinycc-upstream-series</code> of snowch-labs/xv6-lab.</p>
 <pre><code>git clone --branch claude/tinycc-upstream-series https://github.com/snowch-labs/xv6-lab
 ls xv6-lab/upstream-tinycc</code></pre>
 </li>
@@ -108,6 +108,9 @@ cd ../..</code></pre>
 <pre><code>git push MOB-PUSH-ADDRESS xv6-riscv64-fixes:mob</code></pre>
 </li>
 </ol>
+
+<h2>Optional: TinyCC's relicensing list</h2>
+<p>TinyCC's file <code>RELICENSING</code> lists authors who agree that TinyCC, with their contributions, may also be used under MIT-style terms (the text is at the top of that file). Adding your name there is your own choice, and not needed for the patches to be taken. To add it, put a line such as <code>Your Name   YES   riscv64 kernel fixes</code> in its list, and send that as a commit of its own, with the series.</p>
 
 <h2>What was tested</h2>
 <ul>
