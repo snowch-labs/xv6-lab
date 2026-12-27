@@ -71,12 +71,15 @@ export default {
   printf("set\\n");
   printf("go\\n");
 `),
-    // What the parent and the child each show. Output may mix the two, a byte at a time.
-    expect: {out: 'ready\nset\ngo\ngo', turns: ['ready\nset\ngo\n', 'go\n']},
+    // What the parent shows before fork, and then what the parent and the child each show.
+    // After fork Output may mix the two, a byte at a time.
+    expect: {out: 'ready\nset\ngo\ngo', before: 'ready\nset\n', turns: ['go\n', 'go\n']},
     // An answer with printf twice and no fork shows the right lines, but it is not about fork.
     without: [
       {source: String.raw`\bfork\s*;`, text: '`fork;` only names the function, and does not call it. A call needs brackets: `fork();`.'},
       {source: String.raw`^(?<![^])(?![^]*fork\s*\(\s*\))`, text: 'There is no `fork();` in the program now, so only one process runs, and this lesson is about `fork`. Keep `fork();`, and let two processes show `go`.'},
+      // Two printf of one word show it twice from one process, also with a fork below them.
+      {source: String.raw`"(ready|set|go)\\n"[^]*"\1\\n"`, text: 'Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.'},
     ],
     hints: [
       {phase: 'output', source: String.raw`exit\s*\([^)]*\)\s*;[^]*\b(printf|fork)\b`, text: 'A line stands after `exit(0)`. Nothing after `exit` runs, because the process ends there.'},

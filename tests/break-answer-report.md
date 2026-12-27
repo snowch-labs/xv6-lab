@@ -153,7 +153,7 @@ main(void)
 ```
 
 - Output: `"ready\nready\nset\ngo\ngo\n"`
-- Hint (output): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
 
 ### line 8 twice
 
@@ -174,7 +174,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\nset\ngo\ngo\n"`
-- Hint (output): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
 
 ### line 9 twice
 
@@ -216,7 +216,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\ngo\ngo\ngo\n"`
-- Hint (output): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
 
 ### line 11 twice
 
@@ -1030,6 +1030,69 @@ main(void)
 - Output: `"ready\nset\ngo\ngo\n"`
 - PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
 
+### go twice, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  printf("go\n");
+  printf("go\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+
+### go after ready and after set, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("go\n");
+  printf("set\n");
+  printf("go\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\ngo\nset\ngo\n"`
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+
+### go first and last, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("go\n");
+  printf("ready\n");
+  printf("set\n");
+  printf("go\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"go\nready\nset\ngo\n"`
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+
 ### redy, misspelt
 
 ```c
@@ -1071,7 +1134,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\nready\nset\ngo\n"`
-- Hint (output): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
 
 ### the answer, with a delay of 44200 before fork
 

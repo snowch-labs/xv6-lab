@@ -23,9 +23,12 @@ export const signed = value => BigInt.asIntN(64, value);
 export const shown = out => out.replace(/\n$/, '');
 // Whether `out` is the texts of `turns`, one for each process, mixed: each in its own order.
 // xv6's printf writes one byte at a time, so two processes that take turns can mix one line.
-export function interleaves(out, turns) {
+// `before` is what one process showed before the others existed: it comes first, unmixed.
+export function interleaves(out, turns, before = '') {
   if (!turns) return false;
-  const [a, b] = turns, text = out.endsWith('\n') ? out : out + '\n';
+  const all = out.endsWith('\n') ? out : out + '\n';
+  if (!all.startsWith(before)) return false;
+  const [a, b] = turns, text = all.slice(before.length);
   if (text.length !== a.length + b.length) return false;
   let row = Array.from({length: b.length + 1}, (_, j) => b.slice(0, j) === text.slice(0, j));
   for (let i = 1; i <= a.length; i++) {
@@ -76,7 +79,7 @@ const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in R
 const same = (item, what) => { const should = inMemory(what); return item?.bytes?.length >= should.length && should.every((byte, i) => byte === item.bytes[i]); };
 const misplaced = (result, expect, all) => Object.keys(all.memory ?? {}).filter((name, i) => !same(result.memory?.[i], expect.memory[name]));
 const good = (result, expect, all) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
-  && (expect.out === undefined || shown(result.out) === expect.out || interleaves(result.out, expect.turns));
+  && (expect.out === undefined || shown(result.out) === expect.out || interleaves(result.out, expect.turns, expect.before));
 
 const USUAL = {
   endless: 'The program did not end. Its last three lines should end the program. Put those three lines back as they were, and look for a line that sends the program round for ever.',
@@ -138,7 +141,7 @@ export function verdict(fix, source, results) {
   if (first.end.steps || first.end.timeout) return fail('endless');
   if (!first.regs || first.end.signal) return fail('crash');
   if (first.end.status !== 0) return fail('status');
-  if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out && !interleaves(first.out, fix.expect.turns)) return fail('output', {out: shown(first.out)});
+  if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out && !interleaves(first.out, fix.expect.turns, fix.expect.before)) return fail('output', {out: shown(first.out)});
   const wrong = wrongIn(first, fix.expect);
   if (wrong.length) return fail('registers', {wrong});
   const places = misplaced(first, fix.expect, fix.expect);

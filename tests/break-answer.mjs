@@ -41,6 +41,9 @@ function breaks(answer, given) {
     ['a loop of 10 printf after fork', ['  printf("go\\n");', '  for (int i = 0; i < 10; i++) printf("go\\n");']],
     ['an endless loop', ['  exit(0);', '  for(;;);\n  exit(0);']],
     ['a null pointer written', ['  exit(0);', '  *(int*)0 = 1;\n  exit(0);']],
+    ['go twice, fork at the end', ['  fork();\n  printf("go\\n");', '  printf("go\\n");\n  printf("go\\n");\n  fork();']],
+    ['go after ready and after set, fork at the end', ['  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("go\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
+    ['go first and last, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("go\\n");\n  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
     ['redy, misspelt', ['"ready\\n"', '"redy\\n"']],
     ['all three printf twice, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
   ];
