@@ -558,7 +558,7 @@ main(void)
 }
 ```
 
-- Output: `"I am 4\n"`
+- Output: `"I am 4\n"` · End: A child process came to the end of `main` without calling `exit(0)`, so it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 - Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 
 ### the parent exits first, no exit at the end of main
@@ -578,7 +578,7 @@ main(void)
 }
 ```
 
-- Output: `"I am 4\n"`
+- Output: `"I am 4\n"` · End: A child process came to the end of `main` without calling `exit(0)`, so it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 - Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
 
 ### the example pasted in

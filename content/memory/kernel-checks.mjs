@@ -51,7 +51,7 @@ export default {
     'Without the check, a program could make the kernel read or change memory that is not the program\u2019s. So the kernel checks every address that a system call gets from a process.',
   ],
   tries: ['Change `a` on line 8 to `"hello"`. Guess what Output shows now, and then run the program.'],
-  takeaway: 'The kernel checks every address that a program gives it, and uses only addresses in the process\u2019s own memory.',
+  takeaway: 'The kernel checks every address that a program gives it, and uses only addresses in the process\u2019s own pages.',
   fix: {
     lang: 'c',
     focus: [12],

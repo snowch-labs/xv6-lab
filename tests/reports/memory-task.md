@@ -105,7 +105,7 @@
 ```
 
 - Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
-- Hint (require, general): Almost. Output is right, but `kernel/defs.h` does not declare `kfreemem`. A file that calls a function that it does not know guesses that it gives back an `int`, which has room for only 32 of the 64 bits of a `uint64`. Add `uint64 kfreemem(void);` under `// kalloc.c`. (goes to kernel/defs.h)
+- Hint (require, general): Almost. Output is right, but `kernel/defs.h` does not declare `kfreemem`. The kernel’s files know its functions from `kernel/defs.h`, and a file that calls a function without a declaration guesses that it gives back an `int`, which has room for only 32 of the 64 bits of a `uint64`. Add `uint64 kfreemem(void);` under `// kalloc.c`. (goes to kernel/defs.h)
 
 ### no kfreemem in kalloc.c
 

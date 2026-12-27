@@ -12,6 +12,8 @@ export default answer => edited(answer, [
   ['the test status == 0, the lines swapped', ['status != 0', 'status == 0']],
   ['the test before wait', [`  wait(&status);\n${TEST}`, `${TEST}  wait(&status);\n`]],
   ['sbrk(8192) in the child', ['sbrk(4096)', 'sbrk(8192)']],
+  ['sbrk(2 * 4096) in the child', ['sbrk(4096)', 'sbrk(2 * 4096)']],
+  ['p[ 5000 ] with spaces', ["p[5000] = 'z'", "p[ 5000 ] = 'z'"]],
   ['p[100] in the child', ['p[5000]', 'p[100]']],
   ['child failed in capitals', ['"child failed\\n"', '"Child failed\\n"']],
   ...COMMON,

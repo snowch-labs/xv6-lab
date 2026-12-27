@@ -236,12 +236,14 @@ export function mountWorkbench(root, {focus, fix, on = {}} = {}) {
     if (result.end.stopped || result.end.timeout) missed = here;
     const help = endHelp(result);
     drawExit(result);
+    if (help?.child) { say(`The program's own process ${result.end.status ? `ended with exit status ${result.end.status}` : 'ran to its end'}, but xv6 stopped a child process.`); problem(help.line, help.text); return; }
     if (help) { say(result.end.stopped ? '' : 'The program did not end by itself.'); problem(help.line, help.text); return; }
     say(result.end.status ? `The program ended with exit status ${result.end.status}.` : 'The program ran to its end.');
     drawEditor();
   }
   // How the program ended, for the code runner.
-  const outcome = ({end}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 ? 'done' : 'program-failed';
+  // A child that xv6 stopped makes it a failed program, as on runtime v0.0.6.
+  const outcome = ({end, child}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 && !child ? 'done' : 'program-failed';
   const run = () => work(async (ask, stage) => {
     const wrong = await build(ask, stage);
     if (wrong) return wrong;

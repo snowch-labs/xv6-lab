@@ -14,7 +14,7 @@ ${body}  exit(0);
 export default {
   id: 'bad-address',
   title: 'A bad address ends only its process',
-  objective: 'Say what happens to a process that uses an address past the end of its memory, and to its parent.',
+  objective: 'Say what happens to a process that uses an address in none of its pages, and to its parent.',
   intro: [
     'The child asks for 4096 bytes: `p[0]` to `p[4095]`. Line 10 writes to `p[4096]`, the byte after them, past the end of the child\u2019s memory. The parent waits for the child and shows its exit status.',
   ],
@@ -53,10 +53,10 @@ export default {
     'Line 10 wrote past the end of the child\u2019s memory. That address is not the child\u2019s, so the processor stopped there and handed over to the kernel. xv6 ended the child as if it had called `exit(-1)`, so line 11 never ran.',
     'Only the child was ended. The parent has memory of its own, which the bad write did not touch, so it went on, and `wait` gave it the status -1.',
     'A process can use only the memory that it has. The memory of other processes and of the kernel is never its, so it cannot change them.',
-    'The kernel gives memory in whole pages of 4096 bytes. If a program asks for 100 bytes, a few bytes past them may still be in its page, and xv6 does not stop it there. Use only the bytes that you asked for.',
+    'The kernel gives memory in whole pages of 4096 bytes, and xv6 stops a process only at an address in none of its pages. If a program asks for 100 bytes, it gets a whole page, and xv6 does not stop it in the rest of that page either. Use only the bytes that you asked for.',
   ],
   tries: ['Change 4096 to 8192 on line 9. Guess what Output shows now, and then run the program.'],
-  takeaway: 'xv6 ends a process that uses an address outside its memory, with exit status -1. The other processes go on.',
+  takeaway: 'xv6 ends a process that uses an address in none of its pages, with exit status -1. The other processes go on.',
   fix: {
     lang: 'c',
     focus: [13, 14],
@@ -79,10 +79,10 @@ export default {
       hints: [{out: 'child failed', text: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, it ends with `exit(0)`, and the parent should say `child ok`. Say `child failed` only when `status` is not 0.'}],
       general: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, the parent should say only `child ok`. Keep the `printf` of `child ok` for that case.'}],
     without: [
-      {source: String.raw`^(?<![^])(?![^]*\bp\s*\[\s*5000\s*\]\s*=)`, text: 'Keep `p[5000] = \'z\';` in the child: the parent should find out that the child failed.'},
+      {source: String.raw`^(?<![^])(?![^]*p\[5000\] = 'z';)`, text: 'Keep the line `p[5000] = \'z\';` in the child as it is: the parent should find out that the child failed, and the check also runs your program with another address there.'},
       {source: String.raw`^(?<![^])(?![^]*\bfork\s*\(\s*\))`, text: 'Keep `fork()`: the child should fail, and the parent should say so.'},
       {source: String.raw`\bexit\s*\(\s*(?!0\s*\))[^)]*\)\s*;\s*\}\s*wait`, text: 'Keep `exit(0);` as the last line of the child: a child that ends well says so with exit status 0, and the parent tells the two cases apart by it.'},
-      {source: String.raw`\bsbrk\s*\(\s*(?:[5-9]\d{3}|\d{5,})\s*\)`, text: 'Keep `sbrk(4096)` in the child: the child should fail, and the parent should find that out from its exit status.'},
+      {source: String.raw`\bsbrk\s*\(\s*(?!4096\s*\))[^)]*\)`, text: 'Keep `sbrk(4096)` in the child: the child should fail, and the parent should find that out from its exit status.'},
     ],
     hints: [
       {phase: 'output', out: '^child ok\\n?$', source: String.raw`\bwait\s*\(\s*0\s*\)`, text: 'The parent still calls `wait(0)`, which gives it no exit status. Call `wait(&status)`, and then test `status`.',

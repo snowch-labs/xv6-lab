@@ -488,7 +488,7 @@ main(void)
 ```
 
 - Output: `"got it\ngot it\n"`
-- Hint (without): Keep `exit(0);` as the last line of the child: without it, the child goes on with the loop after its `printf`, and makes children of its own.
+- Hint (without): Keep `exit(0);` as the last line of the child: without it, the child goes on with the loop after its `printf`, and calls `fork` and `wait` itself, as the parent does.
 
 ### if and else with braces in the child
 

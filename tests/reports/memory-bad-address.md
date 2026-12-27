@@ -19,7 +19,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent still calls `wait(0)`, which gives it no exit status. Call `wait(&status)`, and then test `status`.
 - Again: Change `wait(0)` to `wait(&status)`, and put the `printf` lines in `if (status != 0) { ... } else { ... }`.
 
@@ -48,7 +48,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### line 7 deleted
@@ -156,7 +156,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
 
 ### line 14 deleted
@@ -210,7 +210,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\nchild ok\n"`
+- Output: `"child failed\nchild ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): Both lines showed. Put the `printf` of `child ok` in the `else` braces, so that only one of them runs.
 
 ### line 18 deleted
@@ -380,7 +380,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### line 14 twice
@@ -496,7 +496,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### lines 7 and 8 swapped
@@ -552,7 +552,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### lines 12 and 13 swapped
@@ -580,7 +580,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
 
 ### lines 13 and 14 swapped
@@ -608,7 +608,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
 
 ### lines 14 and 15 swapped
@@ -636,7 +636,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (also): Output is right here, but when the child writes to `p[100]`, which is in its memory, it ends with `exit(0)`, and the parent should say `child ok`. Say `child failed` only when `status` is not 0.
 
 ### lines 16 and 17 swapped
@@ -664,7 +664,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\nchild ok\n"`
+- Output: `"child failed\nchild ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): Both lines showed. Put the `printf` of `child ok` in the `else` braces, so that only one of them runs.
 
 ### lines 18 and 19 swapped
@@ -720,7 +720,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent still calls `wait(0)`, which gives it no exit status. Call `wait(&status)`, and then test `status`.
 - Again: Change `wait(0)` to `wait(&status)`, and put the `printf` lines in `if (status != 0) { ... } else { ... }`.
 
@@ -748,7 +748,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\nchild ok\n"`
+- Output: `"child failed\nchild ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): Both lines showed. Put the `printf` of `child ok` in the `else` braces, so that only one of them runs.
 
 ### always child failed
@@ -772,7 +772,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (also): Output is right here, but when the child writes to `p[100]`, which is in its memory, it ends with `exit(0)`, and the parent should say `child ok`. Say `child failed` only when `status` is not 0.
 
 ### the test status == -1
@@ -800,7 +800,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### the test status < 0
@@ -828,7 +828,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### the test status == 0, the lines swapped
@@ -856,7 +856,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
 
 ### the test before wait
@@ -884,7 +884,7 @@ main(void)
 }
 ```
 
-- Output: `"child ok\n"`
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
 
 ### sbrk(8192) in the child
@@ -915,6 +915,62 @@ main(void)
 - Output: `"child ok\n"`
 - Hint (without): Keep `sbrk(4096)` in the child: the child should fail, and the parent should find that out from its exit status.
 
+### sbrk(2 * 4096) in the child
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int status;
+  if (fork() == 0) {
+    char *p = sbrk(2 * 4096);
+    p[5000] = 'z';
+    exit(0);
+  }
+  wait(&status);
+  if (status != 0) {
+    printf("child failed\n");
+  } else {
+    printf("child ok\n");
+  }
+  exit(0);
+}
+```
+
+- Output: `"child ok\n"`
+- Hint (without): Keep `sbrk(4096)` in the child: the child should fail, and the parent should find that out from its exit status.
+
+### p[ 5000 ] with spaces
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int status;
+  if (fork() == 0) {
+    char *p = sbrk(4096);
+    p[ 5000 ] = 'z';
+    exit(0);
+  }
+  wait(&status);
+  if (status != 0) {
+    printf("child failed\n");
+  } else {
+    printf("child ok\n");
+  }
+  exit(0);
+}
+```
+
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
+- Hint (without): Keep the line `p[5000] = 'z';` in the child as it is: the parent should find out that the child failed, and the check also runs your program with another address there.
+
 ### p[100] in the child
 
 ```c
@@ -941,7 +997,7 @@ main(void)
 ```
 
 - Output: `"child ok\n"`
-- Hint (without): Keep `p[5000] = 'z';` in the child: the parent should find out that the child failed.
+- Hint (without): Keep the line `p[5000] = 'z';` in the child as it is: the parent should find out that the child failed, and the check also runs your program with another address there.
 
 ### child failed in capitals
 
@@ -968,7 +1024,7 @@ main(void)
 }
 ```
 
-- Output: `"Child failed\n"`
+- Output: `"Child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (output): Look at the words in Output. It should show exactly `child failed`.
 
 ### exit(1) in place of exit(0)
@@ -996,7 +1052,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - Hint (without): Keep `exit(0);` as the last line of the child: a child that ends well says so with exit status 0, and the parent tells the two cases apart by it.
 
 ### no closing brace
@@ -1051,7 +1107,7 @@ main(void)
 }
 ```
 
-- Output: `"child failed\n"`
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process. Its parent got exit status -1 for it from `wait`.
 - PASS (pass): The parent found out from the exit status that xv6 had ended the child, and went on.
 
 ### stdio.h in place of user.h

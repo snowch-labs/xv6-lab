@@ -55,7 +55,7 @@ export default {
     'It may even be the same page as before: the kernel takes the page that was given back last. The zeros make sure that `sbrk` never shows a process what another process, or the kernel, left in a page.',
   ],
   tries: ['Delete line 9. Guess what Output shows now, and then run the program.'],
-  takeaway: 'A new page that `sbrk` gives a process holds only zeros. What was in memory that it gave back is gone.',
+  takeaway: 'A new page that `sbrk` gives a process holds only zeros. What was in a whole page that it gave back is gone.',
   fix: {
     lang: 'c',
     focus: [11, 12],
