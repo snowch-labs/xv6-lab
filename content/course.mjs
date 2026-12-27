@@ -31,7 +31,10 @@ export function numbered({chapters, ...rest}) {
   const numbers = {};
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
-    for (const [i, {id}] of chapter.lessons.entries()) numbers[id] = `${chapter.number}.${i + 1}`;
+    for (const [i, {id}] of chapter.lessons.entries()) {
+      if (numbers[id]) throw Error(`The lesson name ${id} is used twice, in ${numbers[id]} and ${chapter.number}.${i + 1}`);
+      numbers[id] = `${chapter.number}.${i + 1}`;
+    }
     return {...chapter, lessons: chapter.lessons.map(unit => page(unit, 'lesson', numbers[unit.id]))};
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
