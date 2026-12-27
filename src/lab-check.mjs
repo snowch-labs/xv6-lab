@@ -46,7 +46,10 @@ export function labVerdict(lab, reply, files) {
     // A run that did not end gets no hint about its output: what it showed is not all it would show.
     if (!run.end.prompt) return {pass: false, stage: 'run', head: `\`${run.command}\` did not end.`, text: 'The shell did not come back. Does your system call wait for something, or loop?', own: false};
     const want = lab.expect[i] ?? '';
-    if (run.out.replace(/\n$/, '') !== want) return {...say('run', {out: run.out}, 'Not right yet.', `Look at what \`${run.command}\` showed${i ? `, the ${['', 'second', 'third', 'fourth', 'fifth'][i] ?? `${i + 1}th`} time` : ''}. It should show exactly this:`), expect: want};
+    // The how-manyth run of this command it was, as a learner counts them.
+    const nth = reply.transcript.slice(0, i).filter(r => r.command === run.command).length;
+    const time = nth ? `, the ${['', 'second', 'third', 'fourth', 'fifth'][nth] ?? `${nth + 1}th`} time` : '';
+    if (run.out.replace(/\n$/, '') !== want) return {...say('run', {out: run.out}, 'Not right yet.', `Look at what \`${run.command}\` showed${time}. It should show exactly this:`), expect: want};
   }
   if ((reply.transcript ?? []).length < (lab.commands ?? []).length) return say('run', {}, 'Not every command ran.', 'Build and check again.');
   // A rule with `source` is a pattern the file must fit, also when the output is right.

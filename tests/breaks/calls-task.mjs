@@ -19,6 +19,7 @@ export default (answer, given) => {
     ['no line in user.h', {...answer, 'user/user.h': given['user/user.h']}],
     ['the process\u2019s own pid', body(getppid('  return myproc()->pid;\n'))],
     ['2 typed in', body(getppid('  return 2;\n'))],
+    ['3 typed in', body(getppid('  return 3;\n'))],
     ['a null pointer', body(getppid('  return ((struct proc *)0)->pid;\n'))],
     ['the parent pointer, not its pid', body(getppid('  return (uint64)myproc()->parent;\n'))],
     ['a missing semicolon', body(getppid('  return myproc()->parent->pid\n'))],
