@@ -1,0 +1,80 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Makes the files of the trial runtime in runtime/, from public sources and this repository's
+# own changes. They are not kept in git: the Pages build runs this script.
+#   sh tools/runtime-assets.sh
+# Needs: git, curl, make, python3, node, riscv64-linux-gnu-gcc and binutils, Rust 1.85.0 with
+# the wasm32-unknown-unknown target, wasm-bindgen-cli 0.2.100, and what compiler/build.sh needs.
+#
+# What it makes, and from what:
+# - xv6 (MIT): mit-pdos/xv6-riscv at d7c0a1b with tools/guest/xv6.patch. The kernel
+#   (kernel.bin), the disk (fs.bin), the program base (user-base.bin, the `workbench` program
+#   with its link slot cut from 64 KiB to 8 KiB, so that exec() reads 13 blocks and not 69),
+#   the headers a program may include (headers.json), and the source (xv6-source.tar.gz).
+# - The emulator (MIT): takahirox/riscv-rust at 8ee69d7 with tools/emulator/riscv-rust.patch
+#   (two corrections, and the Cargo lockfile). riscv_emu_rust_wasm*, and its source.
+# - The C compiler (LGPL-2.1-or-later): TinyCC, from compiler/build.sh.
+# Every file has an extension that says what it is, because a host serves a file by its extension.
+set -eu
+XV6_REPO=https://github.com/mit-pdos/xv6-riscv
+XV6_COMMIT=d7c0a1b7a703f7366942092f9cf421b6cd111a36
+EMU_REPO=https://github.com/takahirox/riscv-rust
+EMU_COMMIT=8ee69d7a5dc7ef6d8b2bda96bf86d2923f2cf176
+RUST=1.85.0
+BINDGEN=0.2.100
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+out="$here/runtime"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0
+pack() { # pack FOLDER-IN-WORK ARCHIVE: the same bytes from the same files
+  tar -C "$work" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=go-w -cf - "$1" | gzip -9n > "$2"
+}
+fetch() { # fetch REPO COMMIT FOLDER
+  git init -q "$work/$3"
+  git -C "$work/$3" fetch -q --depth 1 "$1" "$2"
+  git -C "$work/$3" -c advice.detachedHead=false checkout -q FETCH_HEAD
+  test "$(git -C "$work/$3" rev-parse HEAD)" = "$2"
+  rm -rf "$work/$3/.git"
+}
+test "$(wasm-bindgen --version)" = "wasm-bindgen $BINDGEN" || { echo "Needs wasm-bindgen-cli $BINDGEN" >&2; exit 1; }
+
+echo "== xv6"
+fetch "$XV6_REPO" "$XV6_COMMIT" xv6-source
+(cd "$work/xv6-source" && git apply "$here/tools/guest/xv6.patch")
+pack xv6-source "$out/xv6-source.tar.gz"
+cp "$work/xv6-source/LICENSE" "$out/LICENSE-xv6.txt"
+cp -r "$work/xv6-source" "$work/guest"
+make -s -C "$work/guest" TOOLPREFIX=riscv64-linux-gnu- kernel/kernel fs.img >/dev/null
+# Without debug sections, which hold paths of the computer that built them. The symbols stay.
+riscv64-linux-gnu-strip --strip-debug -R .comment -o "$out/kernel.bin" "$work/guest/kernel/kernel"
+node "$here/tools/strip-image.mjs" "$here/runtime/workbench/filesystem.js" "$work/guest/fs.img" "$out/fs.bin"
+sed -i 's/\.space 65536/.space 8192/' "$work/guest/user/workbench-slot.S"
+make -s -C "$work/guest" TOOLPREFIX=riscv64-linux-gnu- user/_workbench >/dev/null
+riscv64-linux-gnu-strip --strip-debug -R .comment -o "$out/user-base.bin" "$work/guest/user/_workbench"
+# The headers that a program may include: every .h file of kernel/ and user/.
+python3 -I - "$work/xv6-source" "$out/headers.json" <<'EOF'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+files = {str(p.relative_to(root)): p.read_text() for folder in ['kernel', 'user'] for p in sorted((root / folder).glob('*.h'))}
+pathlib.Path(sys.argv[2]).write_text(json.dumps(files, separators=(',', ':')))
+EOF
+
+echo "== emulator"
+fetch "$EMU_REPO" "$EMU_COMMIT" riscv-rust
+# The source as it is built: without the upstream web page, pictures and old guest images.
+(cd "$work/riscv-rust" && rm -rf .gitignore .rustfmt.toml .travis.yml cli/run_test.sh resources screenshots wasm/build.sh wasm/npm wasm/web && git apply "$here/tools/emulator/riscv-rust.patch")
+pack riscv-rust "$out/riscv-rust-source.tar.gz"
+cp "$work/riscv-rust/LICENSE" "$out/LICENSE-riscv-rust.txt"
+cp "$here/tools/emulator/LICENSES-runtime-dependencies.txt" "$out/"
+cargo "+$RUST" build -q --locked --manifest-path "$work/riscv-rust/Cargo.toml" --target-dir "$work/target" -p riscv_emu_rust_wasm --release --target wasm32-unknown-unknown \
+  --config "build.rustflags=['--remap-path-prefix=$work=/build','--remap-path-prefix=$HOME=/home']"
+wasm-bindgen "$work/target/wasm32-unknown-unknown/release/riscv_emu_rust_wasm.wasm" --target web --out-dir "$out"
+rm -f "$out"/*.d.ts
+
+echo "== compiler"
+sh "$here/compiler/build.sh" "$out"
+
+cp "$here/LICENSE" "$out/LICENSE.txt"
+cd "$out" && ls -l && sha256sum *.wasm *.bin *.tar.gz

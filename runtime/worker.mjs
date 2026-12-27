@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: MIT
+// The machine of the trial runtime: the xv6 kernel in the riscv-rust emulator, and TCC,
+// which compiles the learner's C program in the browser. frame.mjs passes the course's
+// requests here, one at a time, and `stop` at once.
+//
+// A run should not wait for xv6 to start. So a machine is started ahead, while the learner
+// reads: xv6 boots, its shell types `workbench`, and the machine stops at the kernel's
+// exec(), before exec reads the program from the disk. At Run, the disk with the learner's
+// program takes the place of the old disk, and the machine goes on. Nothing of the program
+// file was read before that point, and the program file always has the same size and the same
+// blocks on the disk, so xv6 sees only the new program. The page checks this for every
+// program: if any other block of the disk differs, the machine starts from the beginning.
+// After each run the machine is thrown away and the next one starts.
+// A stop during a boot ends the boot; the next request starts one again.
+import init, {WasmRiscv} from './riscv_emu_rust_wasm.js';
+import {buildExercise} from './workbench/build.js';
+import {replaceGuestFile} from './workbench/filesystem.js';
+import {readElf} from './workbench/elf.js';
+
+const FILES = {
+  emulator: 'riscv_emu_rust_wasm_bg.wasm', compiler: 'tcc.wasm', kernel: 'kernel.bin', disk: 'fs.bin', user: 'user-base.bin', headers: 'headers.json',
+};
+const CHUNK = 200_000;                    // emulated cycles between two looks at the clock and the messages
+const RUN = 20_000;                       // the same while a program runs: less output is lost if the emulator breaks
+const PROMPT = '$ ';
+let poisoned = false, zombieCall, symbols, assets, base, parked = null, parking = null, built = null, last = null, stopping = false, busy = false;
+
+const pause = () => new Promise(done => setTimeout(done, 0));
+const text = vm => { let out = '', byte; while ((byte = vm.get_output()) !== 0) out += String.fromCharCode(byte); return out; };
+const refused = (code, error) => Object.assign(Error(error), {code});
+
+async function load(progress) {
+  const names = Object.keys(FILES), got = {};
+  let done = 0;
+  await Promise.all(names.map(async name => {
+    const reply = await fetch(new URL(FILES[name], import.meta.url)).catch(() => null);
+    if (!reply?.ok) throw refused('network', `${FILES[name]} did not arrive`);
+    got[name] = new Uint8Array(await reply.arrayBuffer());
+    progress(++done, names.length + 1);
+  }));
+  await init({module_or_path: got.emulator});
+  progress(names.length + 1, names.length + 1);
+  assets = {compiler: got.compiler, kernel: got.kernel, disk: got.disk, user: got.user, files: JSON.parse(new TextDecoder().decode(got.headers))};
+  // The disk with the program file as every build makes it: same size, same blocks.
+  base = replaceGuestFile(assets.disk, 'workbench', assets.user);
+  symbols = readElf(assets.kernel).symbols;
+}
+
+// The blocks of a file, as filesystem.js reads them.
+function fileBlocks(disk, name) {
+  const view = new DataView(disk.buffer, disk.byteOffset), B = 1024, u32 = at => view.getUint32(at, true);
+  const inode = n => u32(B + 24) * B + n * 64, blocks = n => {
+    const at = inode(n), list = [];
+    for (let i = 0; i < Math.ceil(u32(at + 8) / B); i++) list.push(i < 12 ? u32(at + 12 + i * 4) : u32(u32(at + 60) * B + (i - 12) * 4));
+    return list;
+  };
+  const root = blocks(1);
+  for (let i = 0; i < u32(inode(1) + 8); i += 16) {
+    const at = root[Math.floor(i / B)] * B + (i % B), entry = new TextDecoder().decode(disk.subarray(at + 2, at + 16)).replace(/\0.*$/s, '');
+    if (entry === name) return new Set(blocks(view.getUint16(at, true)));
+  }
+  return new Set();
+}
+// Whether a machine started with `before` may go on with `after`.
+function onlyProgram(before, after) {
+  const program = fileBlocks(after, 'workbench');
+  for (let block = 0; block < after.length / 1024; block++) {
+    if (program.has(block)) continue;
+    for (let i = block * 1024; i < (block + 1) * 1024; i++) if (before[i] !== after[i]) return false;
+  }
+  return true;
+}
+
+// A machine stopped at exec() of the program, with what it showed so far.
+async function park(disk, {wait = true} = {}) {
+  const vm = WasmRiscv.new();
+  vm.setup_program(new Uint8Array(assets.kernel));
+  vm.setup_filesystem(new Uint8Array(disk));
+  const error = new Uint8Array(1), exec = vm.get_address_of_symbol('exec', error);
+  if (error[0]) throw refused('start', 'The kernel has no exec()');
+  let out = '';
+  for (let i = 0; !out.endsWith(PROMPT); i++) {
+    if (i > 2000) throw refused('start', 'xv6 did not start');
+    vm.run_cycles(CHUNK);
+    out += text(vm);
+    if (wait && i % 4 === 3) { await pause(); if (stopping) { vm.free(); throw refused('stopped', 'Stopped'); } }
+  }
+  for (const char of 'workbench\n') vm.put_input(char.charCodeAt(0));
+  for (let i = 0; !vm.run_until_breakpoints(new BigUint64Array([exec]), CHUNK); i++) {
+    if (i > 500) throw refused('start', 'The shell did not start the program');
+    if (wait && i % 4 === 3) { await pause(); if (stopping) { vm.free(); throw refused('stopped', 'Stopped'); } }
+  }
+  text(vm);
+  return {vm, disk};
+}
+function prepare() {
+  parking ??= park(base).then(machine => { parked = machine; }, () => { parked = null; }).finally(() => { parking = null; });
+  return parking;
+}
+
+// What the kernel knows about processes, read while the machine is in the kernel, where its
+// page table maps the kernel's memory. struct proc: state at byte 24, pid at byte 56.
+const PROC = {size: 360, count: 64, state: 24, pid: 56};
+const LIVE = new Set([1, 2, 3]), ZOMBIE = 4;  // SLEEPING, RUNNABLE, RUNNING; and ZOMBIE
+function kernel(vm) {
+  // The emulator finds only functions by name, so the kernel's own symbol table gives the rest.
+  const at = name => { const found = symbols.get(name); if (!found) throw refused('start', `The kernel has no ${name}`); return BigInt(found.value); };
+  const where = {exit: at('exit'), proc: at('proc'), cpus: at('cpus')};
+  const word = address => { const flag = new Uint8Array(1), value = vm.load_doubleword(BigInt(address), flag); if (flag[0]) throw refused('failed', 'Kernel memory could not be read'); return Number(value & 0xffffffffn); };
+  const current = () => vm.load_doubleword(where.cpus, new Uint8Array(1));
+  // Where exit() calls sched(): the ending process is a zombie there, and it never comes back.
+  // Found in the kernel's own code, as a call (jal, or auipc and jalr) whose target is sched().
+  zombieCall ??= (() => {
+    const half = a => Number((vm.load_doubleword(BigInt(a - a % 8), new Uint8Array(1)) >> BigInt(a % 8 * 8)) & 0xffffn);
+    const word = a => (half(a) | half(a + 2) << 16) >>> 0, sched = Number(at('sched')), from = Number(where.exit);
+    for (let a = from; a < from + 4096; a += 2) {
+      const i = word(a), op = i & 0x7f, rd = i >> 7 & 31;
+      if (op === 0x6f && rd === 1) {
+        const imm = (i >> 31 ? -1 << 20 : 0) | (i & 0xff000) | (i >> 9 & 0x800) | (i >> 20 & 0x7fe);
+        if (a + imm === sched) return BigInt(a);
+      }
+      if (op === 0x17 && rd === 1) {
+        const j = word(a + 4);
+        if ((j & 0x707f) === 0x67 && (j >> 7 & 31) === 1 && (j >> 15 & 31) === 1 && a + (i & ~0xfff) + (j >> 20) === sched) return BigInt(a + 4);
+      }
+    }
+    throw refused('start', 'exit() of the kernel does not call sched()');
+  })();
+  return {
+    exit: where.exit, zombie: zombieCall,
+    pid: () => word(current() + BigInt(PROC.pid)),
+    state: () => word(current() + BigInt(PROC.state)),
+    // Processes of the program: every live one but init (1) and the shell (2).
+    live: () => { let n = 0; for (let i = 0; i < PROC.count; i++) { const p = where.proc + BigInt(i * PROC.size); if (LIVE.has(word(p + BigInt(PROC.state))) && word(p + BigInt(PROC.pid)) > 2) n++; } return n; },
+  };
+}
+
+// Runs the built program on a parked machine. `limit` is in millions of emulated cycles, so
+// a slow phone and a fast computer call the same program endless. A run ends when every
+// process of the program has ended and the shell shows its prompt again.
+async function run(limit = 60) {
+  if (!built) throw refused('not-built', 'Build the program first');
+  if (last?.build === built) return last.result;
+  if (!parked) await prepare();
+  let machine = parked;
+  parked = null;
+  if (!machine || !onlyProgram(machine.disk, built.disk)) { machine?.vm.free(); machine = await park(built.disk); }
+  const {vm} = machine, start = performance.now(), k = kernel(vm), cycles = limit * 1e6;
+  vm.setup_filesystem(new Uint8Array(built.disk));
+  let out = '', end, done = false, status = 0, spent = 0;
+  const stops = new BigUint64Array([k.exit, k.zombie]);
+  try {
+    while (!end) {
+      try {
+        // The machine stops at the kernel's exit(), where a0 is the status, and where exit()
+        // calls sched(), when the process is a zombie. The program has ended when a process
+        // of it is a zombie there and no other process of it is alive. (At the entry of
+        // exit() that is too early: another process may still be inside its own exit().)
+        if (vm.run_until_breakpoints(stops, RUN) && k.pid() > 2) {
+          if (vm.read_pc() === k.exit) {
+            const code = Number(BigInt.asIntN(32, vm.read_register(10)));
+            if (code !== 0 && status === 0 && code !== -1) status = code;
+          } else if (k.state() === ZOMBIE && k.live() === 0) done = true;
+        }
+      } catch (error) {
+        if (!(error instanceof WebAssembly.RuntimeError)) throw error;
+        // The emulator itself failed, as it does when a program returns from main. Its
+        // WebAssembly is not safe to use after that, so frame.mjs starts a new worker.
+        poisoned = true; end = {broke: true};
+        try { out += text(vm); } catch {}
+        break;
+      }
+      spent += RUN;
+      out += text(vm);
+      if (done && out.includes(PROMPT)) end = {status};
+      else if (out.length > 20000) end = {output: true};
+      else if (spent > cycles) end = {timeout: true};
+      else if (spent % CHUNK === 0) { await pause(); if (stopping) end = {stopped: true}; }
+    }
+  } finally { if (!poisoned) vm.free(); }
+  // The shell's prompt shows when the first process ends, and may stand between lines of
+  // the processes that end later. It is the shell's, not the program's.
+  const prompt = out.lastIndexOf(PROMPT);
+  if (prompt >= 0 && (end.status !== undefined || end.timeout)) out = out.slice(0, prompt) + out.slice(prompt + PROMPT.length);
+  // xv6 ends a process that breaks a rule, and says so.
+  const trap = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=\d+\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/.exec(out);
+  if (trap) { out = out.replace(trap[0], ''); end = {signal: 11, scause: trap[1]}; }
+  const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[2])} : null, ms: Math.round(performance.now() - start)};
+  last = {build: built, result};
+  if (!poisoned) prepare();
+  return result;
+}
+
+async function build({source}) {
+  built = null;
+  try {
+    const made = await buildExercise('user', String(source ?? ''), assets);
+    built = {disk: made.disk};
+    return {ok: true, code: [], labels: {}, messages: [], out: ''};
+  } catch (error) {
+    // TCC's messages name the file as user/workbench.c, sometimes with one user/ more.
+    // Two of TCC's messages say a character that a beginner may not see, so they say it in
+    // words. (The upstream build of TCC left them unfilled, with %c and %s in them.)
+    const said = String(error?.message ?? error).replace(/'(?:%c|[^'])' expected \(got "(?:%s|[^"]*)"\)/, 'a character is missing here').replace(/missing terminating (?:%c|["']) character/, 'missing terminating quotation mark').replace(/^(?:user\/)+workbench\.c/, 'workbench.c'), where = /^workbench\.c:(\d+)(?::\d+)?:\s*(?:(error|warning):\s*)?(.*)$/.exec(said);
+    const stage = /symbol|slot|relocation/i.test(said) && !where ? 'link' : 'compile';
+    return {ok: false, stage, out: said, messages: [{line: where ? Number(where[1]) : 0, kind: where?.[2] ?? 'error', text: where ? where[3] : said}]};
+  }
+}
+
+const commands = {
+  async start(data, progress) {
+    if (!assets) await load(progress);
+    await prepare();
+    return {load: 0};
+  },
+  build,
+  run: () => run(),  // The course's limit is in milliseconds; this runtime counts emulated cycles.
+  async trials({trials = [{}]}) {
+    const results = [];
+    for (const trial of trials) results.push(Object.keys(trial).length ? {...await run(), changed: 0} : await run());
+    return results;
+  },
+  usage: () => ({total: {files: 0, bytes: 0}}),
+};
+
+let queue = Promise.resolve();
+onmessage = ({data: {id, name, data}}) => {
+  if (name === 'stop' || name === 'interrupt') { const was = busy; if (was) stopping = true; postMessage({id, reply: {stopped: was, interrupted: was}}); return; }
+  queue = queue.then(async () => {
+    if (!commands[name]) return postMessage({id, error: 'Unknown command', code: 'unknown'});
+    busy = true; stopping = false;
+    try {
+      if (name !== 'start' && !assets) await commands.start({}, () => {});
+      const reply = await commands[name](data ?? {}, (done, all) => postMessage({id, part: done / all}));
+      postMessage({id, reply, ...(poisoned && {restart: true})});
+    } catch (error) {
+      postMessage({id, error: String(error?.message ?? error), code: error?.code ?? (error instanceof WebAssembly.RuntimeError ? 'crash' : 'failed')});
+    } finally { busy = false; stopping = false; }
+  });
+};
+postMessage({event: 'ready'});
