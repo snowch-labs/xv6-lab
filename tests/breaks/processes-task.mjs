@@ -27,6 +27,11 @@ export default (answer, given) => [
   ['bit num - 1', edit(answer, 'kernel/syscall.c', '(1 << num)', '(1 << (num - 1))')],
   ['the field without int, a missing semicolon', edit(answer, 'kernel/proc.h', '  int tracemask;               // System calls to trace\n', '  int tracemask               // System calls to trace\n')],
   ['number 21, the number of close', edit(answer, 'kernel/syscall.h', '#define SYS_trace  22', '#define SYS_trace  21')],
+  ['p->pid printed, not the result', edit(answer, 'kernel/syscall.c', 'num, p->trapframe->a0);', 'num, p->pid);')],
+  ['getpid tested by number, not the bit', edit(answer, 'kernel/syscall.c', '    if(p->tracemask & (1 << num))\n', '    if(p->tracemask && num == SYS_getpid)\n')],
+  ['fork adds the mask with |=', edit(answer, 'kernel/proc.c', 'np->tracemask = p->tracemask;', 'np->tracemask |= p->tracemask;')],
+  ['int trace(); in user.h', edit(answer, 'user/user.h', 'int trace(int);', 'int trace();')],
+  ['int trace(uint); in user.h', edit(answer, 'user/user.h', 'int trace(int);', 'int trace(uint);')],
   ['int trace(int mask); in user.h', edit(answer, 'user/user.h', 'int trace(int);', 'int trace(int mask);')],
   ['the field first in struct proc', edit(edit(answer, 'kernel/proc.h', '  int tracemask;               // System calls to trace\n', ''), 'kernel/proc.h', 'struct proc {\n', 'struct proc {\n  int tracemask;\n')],
 ];

@@ -9,8 +9,9 @@ const tracetest = `#include "kernel/types.h"
 int
 main(void)
 {
-  trace(1 << SYS_getpid);
+  trace((1 << SYS_getpid) | (1 << SYS_close));
   getpid();
+  close(99);
   if (fork() == 0) {
     getpid();
     exit(0);
@@ -48,17 +49,18 @@ export default {
       'Then `plain`, which never calls `trace`:',
       {code: plain},
       'It should show this:',
-      {code: '$ tracetest\n3: syscall 11 -> 3\n4: syscall 11 -> 4\n$ plain\npid 5'},
+      {code: '$ tracetest\n3: syscall 11 -> 3\n3: syscall 21 -> -1\n4: syscall 11 -> 4\n$ plain\npid 5'},
+      '`tracetest` traces `getpid` (11) and `close` (21). `close(99)` asks to close file descriptor 99, which is not open, so it gives back -1. The child traces too, with the mask that it got from its parent.',
       {strong: 'What to change:', text: 'add the call as in Chapter 1\u2019s task (`kernel/syscall.h`, `kernel/syscall.c`, `kernel/sysproc.c`, `user/user.h`, `user/usys.pl`). Then add a field `int tracemask;` to `struct proc`, let `sys_trace` store its argument there, let `fork()` copy it to the child, and let `syscall()` print the line.'},
-      {strong: 'The C here:', text: '`1 << n` is a number in which only bit `n` is set, and `mask & (1 << n)` is not 0 when bit `n` of `mask` is set. In `sys_trace`, `argint(0, &mask)` reads the first argument of the call into `int mask`. In `syscall()`, `num` is the call\u2019s number and `p` its process, and `p->trapframe->a0` holds what the call gave back, once the call has been made.'},
+      {strong: 'The C here:', text: '`1 << n` is a number in which only bit `n` is set, `a | b` has the bits of both, and `mask & (1 << n)` is not 0 when bit `n` of `mask` is set. In `sys_trace`, `argint(0, &mask)` reads the first argument of the call into `int mask`. In `syscall()`, `num` is the call\u2019s number and `p` its process, and `p->trapframe->a0` holds what the call gave back, once the call has been made.'},
     ],
     files: ['kernel/proc.h', 'kernel/proc.c', 'kernel/syscall.h', 'kernel/syscall.c', 'kernel/sysproc.c', 'user/user.h', 'user/usys.pl'],
     programs: [{name: 'tracetest', source: tracetest}, {name: 'plain', source: plain}],
     commands: ['tracetest', 'plain'],
-    expect: ['3: syscall 11 -> 3\n4: syscall 11 -> 4', 'pid 5'],
+    expect: ['3: syscall 11 -> 3\n3: syscall 21 -> -1\n4: syscall 11 -> 4', 'pid 5'],
     require: [
       {file: 'kernel/syscall.h', distinct: String.raw`^\s*#\s*define\s+SYS_\w+\s+(\d+)`, text: 'Two calls in `kernel/syscall.h` have the same number now, so the table in `kernel/syscall.c` has one function for both, and the other call is lost. Give `SYS_trace` a number that no other call has, such as 22.'},
-      {file: 'user/user.h', source: String.raw`\bint\s+trace\s*\(\s*int(?:\s+\w+)?\s*\)\s*;`, text: 'Output is right, but `user/user.h` does not declare `trace`. Programs know the calls from `user/user.h`: add `int trace(int);` with the others.'},
+      {file: 'user/user.h', source: String.raw`\bint\s+trace\s*\([^)]*\)\s*;`, text: 'Output is right, but `user/user.h` does not declare `trace`. Programs know the calls from `user/user.h`: add `int trace(int);` with the others.'},
     ],
     hints: [
       {stage: 'kernel', message: 'field not found: tracemask', text: '`struct proc` has no field `tracemask`. Add `int tracemask;` to `struct proc` in `kernel/proc.h`.'},
@@ -70,11 +72,13 @@ export default {
       {stage: 'program', message: 'Undefined symbol: trace', text: 'The program `tracetest` calls `trace()`, but there is no stub with that name. Add `entry("trace");` to `user/usys.pl`.'},
       {stage: 'run', out: 'unknown sys call 22', text: 'xv6 says `unknown sys call 22`: the table `syscalls[]` in `kernel/syscall.c` has no function at that number. Add `[SYS_trace] sys_trace,` to the table.'},
       {stage: 'run', out: 'unknown sys call', text: 'xv6 says `unknown sys call`: the table in `kernel/syscall.c` has no function at the number that the stub put into `a7`. Is `[SYS_trace] sys_trace,` in the table?'},
-      {stage: 'run', out: 'syscall 11 -> 5\\n', text: '`plain` never called `trace`, and still it was traced. The mask must belong to each process: keep it in `struct proc`, as `myproc()->tracemask`, not in a variable that all processes share.'},
-      {stage: 'run', out: 'syscall (?!11 )\\d+', text: 'Calls other than `getpid` (11) were traced too. Print a line only when the call\u2019s bit is set in the mask: `p->tracemask & (1 << num)`.'},
+      {stage: 'run', file: 'kernel/syscall.c', source: String.raw`1\s*<<\s*\(\s*num\s*-\s*1\s*\)`, text: 'The bit of call `num` is `1 << num`, and `1 << (num - 1)` is the bit of the call before it. `tracetest` set bits 11 and 21, for `getpid` and `close`.'},
+      {stage: 'run', out: 'syscall 11 -> 5\\n', text: '`plain` never called `trace`, and still it was traced. Either the mask is in a variable that all processes share, and it must be in `struct proc`, as `myproc()->tracemask`; or `plain` kept an old mask: xv6 gives a new process the `struct proc` of one that has ended, without clearing it, so `fork()` must set the child\u2019s mask: `np->tracemask = p->tracemask;`.'},
+      {stage: 'run', out: 'syscall (?!11 |21 )\\d+', text: 'Calls other than `getpid` (11) and `close` (21) were traced too. Print a line only when the call\u2019s bit is set in the mask: `p->tracemask & (1 << num)`.'},
       {stage: 'run', out: '^3: syscall 11 -> (?!3\\n)', text: 'The number after `->` should be what the call gave back, the process ID 3. Print the line after `p->trapframe->a0 = syscalls[num]();`, and print `p->trapframe->a0`.'},
-      {stage: 'run', out: '^3: syscall 11 -> 3\\n$', text: 'Process 3 was traced, but its child, process 4, was not. A child gets a copy of what its parent has only where `fork()` in `kernel/proc.c` copies it: copy `tracemask` there, as `np->tracemask = p->tracemask;`.'},
-      {stage: 'run', out: '^$', file: 'kernel/syscall.c', source: String.raw`1\s*<<\s*\(\s*num\s*-\s*1\s*\)`, text: 'Nothing was traced: the bit of call `num` is `1 << num`, and `1 << (num - 1)` is the bit of the call before it. `trace(1 << SYS_getpid)` set bit 11.'},
+      {stage: 'run', out: '3: syscall 21 -> 3\\n', text: 'The number after `->` should be what the call gave back. `close(99)` gave back -1, but the line shows 3, the process ID. Print `p->trapframe->a0`, after the call.'},
+      {stage: 'run', out: '^3: syscall 11 -> 3\\n4: syscall 11 -> 4\\n$', text: '`close` (21) was not traced, though `tracetest` set its bit. Test the bit of the call that was made: `p->tracemask & (1 << num)`, not one call by its number.'},
+      {stage: 'run', out: '^3: syscall 11 -> 3\\n3: syscall 21 -> -1\\n$', text: 'Process 3 was traced, but its child, process 4, was not. A child gets a copy of what its parent has only where `fork()` in `kernel/proc.c` copies it: copy `tracemask` there, as `np->tracemask = p->tracemask;`.'},
       {stage: 'run', out: '^$', text: 'Nothing was traced. Does `sys_trace` store its argument in `myproc()->tracemask`, and does `syscall()` print the line when the call\u2019s bit is set?'},
       {stage: 'panic', where: '^argint', text: 'The kernel stopped inside `argint`, which `sys_trace` called: `argint` writes the argument to the address that it gets. Give it the address of an `int` of your own: `argint(0, &mask)`.'},
       {stage: 'panic', where: '^sys_trace', text: 'The kernel stopped inside `sys_trace`: it used an address that it may not use. `argint(0, &mask)` needs the address of an `int mask` of its own.'},
