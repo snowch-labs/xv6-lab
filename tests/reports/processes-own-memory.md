@@ -649,7 +649,7 @@ main(void)
 ```
 
 - Output: `"sum is 5\n"`
-- Hint (without): Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.
+- Hint (also): Output is right here, but when the child works out `4 + 4` the parent should show 8, and it does not. Let the child send `sum`, and show what `wait` gives.
 
 ### the sum worked out in the parent
 
@@ -814,6 +814,30 @@ main(void)
   wait(&status);
   sum = status;
   printf("sum is %d\n", sum);
+  exit(0);
+}
+```
+
+- Output: `"sum is 5\n"`
+- PASS (pass): The child sent its result through its exit status, because the two processes do not share memory.
+
+### exit(2 + 3) in the child
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int sum = 0;
+  int status;
+  if (fork() == 0) {
+    sum = 2 + 3;
+    exit(2 + 3);
+  }
+  wait(&status);
+  printf("sum is %d\n", status);
   exit(0);
 }
 ```

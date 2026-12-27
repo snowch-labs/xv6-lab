@@ -73,7 +73,7 @@ export default {
       general: 'Output is right here, but when the child works out `4 + 4` the parent should show 8, and it does not. Let the child send `sum`, and show what `wait` gives.'}],
     without: [
       {source: String.raw`^(?<![^])(?![^]*2 \+ 3)`, text: 'Keep `2 + 3` in the child: the check also runs your program with other numbers there.'},
-      {source: String.raw`^(?<![^])(?![^]*\bexit\s*\(\s*sum\s*\))`, out: '^sum is 5\\n?$', text: 'Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.'},
+      {source: String.raw`\bfork\s*\(\s*\)\s*==\s*0\s*\)\s*\{[^}]*\bexit\s*\(\s*0\s*\)`, out: '^sum is 5\\n?$', text: 'Output is right, but the child did not send the sum: the parent worked it out itself. End the child with `exit(sum)`, and let the parent show what `wait` puts into `status`.'},
       {source: String.raw`^(?<![^])(?![^]*\bfork\s*\(\s*\))`, text: 'Keep `fork()`: the child should work out the sum.'},
       {source: String.raw`^(?<![^])(?![^]*\bwait\s*\(\s*&\s*status\s*\))`, text: 'Keep `wait(&status)`: the parent gets the child\u2019s exit status from it.'},
       {source: String.raw`printf\s*\(\s*"sum is \d|%d\\n"\s*,\s*\d`, text: 'The number is typed into the program. Let the child send the sum with `exit(sum)`, and show what `wait` puts into `status`.'},
