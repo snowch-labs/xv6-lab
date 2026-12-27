@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapter 1 is written, and lesson 2.1 of chapter 2.
+// The course's contents, in order. Chapters 1 and 2 are written.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -8,13 +8,18 @@ import exit from './calls/exit.mjs';
 import getpid from './calls/getpid.mjs';
 import fail from './calls/fail.mjs';
 import fork from './processes/fork.mjs';
+import forkResult from './processes/fork-result.mjs';
+import wait from './processes/wait.mjs';
+import ownMemory from './processes/own-memory.mjs';
+import execLesson from './processes/exec.mjs';
+import execFails from './processes/exec-fails.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapter 1 is ready, and the first lesson of chapter 2.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 and 2 are ready.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
@@ -32,7 +37,7 @@ const course = {
     title: 'Processes',
     summary: 'Make processes with fork, wait for them, and run other programs.',
     lead: 'A process is a running program. Here you make new processes, and see which lines each of them runs.',
-    lessons: [fork],
+    lessons: [fork, forkResult, wait, ownMemory, execLesson, execFails],
   }],
 };
 

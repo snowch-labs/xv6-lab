@@ -38,11 +38,12 @@ const USUAL = {
   broke: 'The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?',
 };
 
-function hint(fix, phase, {source = '', message = '', out = ''}) {
+function hint(fix, phase, {source = '', message = '', out = '', status}) {
   return (fix.hints ?? []).find(item => item.phase === phase
     && (!item.message || new RegExp(item.message).test(message))
     && (!item.source || new RegExp(item.source).test(code(source)))
-    && (item.out === undefined || new RegExp(item.out).test(out)));
+    && (item.out === undefined || new RegExp(item.out).test(out))
+    && (item.status === undefined || item.status === status));
 }
 
 // A hint for a program that was not built, or undefined. The compiler's own words
@@ -77,7 +78,7 @@ export function verdict(fix, source, [first]) {
   if (first.end.broke) return fail('broke');
   if (first.end.timeout) return fail('endless');
   if (first.end.signal) return fail('crash');
-  if (first.end.status !== 0) return fail('status');
+  if (first.end.status !== (fix.expect.status ?? 0)) return fail('status', {out: shown(first.out), status: first.end.status});
   // With `whole`, Output counts to its last byte, also a last \n.
   const out = fix.expect.whole ? first.out : shown(first.out);
   if (fix.expect.out !== undefined && out !== fix.expect.out && !interleaves(first.out, fix.expect.turns, fix.expect.before)) return fail('output', {out});
@@ -95,10 +96,10 @@ export async function check(fix, source, ask) {
   for (const {change: [from, to], expect, hints = [], general} of outcome.pass ? fix.also ?? [] : []) {
     if (!source.includes(from)) continue;
     rebuilt = true;
-    const built = await ask('build', {source: source.replace(from, to)});
+    const built = await ask('build', {source: source.replaceAll(from, to)});
     const [result] = built.ok ? await ask('trials', trials(fix)) : [null];
     if (result?.end.stopped) { outcome = {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true}; break; }
-    if (result && result.end.status === 0 && shown(result.out) === expect.out) continue;
+    if (result && result.end.status === (expect.status ?? 0) && shown(result.out) === expect.out) continue;
     const own = result && hints.find(item => (item.out === undefined || new RegExp(item.out).test(shown(result.out))) && (!item.ended || item.ended === (result.end.status === 0 ? 'exit' : result.end.signal ? 'crash' : 'other')));
     outcome = {pass: false, phase: 'also', text: own?.text ?? general, usual: !own, more: own?.more};
     break;

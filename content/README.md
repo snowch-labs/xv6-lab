@@ -105,7 +105,9 @@ show after the run. A wrong choice says in `mistake` which wrong idea it tests. 
 In text, `` `code` `` marks code. A `list` is a bulleted list and `code` a block. A `table`
 has a `head` and `rows`, and four short columns fit on a phone.
 
-`expect.out` is what Output should show. `expect.before` and `expect.turns` allow for two
+`expect.out` is what Output should show, and `expect.status` the exit status that the program
+should end with: 0 when it is not given. The exit status is the one of the program's own process,
+not of a child that it made. `expect.before` and `expect.turns` allow for two
 processes: `before` comes first, unmixed, and the two texts of `turns` may mix, each in its own
 order. With `expect.whole`, Output counts to its last byte, also a last `\n`; otherwise one last
 `\n` does not count. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a
@@ -113,9 +115,9 @@ program whose text fits `source` still runs and shows its Output, and the check 
 with `text`. An item with `out` as well refuses only when Output fits that pattern too.
 
 `also` checks a way that the program did not take in its own run. Each item is
-`{change: [old text, new text], expect: {out}, hints, general}`: once everything else has passed,
-the page runs the learner's program with that change, and it must show `out` and end with
-`exit(0)`. A hint there can name `out`, a pattern for what it showed, or `ended`: `'crash'` or
+`{change: [old text, new text], expect: {out, status}, hints, general}`: once everything else has
+passed, the page runs the learner's program with every place of the old text changed, and it must
+show `out` and end with exit status `status`, 0 when it is not given. A hint there can name `out`, a pattern for what it showed, or `ended`: `'crash'` or
 `'other'`. Lesson 1.4 changes the missing file `notes` to `README`, which xv6 has.
 
 ## The kinds of hint
@@ -128,7 +130,7 @@ and stops at the first that is not right:
 | `build` | The compiler or the linker stopped | `message`, a pattern for their words |
 | `endless` | The program did not end | |
 | `crash` | xv6 stopped the program: it used memory that it may not use, or ran on past the end of `main` | |
-| `status` | It ended, but not with exit status 0 | |
+| `status` | It ended, but not with the exit status of `expect` | `status`, the number it ended with, and `out` |
 | `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
 | `also` | A run of `also` is not right (its hints are in the `also` item) | |
 
