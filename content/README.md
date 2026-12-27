@@ -164,8 +164,8 @@ more commands. `src/lab-check.mjs` says what a build shows.
 | `files` | The files the learner may change, as tabs, in order: `kernel/...` or `user/...` |
 | `programs` | `{name, source}`: C programs that the page builds with the learner's `user/` files and puts on the disk. New system calls in `user/usys.pl` get their stubs, with the numbers of `kernel/syscall.h` |
 | `commands` | What the page types at the shell, in order |
-| `expect` | What the last command should show, to the last line (one last `\n` does not count) |
-| `require` | What the files must have even when the output is right: `{file, source, text}`, a pattern the file must fit, or `{file, distinct, text}`, a pattern whose first group must not repeat |
+| `expect` | A list: what each command should show, in order, to the last line (one last `\n` does not count) |
+| `require` | What the files must have: `{file, source, text}`, a pattern the file must fit even when the output is right, or `{file, distinct, text}`, a pattern whose first group must not repeat, checked before the output |
 | `hints` | `{stage, text}` and what fits: see below |
 | `solution` | `{why, changes}`: `changes` maps each file to `[old text, new text]` pairs, which applied to the course's file give the answer |
 | `pass` | What the page says when it is right |
@@ -173,7 +173,9 @@ more commands. `src/lab-check.mjs` says what a build shows.
 A hint names its `stage` and, to fit, what it may name: `kernel` (the kernel did not build;
 `message`, a pattern for the compiler's or linker's words), `program` (a lab program did not
 build or link; `message`), `panic` (the kernel stopped; `where`, a pattern for the function and
-offset, such as `^sys_getppid`), `run` (the output is not `expect`; `out`). Any hint can name
+offset, such as `^sys_getppid`), `boot` (the kernel did not reach the shell), `run` (a command's
+output is not what `expect` says for it; `out`, a pattern for that output). A command that does
+not end gets the page's own words, as what it showed is not all that it would show. Any hint can name
 `file` and `source` too: a pattern that the learner's file must fit. The first hint that fits
 says what it says; otherwise the page's own words do. A build error names its file and line, and
 the page opens that file there.

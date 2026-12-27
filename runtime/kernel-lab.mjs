@@ -54,7 +54,7 @@ export function addFile(image, name, bytes) {
 }
 
 // The entries of usys.pl, and the numbers of syscall.h.
-const entries = text => [...String(text).matchAll(/^\s*entry\(\s*"(\w+)"\s*\)\s*;/gm)].map(m => m[1]);
+const entries = text => [...String(text).matchAll(/^\s*entry\s*\(\s*(["'])(\w+)\1\s*\)\s*;/gm)].map(m => m[2]);   // Perl allows "x" and 'x', and spaces
 const numbers = text => Object.fromEntries([...String(text).matchAll(/^\s*#\s*define\s+SYS_(\w+)\s+(\d+)/gm)].map(m => [m[1], Number(m[2])]));
 
 // Top-level assembly for every entry of the learner's usys.pl that the course's prebuilt programs

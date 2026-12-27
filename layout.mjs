@@ -234,7 +234,7 @@ function labPage(course, chapter, unit, sources) {
   const {lab, key} = unit, first = lab.files[0];
   for (const file of lab.files) if (sources[file] === undefined) throw Error(`${key}: the course has no ${file}`);
   const data = {key, lab: {...lab, given: Object.fromEntries(lab.files.map(file => [file, sources[file]]))}};
-  const tabs = lab.files.map((file, i) => `<button type="button" role="tab" class="lab-tab" id="tab-${i}" data-file="${esc(file)}" aria-selected="${i ? 'false' : 'true'}" aria-controls="lab-file">${esc(file)}</button>`).join('');
+  const tabs = lab.files.map((file, i) => `<button type="button" role="tab" class="lab-tab" id="tab-${i}" data-file="${esc(file)}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}" aria-controls="lab-file">${esc(file)}<span class="visually-hidden" data-changed></span></button>`).join('');
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lab.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Chapter task</span></p>
 <article data-lesson="${key}" data-lab data-parts="${all.map(part => part.key).join(' ')}">
 <h1 aria-describedby="place">${esc(name(unit))}</h1>
@@ -267,7 +267,8 @@ ${editor(sources[first])}
 <pre class="output lab-console" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
 <form class="lab-terminal" data-terminal hidden><label for="lab-line">Type a command for xv6</label><span><input id="lab-line" data-line autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Send</button></span></form>
 <p><button type="button" class="lesson-quiet" data-show-answer hidden>Show an answer</button></p>
-<div class="lab-answer" data-answer hidden>
+<p class="visually-hidden" data-announce role="status"></p>
+<div class="lab-answer" data-answer tabindex="-1" hidden>
 <p>${rich(lab.solution.why)}</p>
 ${Object.entries(lab.solution.changes).map(([file, changes]) => `<h3>${esc(file)}</h3>\n${changes.map(([, to]) => plain(to.replace(/^\n+|\n+$/g, ''))).join('\n')}`).join('\n')}
 </div>

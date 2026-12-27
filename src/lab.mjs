@@ -36,7 +36,7 @@ const save = () => {
 // ---- The files --------------------------------------------------------------------------------
 function show(name) {
   file = name;
-  for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.file === name));
+  for (const tab of tabs) { const on = tab.dataset.file === name; tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; if (on) $('file-name').closest('[role=tabpanel]').setAttribute('aria-labelledby', tab.id); }
   $('file-name').textContent = name;
   code.value = text(name);
   drawFile();
@@ -46,7 +46,7 @@ function drawFile() {
   numbers.textContent = Array.from({length: rows}, (_, i) => i + 1).join('\n');
   code.rows = rows;
   $('reset').hidden = !changed(file);
-  for (const tab of tabs) tab.classList.toggle('is-changed', changed(tab.dataset.file));
+  for (const tab of tabs) { tab.classList.toggle('is-changed', changed(tab.dataset.file)); tab.querySelector('[data-changed]').textContent = changed(tab.dataset.file) ? ' (changed)' : ''; }
   if (!diffView.hidden) diffView.textContent = diff(lab.given[file], text(file));
 }
 // The lines that differ, as - and + lines with two lines around them.
@@ -152,6 +152,7 @@ $('terminal').addEventListener('submit', async event => {
     if (got.end.panic) tail += `\n[The kernel stopped with a panic: ${got.end.panic.message}${got.end.panic.where ? `, in ${got.end.panic.where}` : ''}. Build again to start it again.]`;
     else if (!got.end.prompt) tail += '\n[The shell did not come back. Build again to start the kernel again.]';
     console_(`${output.textContent}$ ${line}\n${tail}`);
+    $('announce').textContent = tail.trim() || 'No output.';
     if (!got.end.prompt) { booted = false; $('terminal').hidden = true; }
   } catch (error) {
     status.textContent = error.message; booted = false; $('terminal').hidden = true;
