@@ -34,15 +34,21 @@ echo "$SDK_SHA256  sdk.tar.gz" | sha256sum -c - >/dev/null
 tar xzf sdk.tar.gz
 sdk="$work/$SDK"
 
-echo "== source: TinyCC at $TCC_COMMIT"
-git init -q upstream
-git -C upstream fetch -q --depth 1 "$TCC_REPO" "$TCC_COMMIT"
-test "$(git -C upstream rev-parse FETCH_HEAD)" = "$TCC_COMMIT"
 # The source tree that is built and shipped. TinyCC's files are unchanged. Left out: the
 # upstream adapter (zig/), its web page (docs/) and its prebuilt Wasm files.
 src="$work/tcc-source"
 mkdir -p "$src/tinycc" "$src/generated"
-git -C upstream archive FETCH_HEAD | tar x -C "$src/tinycc" --exclude=zig --exclude=docs --exclude='*.wasm'
+if [ -d "$here/tinycc" ]; then
+  # Run from tcc-source.tar.gz: build the TinyCC that stands beside this script, changed or not.
+  echo "== source: TinyCC from $here/tinycc"
+  cp -R "$here/tinycc/." "$src/tinycc/"
+else
+  echo "== source: TinyCC at $TCC_COMMIT"
+  git init -q upstream
+  git -C upstream fetch -q --depth 1 "$TCC_REPO" "$TCC_COMMIT"
+  test "$(git -C upstream rev-parse FETCH_HEAD)" = "$TCC_COMMIT"
+  git -C upstream archive FETCH_HEAD | tar x -C "$src/tinycc" --exclude=zig --exclude=docs --exclude='*.wasm'
+fi
 cp "$here/adapter.c" "$here/build.sh" "$here/README.md" "$src/"
 cp "$licence" "$src/LICENSE"
 # What TinyCC's configure would write, for this one use: compile C to RISC-V 64 objects.
@@ -59,6 +65,9 @@ EOF
 
 echo "== notices"
 raw=https://raw.githubusercontent.com
+if [ -f "$here/NOTICE-tcc.txt" ]; then
+  cp "$here/NOTICE-tcc.txt" "$src/NOTICE-tcc.txt"      # run from tcc-source.tar.gz
+else
 {
   echo "tcc.wasm: what is in it, and under which licence"
   echo "================================================="
@@ -68,7 +77,8 @@ raw=https://raw.githubusercontent.com
   echo "  in tcc-source.tar.gz, beside this file."
   echo "- The adapter (adapter.c in tcc-source.tar.gz). MIT, below."
   echo "- wasi-libc, at $WASI_LIBC_COMMIT, from $SDK:"
-  echo "  parts of musl (MIT), dlmalloc (CC0) and wasi-libc's own code"
+  echo "  parts of musl (MIT), dlmalloc (CC0), cloudlibc (BSD-2-Clause: errno) and wasi-libc's"
+  echo "  own code"
   echo "  (Apache-2.0 WITH LLVM-exception, Apache-2.0 or MIT). Notices below."
   echo "- compiler-rt's builtins, from LLVM at $LLVM_COMMIT, from $SDK:"
   echo "  Apache-2.0 WITH LLVM-exception. Notice below."
@@ -80,15 +90,16 @@ raw=https://raw.githubusercontent.com
   echo "Copyright (c) 2026 Christopher Snow"
   echo
   sed -n '/^Permission/,$p' "$licence"
-  for f in LICENSE LICENSE-MIT LICENSE-APACHE-LLVM libc-top-half/musl/COPYRIGHT; do
+  for f in LICENSE LICENSE-MIT LICENSE-APACHE-LLVM libc-top-half/musl/COPYRIGHT libc-bottom-half/cloudlibc/LICENSE; do
     echo; echo "== wasi-libc: $f =="; echo
     curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/$f"
   done
   echo; echo "== wasi-libc: dlmalloc/src/malloc.c (its notice) =="; echo
-  curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/dlmalloc/src/malloc.c" | sed -n '2,4p'
+  curl -fsSL "$raw/WebAssembly/wasi-libc/$WASI_LIBC_COMMIT/dlmalloc/src/malloc.c" | sed -n '2,5p'
   echo; echo "== LLVM: compiler-rt/LICENSE.TXT =="; echo
   curl -fsSL "$raw/llvm/llvm-project/$LLVM_COMMIT/compiler-rt/LICENSE.TXT"
 } > "$src/NOTICE-tcc.txt"
+fi
 cp "$src/tinycc/COPYING" "$src/COPYING-TCC.txt"
 
 echo "== build"
@@ -101,7 +112,7 @@ $cc -c tinycc/tcc.c -o "$work/tcc.o" -Igenerated -Itinycc \
   -DCONFIG_TCC_CRTPREFIX='"/usr/riscv64-linux-gnu/lib"' \
   -DCONFIG_TCC_LIBPATHS='"{B}:/usr/riscv64-linux-gnu/lib"' \
   -DCONFIG_TCC_SYSINCLUDEPATHS='"{B}/include:/usr/riscv64-linux-gnu/include"' \
-  -DTCC_GITHASH='"main:b3d10a35"' \
+  -DTCC_GITHASH='"8cffa69"' \
   -fno-strict-aliasing -w
 $cc -c adapter.c -o "$work/adapter.o" -Wall -Wextra -Wno-unused-parameter -Werror
 # libc-printscan-long-double: TinyCC reads long double constants with strtold.

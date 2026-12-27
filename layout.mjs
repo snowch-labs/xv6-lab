@@ -52,7 +52,7 @@ ${body}
 <details class="source-details">
 <summary><h2 id="source-title">Source and licences</h2></summary>
 <section id="source-and-licences" tabindex="-1" aria-labelledby="source-title">
-${course.block && WARNINGS + course.block}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. The source of the course is in the <a href="${course.repository}">course repository</a>. The header and the code runner are from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence. The header's icons are Material Symbols by Google, under the <a href="${up}app/shell/header-controls.LICENSE.txt">Apache License 2.0</a>.</p>
+${course.block && WARNINGS + (typeof course.block === 'function' ? course.block(up) : course.block)}<p>You may use, change and share this course under the <a href="${up}LICENSE.txt">MIT licence</a>. The source of the course is in the <a href="${course.repository}">course repository</a>. The header and the code runner are from the <a href="https://github.com/snowch-labs/course-and-lab-shared">shared course project</a>, under the same licence. The header's icons are Material Symbols by Google, under the <a href="${up}app/shell/header-controls.LICENSE.txt">Apache License 2.0</a>.</p>
 ${course.block ? '' : `<p><a href="${REPORT}">Report a licence concern</a></p>
 `}</section>
 </details>

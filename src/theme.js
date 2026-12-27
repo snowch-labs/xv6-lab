@@ -3,7 +3,7 @@
 // It also opens the Source and licences line at the end of the page for each link to it.
 (() => {
   try {
-    const saved = localStorage.getItem('riscv-assembly:theme');
+    const saved = localStorage.getItem('xv6-trial:theme');
     if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
   } catch { /* Follow the device. */ }
   const line = () => document.querySelector('.source-details');

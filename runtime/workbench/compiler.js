@@ -2,7 +2,7 @@ export async function compileObject(wasmBytes, source, file = "edit.c") {
   const bytes = new TextEncoder().encode(source);
   if (bytes.length > 7500)
     throw new Error(
-      "Prepared source exceeds this compiler adapter’s 7500-byte limit. Keep this exercise small.",
+      "The prepared source is longer than 7500 bytes, the limit of this course. Keep this exercise small.",
     );
   let instance,
     log = "",

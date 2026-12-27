@@ -71,7 +71,8 @@ export default {
   printf("set\\n");
   printf("go\\n");
 `),
-    expect: {out: 'ready\nset\ngo\ngo'},
+    // What the parent and the child each show. Output may mix the two, a byte at a time.
+    expect: {out: 'ready\nset\ngo\ngo', turns: ['ready\nset\ngo\n', 'go\n']},
     // An answer with printf twice and no fork shows the right lines, but it is not about fork.
     without: [
       {source: String.raw`\bfork\s*;`, text: '`fork;` only names the function, and does not call it. A call needs brackets: `fork();`.'},
@@ -79,6 +80,7 @@ export default {
     ],
     hints: [
       {phase: 'output', source: String.raw`exit\s*\([^)]*\)\s*;[^]*\b(printf|fork)\b`, text: 'A line stands after `exit(0)`. Nothing after `exit` runs, because the process ends there.'},
+      {phase: 'output', source: String.raw`"(ready|set|go)\\n"[^]*"\1\\n"`, text: 'Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.'},
       {phase: 'output', out: '^ready\\nset\\ngo\\nready\\nset\\ngo$', text: 'Output is as before. All three `printf` lines still come after `fork`, so both processes run them. Which lines should run before the child exists?',
         more: 'Move `fork();` down, so that it stands just above the `printf` of `go`.'},
       {phase: 'output', out: '^ready\\nset\\ngo\\nset\\ngo$', text: '`set` shows twice too. The child was made before the `printf` of `set`, so it ran that line as well. Which lines should run before the child exists?',
@@ -87,11 +89,10 @@ export default {
         more: 'Move `fork();` up one line, so that it stands just above the `printf` of `go`.'},
       {phase: 'output', source: FORKS + '[^]*' + FORKS, text: 'Each `fork` doubles the processes that run the lines after it. One `fork` is enough here.'},
       {phase: 'output', source: String.raw`\b(for|while)\s*\(`, text: 'A loop runs its `printf` again and again, in each process. Keep one `printf` for each word, with no loop.'},
-      {phase: 'output', source: String.raw`"(ready|set|go)\\n"[^]*"\1\\n"`, text: 'Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Are the `printf` lines still there?'},
-      {phase: 'output', out: '^(?![^]*[Rr]eady)', text: '`ready` is missing. Put its `printf` back, above `fork();`.'},
-      {phase: 'output', out: '^(?![^]*[Ss]et)', text: '`set` is missing. Put its `printf` back, above `fork();`.'},
-      {phase: 'output', out: '^(?![^]*[Gg]o)', text: '`go` is missing. Put its `printf` back, below `fork();`.'},
+      {phase: 'output', source: String.raw`^(?![^]*"[Rr]eady)(?![^]*printf[^]*printf[^]*printf)`, out: '^(?![^]*[Rr]eady)', text: '`ready` is missing. Put its `printf` back, above `fork();`.'},
+      {phase: 'output', source: String.raw`^(?![^]*"[Ss]et)(?![^]*printf[^]*printf[^]*printf)`, out: '^(?![^]*[Ss]et)', text: '`set` is missing. Put its `printf` back, above `fork();`.'},
+      {phase: 'output', source: String.raw`^(?![^]*"[Gg]o)(?![^]*printf[^]*printf[^]*printf)`, out: '^(?![^]*[Gg]o)', text: '`go` is missing. Put its `printf` back, below `fork();`.'},
       // Only where a text has no \n: two processes that take turns in the middle of a line mix their letters too.
       {phase: 'output', source: String.raw`printf\s*\(\s*"(?:[^"\\]|\\[^n])*"`, out: '(ready|set|go)(ready|set|go)', text: 'Two words stand on one line. The text of each `printf` needs a `\\n` at its end.'},
       {phase: 'output', out: '^(ready|set|go)(\\n(ready|set|go))*$', text: 'Each line is one of the right words, but the order or the count is wrong. The lines above `fork();` run once, and the lines below it run twice, in the order they stand.'},

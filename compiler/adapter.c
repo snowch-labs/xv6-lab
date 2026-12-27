@@ -89,6 +89,7 @@ static size_t line_length;
 static void say(const char *text, size_t length) {
   for (size_t i = 0; i < length; i++) {
     if (text[i] != '\n' && line_length < sizeof line) line[line_length++] = text[i];
+    if (text[i] != '\n' && line_length == sizeof line) memcpy(line + sizeof line - 3, "...", 3);   // a line cut short says so
     if (text[i] == '\n') { jsConsoleLogWrite(line, line_length); jsConsoleLogFlush(); line_length = 0; }
   }
 }
@@ -187,7 +188,8 @@ int vsnprintf(char *to, size_t room, const char *format, va_list ap) {
       if (f[1] == 'h') size = size == -1 ? -2 : -1;
       else if (f[1] == 'l' || f[1] == 'q') size++;
       else if (f[1] == 'L') size = 3;
-      else if (f[1] == 'z' || f[1] == 'j' || f[1] == 't') size = 2;
+      else if (f[1] == 'j') size = 2;                     // intmax_t: 64 bits
+      else if (f[1] == 'z' || f[1] == 't') size = 1;      // size_t, ptrdiff_t: a long, 32 bits here
       else break;
     }
     char c = *++f;
@@ -301,12 +303,13 @@ static char *json_string(char *p, char *to) {
   while (*p != '"') {
     if (!*p) return NULL;
     if (*p != '\\') { *to++ = *p++; continue; }
+    if (!p[1]) return NULL;
     switch (*++p) {
       case 'n': *to++ = '\n'; break; case 't': *to++ = '\t'; break; case 'r': *to++ = '\r'; break;
       case 'b': *to++ = '\b'; break; case 'f': *to++ = '\f'; break;
       case 'u': {
         unsigned v = 0;
-        for (int i = 0; i < 4; i++) { char c = *++p; v = v * 16 + (unsigned)(c <= '9' ? c - '0' : (c | 32) - 'a' + 10); }
+        for (int i = 0; i < 4; i++) { char c = *++p; if (!c) return NULL; v = v * 16 + (unsigned)(c <= '9' ? c - '0' : (c | 32) - 'a' + 10); }
         if (v < 0x80) *to++ = (char)v;
         else if (v < 0x800) *to++ = (char)(0xc0 | v >> 6), *to++ = (char)(0x80 | (v & 63));
         else *to++ = (char)(0xe0 | v >> 12), *to++ = (char)(0x80 | (v >> 6 & 63)), *to++ = (char)(0x80 | (v & 63));

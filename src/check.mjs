@@ -21,6 +21,20 @@ export const REGISTER = {zero: 0, ra: 1, sp: 2, gp: 3, tp: 4, t0: 5, t1: 6, t2: 
 
 export const signed = value => BigInt.asIntN(64, value);
 export const shown = out => out.replace(/\n$/, '');
+// Whether `out` is the texts of `turns`, one for each process, mixed: each in its own order.
+// xv6's printf writes one byte at a time, so two processes that take turns can mix one line.
+export function interleaves(out, turns) {
+  if (!turns) return false;
+  const [a, b] = turns, text = out.endsWith('\n') ? out : out + '\n';
+  if (text.length !== a.length + b.length) return false;
+  let row = Array.from({length: b.length + 1}, (_, j) => b.slice(0, j) === text.slice(0, j));
+  for (let i = 1; i <= a.length; i++) {
+    const next = [row[0] && a[i - 1] === text[i - 1]];
+    for (let j = 1; j <= b.length; j++) next[j] = (row[j] && a[i - 1] === text[i + j - 1]) || (next[j - 1] && b[j - 1] === text[i + j - 1]);
+    row = next;
+  }
+  return row[b.length];
+}
 // The program as the checks read it: in assembly without comments after `#`; in C without
 // comments, without lines that start with `#`, and with strings kept as they are.
 const code = (source, lang) => lang === 'c'
@@ -62,7 +76,7 @@ const wrongIn = (result, expect) => Object.keys(expect).filter(name => name in R
 const same = (item, what) => { const should = inMemory(what); return item?.bytes?.length >= should.length && should.every((byte, i) => byte === item.bytes[i]); };
 const misplaced = (result, expect, all) => Object.keys(all.memory ?? {}).filter((name, i) => !same(result.memory?.[i], expect.memory[name]));
 const good = (result, expect, all) => Boolean(result.regs) && result.end.status === 0 && !wrongIn(result, expect).length && !misplaced(result, expect, all).length
-  && (expect.out === undefined || shown(result.out) === expect.out);
+  && (expect.out === undefined || shown(result.out) === expect.out || interleaves(result.out, expect.turns));
 
 const USUAL = {
   endless: 'The program did not end. Its last three lines should end the program. Put those three lines back as they were, and look for a line that sends the program round for ever.',
@@ -124,7 +138,7 @@ export function verdict(fix, source, results) {
   if (first.end.steps || first.end.timeout) return fail('endless');
   if (!first.regs || first.end.signal) return fail('crash');
   if (first.end.status !== 0) return fail('status');
-  if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out) return fail('output', {out: shown(first.out)});
+  if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out && !interleaves(first.out, fix.expect.turns)) return fail('output', {out: shown(first.out)});
   const wrong = wrongIn(first, fix.expect);
   if (wrong.length) return fail('registers', {wrong});
   const places = misplaced(first, fix.expect, fix.expect);

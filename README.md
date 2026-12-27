@@ -50,7 +50,9 @@ sh tools/runtime-assets.sh
 | The C compiler, `tcc.wasm` | TinyCC at `8cffa69`, with our adapter: see [compiler/](compiler/README.md) | LGPL-2.1-or-later |
 
 The script needs `riscv64-linux-gnu-gcc`, Rust 1.85.0 with the `wasm32-unknown-unknown`
-target, wasm-bindgen-cli 0.2.100, and what `compiler/build.sh` needs. The Pages workflow
+target, wasm-bindgen-cli 0.2.100, and what `compiler/build.sh` needs. The kernel and the
+disk are built with Ubuntu 24.04's `gcc-riscv64-linux-gnu` (GCC 13.3.0); another GCC gives
+other bytes, which work the same. The Pages workflow
 installs them and runs it. `runtime/NOTICE.html` lists every part with its licence and its
 source, and the site serves the source archives beside the files.
 

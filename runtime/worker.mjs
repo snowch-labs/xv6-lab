@@ -21,8 +21,9 @@ const FILES = {
   emulator: 'riscv_emu_rust_wasm_bg.wasm', compiler: 'tcc.wasm', kernel: 'kernel.bin', disk: 'fs.bin', user: 'user-base.bin', headers: 'headers.json',
 };
 const CHUNK = 200_000;                    // emulated cycles between two looks at the clock and the messages
+const RUN = 20_000;                       // the same while a program runs: less output is lost if the emulator breaks
 const PROMPT = '$ ';
-let poisoned = false, symbols, assets, base, parked = null, parking = null, built = null, last = null, stopping = false, busy = false;
+let poisoned = false, zombieCall, symbols, assets, base, parked = null, parking = null, built = null, last = null, stopping = false, busy = false;
 
 const pause = () => new Promise(done => setTimeout(done, 0));
 const text = vm => { let out = '', byte; while ((byte = vm.get_output()) !== 0) out += String.fromCharCode(byte); return out; };
@@ -100,16 +101,35 @@ function prepare() {
 // What the kernel knows about processes, read while the machine is in the kernel, where its
 // page table maps the kernel's memory. struct proc: state at byte 24, pid at byte 56.
 const PROC = {size: 360, count: 64, state: 24, pid: 56};
-const LIVE = new Set([1, 2, 3]);           // SLEEPING, RUNNABLE, RUNNING
+const LIVE = new Set([1, 2, 3]), ZOMBIE = 4;  // SLEEPING, RUNNABLE, RUNNING; and ZOMBIE
 function kernel(vm) {
   // The emulator finds only functions by name, so the kernel's own symbol table gives the rest.
   const at = name => { const found = symbols.get(name); if (!found) throw refused('start', `The kernel has no ${name}`); return BigInt(found.value); };
   const where = {exit: at('exit'), proc: at('proc'), cpus: at('cpus')};
   const word = address => { const flag = new Uint8Array(1), value = vm.load_doubleword(BigInt(address), flag); if (flag[0]) throw refused('failed', 'Kernel memory could not be read'); return Number(value & 0xffffffffn); };
   const current = () => vm.load_doubleword(where.cpus, new Uint8Array(1));
+  // Where exit() calls sched(): the ending process is a zombie there, and it never comes back.
+  // Found in the kernel's own code, as a call (jal, or auipc and jalr) whose target is sched().
+  zombieCall ??= (() => {
+    const half = a => Number((vm.load_doubleword(BigInt(a - a % 8), new Uint8Array(1)) >> BigInt(a % 8 * 8)) & 0xffffn);
+    const word = a => (half(a) | half(a + 2) << 16) >>> 0, sched = Number(at('sched')), from = Number(where.exit);
+    for (let a = from; a < from + 4096; a += 2) {
+      const i = word(a), op = i & 0x7f, rd = i >> 7 & 31;
+      if (op === 0x6f && rd === 1) {
+        const imm = (i >> 31 ? -1 << 20 : 0) | (i & 0xff000) | (i >> 9 & 0x800) | (i >> 20 & 0x7fe);
+        if (a + imm === sched) return BigInt(a);
+      }
+      if (op === 0x17 && rd === 1) {
+        const j = word(a + 4);
+        if ((j & 0x707f) === 0x67 && (j >> 7 & 31) === 1 && (j >> 15 & 31) === 1 && a + (i & ~0xfff) + (j >> 20) === sched) return BigInt(a + 4);
+      }
+    }
+    throw refused('start', 'exit() of the kernel does not call sched()');
+  })();
   return {
-    exit: where.exit,
+    exit: where.exit, zombie: zombieCall,
     pid: () => word(current() + BigInt(PROC.pid)),
+    state: () => word(current() + BigInt(PROC.state)),
     // Processes of the program: every live one but init (1) and the shell (2).
     live: () => { let n = 0; for (let i = 0; i < PROC.count; i++) { const p = where.proc + BigInt(i * PROC.size); if (LIVE.has(word(p + BigInt(PROC.state))) && word(p + BigInt(PROC.pid)) > 2) n++; } return n; },
   };
@@ -128,14 +148,19 @@ async function run(limit = 60) {
   const {vm} = machine, start = performance.now(), k = kernel(vm), cycles = limit * 1e6;
   vm.setup_filesystem(new Uint8Array(built.disk));
   let out = '', end, done = false, status = 0, spent = 0;
-  const stops = new BigUint64Array([k.exit]);
+  const stops = new BigUint64Array([k.exit, k.zombie]);
   try {
     while (!end) {
       try {
-        // An exit() of any process stops the machine at the kernel's exit(), where a0 is the status.
-        if (vm.run_until_breakpoints(stops, CHUNK)) {
-          const code = Number(BigInt.asIntN(32, vm.read_register(10)));
-          if (k.pid() > 2) { if (code !== 0 && status === 0 && code !== -1) status = code; if (k.live() <= 1) done = true; }
+        // The machine stops at the kernel's exit(), where a0 is the status, and where exit()
+        // calls sched(), when the process is a zombie. The program has ended when a process
+        // of it is a zombie there and no other process of it is alive. (At the entry of
+        // exit() that is too early: another process may still be inside its own exit().)
+        if (vm.run_until_breakpoints(stops, RUN) && k.pid() > 2) {
+          if (vm.read_pc() === k.exit) {
+            const code = Number(BigInt.asIntN(32, vm.read_register(10)));
+            if (code !== 0 && status === 0 && code !== -1) status = code;
+          } else if (k.state() === ZOMBIE && k.live() === 0) done = true;
         }
       } catch (error) {
         if (!(error instanceof WebAssembly.RuntimeError)) throw error;
@@ -145,12 +170,12 @@ async function run(limit = 60) {
         try { out += text(vm); } catch {}
         break;
       }
-      spent += CHUNK;
+      spent += RUN;
       out += text(vm);
       if (done && out.includes(PROMPT)) end = {status};
       else if (out.length > 20000) end = {output: true};
       else if (spent > cycles) end = {timeout: true};
-      else { await pause(); if (stopping) end = {stopped: true}; }
+      else if (spent % CHUNK === 0) { await pause(); if (stopping) end = {stopped: true}; }
     }
   } finally { if (!poisoned) vm.free(); }
   // The shell's prompt shows when the first process ends, and may stand between lines of
@@ -176,7 +201,7 @@ async function build({source}) {
     // TCC's messages name the file as user/workbench.c, sometimes with one user/ more.
     // Two of TCC's messages say a character that a beginner may not see, so they say it in
     // words. (The upstream build of TCC left them unfilled, with %c and %s in them.)
-    const said = String(error?.message ?? error).replace(/'(?:%c|[^'])' expected \(got "(?:%s|[^"]*)"\)/, 'a character is missing here').replace(/missing terminating (?:%c|["']) character/, 'missing terminating quotation mark').replace(/%[a-z]/g, '?').replace(/^(?:user\/)+workbench\.c/, 'workbench.c'), where = /^workbench\.c:(\d+)(?::\d+)?:\s*(?:(error|warning):\s*)?(.*)$/.exec(said);
+    const said = String(error?.message ?? error).replace(/'(?:%c|[^'])' expected \(got "(?:%s|[^"]*)"\)/, 'a character is missing here').replace(/missing terminating (?:%c|["']) character/, 'missing terminating quotation mark').replace(/^(?:user\/)+workbench\.c/, 'workbench.c'), where = /^workbench\.c:(\d+)(?::\d+)?:\s*(?:(error|warning):\s*)?(.*)$/.exec(said);
     const stage = /symbol|slot|relocation/i.test(said) && !where ? 'link' : 'compile';
     return {ok: false, stage, out: said, messages: [{line: where ? Number(where[1]) : 0, kind: where?.[2] ?? 'error', text: where ? where[3] : said}]};
   }

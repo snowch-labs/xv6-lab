@@ -41,9 +41,14 @@ function breaks(answer, given) {
     ['a loop of 10 printf after fork', ['  printf("go\\n");', '  for (int i = 0; i < 10; i++) printf("go\\n");']],
     ['an endless loop', ['  exit(0);', '  for(;;);\n  exit(0);']],
     ['a null pointer written', ['  exit(0);', '  *(int*)0 = 1;\n  exit(0);']],
+    ['redy, misspelt', ['"ready\\n"', '"redy\\n"']],
+    ['all three printf twice, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
   ];
   for (const [name, [from, to]] of edits) if (answer.includes(from)) all.push([name, answer.replace(from, to)]);
   const example = 'printf("one\\n");\n  fork();\n  printf("two\\n");';
+  // The answer with a delay before fork: the processes then take turns at other moments, also
+  // in the middle of a line and of exit().
+  for (const n of [44200, 45900, 49300, 51000, 52700]) all.push([`the answer, with a delay of ${n} before fork`, answer.replace('  fork();', `  for (volatile int i = 0; i < ${n}; i++);\n  fork();`)]);
   all.push(['the example pasted in', answer.replace(/printf\("ready[^]*go\\n"\);/, example)]);
   all.push(['fork where the example has it', answer.replace('  printf("set\\n");\n  fork();', '  fork();\n  printf("set\\n");')]);
   return all;

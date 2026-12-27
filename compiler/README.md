@@ -25,10 +25,15 @@ writes four files to `runtime/`:
   TinyCC's own `tccdefs_.h`).
 - `COPYING-TCC.txt`: TinyCC's licence.
 - `NOTICE-tcc.txt`: the notices of everything linked in. That is the adapter (MIT), parts of
-  wasi-libc (musl, MIT; dlmalloc, CC0; wasi-libc's own code), and compiler-rt's builtins
-  (Apache-2.0 WITH LLVM-exception).
+  wasi-libc (musl, MIT; dlmalloc, CC0; cloudlibc's `errno`, BSD-2-Clause; wasi-libc's own
+  code), and compiler-rt's builtins (Apache-2.0 WITH LLVM-exception).
 
-The build does not depend on the computer: two builds give the same bytes. The script
+To change TinyCC and build it again, unpack `tcc-source.tar.gz` and run its `build.sh`. It
+builds the `tinycc/` folder beside it, with your changes, and keeps the `NOTICE-tcc.txt`
+beside it. Only the toolchain, wasi-sdk 25, is downloaded.
+
+The build does not depend on the computer: two builds give the same bytes, and so does a
+build from the unchanged `tcc-source.tar.gz`. The script
 prints the SHA-256 of both files.
 
 ## What the adapter does

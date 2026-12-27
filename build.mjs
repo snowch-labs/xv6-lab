@@ -23,7 +23,30 @@ export function pinned(folder = root) {
   if (tag !== names) throw Error(`runtime.json pins ${tag}, but runtime-block.html is for ${names ?? 'nothing'}. README.md says how to fill in both.`);
   return {pin, block};
 }
+// The trial runtime has no release, so its block is made here, from its files in runtime/: what
+// runs, the notices, and the complete source of each part. `up` leads from a page to the site root.
+const SOURCE_FILES = ['xv6-source.tar.gz', 'riscv-rust-source.tar.gz', 'tcc-source.tar.gz'];
+const NOTICES = [['NOTICE.html', 'Runtime notices, licences and sources'], ['COPYING-TCC.txt', 'Licence of TinyCC (LGPL-2.1-or-later)'],
+  ['NOTICE-tcc.txt', 'Notices of what is linked into the C compiler'], ['LICENSES-runtime-dependencies.txt', 'Licences of the emulator\'s Rust libraries']];
+export function trialBlock(folder = path.join(root, 'runtime')) {
+  if (!SOURCE_FILES.every(name => fs.existsSync(path.join(folder, name)))) return '';
+  const size = bytes => `${bytes.toLocaleString('en')} bytes (${bytes < 1e6 ? `${(bytes / 1e3).toPrecision(bytes < 1e4 ? 2 : 3)} KB` : `${(bytes / 1e6).toPrecision(2)} MB`})`;
+  const row = name => { const bytes = fs.readFileSync(path.join(folder, name)); return [name, size(bytes.length), createHash('sha256').update(bytes).digest('hex')]; };
+  const rows = SOURCE_FILES.map(row);
+  return up => `<div class="runtime-sources" data-runtime="runtime-xv6-v0.0.1">
+<p>Your programs run in the trial runtime: the xv6 kernel in a RISC-V emulator, and TinyCC, a C compiler under the LGPL-2.1-or-later, in your browser.</p>
+<p class="source-links">${NOTICES.map(([name, text]) => `<a href="${up}runtime/v0.0.1/${name}">${text}</a>`).join(' ')}</p>
+<p>Complete corresponding source for exactly these files:</p>
+<ul class="source-files">
+${rows.map(([name, bytes, sum]) => `<li><a href="${up}runtime/v0.0.1/${name}">${name}</a>, ${bytes}. SHA-256 <code>${sum}</code></li>`).join('\n')}
+</ul>
+<p class="source-links"><a href="https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern">Report missing source or a licence concern</a></p>
+</div>
+`;
+}
+
 export async function build(out, {pin, block} = pinned()) {
+  block ||= trialBlock();
   fs.rmSync(out, {recursive: true, force: true});
   const write = (name, text) => {
     const file = path.join(out, name);

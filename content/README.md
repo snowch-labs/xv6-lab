@@ -58,9 +58,8 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
 6. **Explain what happened.** Two to four short pieces that name the lines. The
    sentence to remember must be true for the whole course, also for instructions that
    come later. "An `addi` reads" is safe where "an instruction reads" is not. Check each
-   statement about the processor, Linux or the tools with ordinary tools, not from memory:
-   `riscv64-linux-gnu-as`, `ld` and `objdump -d` show what the assembler made, and
-   `qemu-riscv64` runs it.
+   statement about the kernel or C by running it, not from memory: on this course's own
+   xv6 (`node serve.mjs`), and in xv6's source.
 7. **Give a program to mend that the example does not solve.** Use other numbers and
    other registers, or put the fault in another line. Copying the example must fail,
    and so must copying any one line of it, or a line or a number from step 3. A
@@ -79,8 +78,9 @@ Chapter 1 is the model. `first-programs/add.mjs` is a good one to copy.
    who makes the same kind of mistake again. Try what the lesson has just told the
    learner to do, also where it does not belong. Read each hint beside the program that the
    learner has then.
-11. **Put it all in `tests/attempts.mjs`:** several right ways, the wrong ways that you
-    can think of, and copying the example. Run them on the real runtime.
+11. **Break the answer with a script:** `tests/break-answer.mjs` changes it in many small
+    ways, runs each program on the real runtime, and writes the hint that each one gets.
+    Read every hint beside its program.
 
 Before you ask for a review:
 
@@ -91,17 +91,9 @@ Before you ask for a review:
 
 ## How to run the checks
 
-`node --test tests/*.test.mjs` checks the text, the numbers and the pages. It runs no program
-unless it has a runtime. This also runs every program and every attempt:
-
-```sh
-RISCV_RELEASE=FOLDER node --test tests/*.test.mjs
-node serve.mjs --release FOLDER
-```
-
-FOLDER is a release of the runtime that was built but not published. The main README says how
-to get one. The second command shows the pages on your own computer.
-`tests/browser.cjs` tries them in a browser. Its first lines say how.
+Make the runtime's files (`sh tools/runtime-assets.sh`), start `node serve.mjs`, and run
+`node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/`. The main
+README says more.
 
 A chapter ends with a task, where the learner writes the calculation, and an optional
 page with more practice.

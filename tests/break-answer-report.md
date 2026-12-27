@@ -131,7 +131,7 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
+- Output: `"ready\nset\ngo"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
 - Hint (broke): The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
 
 ### line 7 twice
@@ -759,7 +759,7 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
+- Output: `"ready\nset\ngo"` · End: The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
 - Hint (broke): The simulated computer broke down while your program ran. On xv6 a program must end with `exit(0)`. Does yours?
 
 ### fork() twice in one line
@@ -1028,6 +1028,154 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\ngo\n"`
+- PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
+
+### redy, misspelt
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("redy\n");
+  printf("set\n");
+  fork();
+  printf("go\n");
+  exit(0);
+}
+```
+
+- Output: `"redy\nset\ngo\ngo\n"`
+- Hint (output): Look at the words in Output. Each line should be exactly `ready`, `set` or `go`, in small letters and with nothing else.
+
+### all three printf twice, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  printf("go\n");
+  printf("ready\n");
+  printf("set\n");
+  printf("go\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\nready\nset\ngo\n"`
+- Hint (output): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+
+### the answer, with a delay of 44200 before fork
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  for (volatile int i = 0; i < 44200; i++);
+  fork();
+  printf("go\n");
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
+
+### the answer, with a delay of 45900 before fork
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  for (volatile int i = 0; i < 45900; i++);
+  fork();
+  printf("go\n");
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
+
+### the answer, with a delay of 49300 before fork
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  for (volatile int i = 0; i < 49300; i++);
+  fork();
+  printf("go\n");
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngogo\n\n"`
+- PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
+
+### the answer, with a delay of 51000 before fork
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  for (volatile int i = 0; i < 51000; i++);
+  fork();
+  printf("go\n");
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngogo\n\n"`
+- PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
+
+### the answer, with a delay of 52700 before fork
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  for (volatile int i = 0; i < 52700; i++);
+  fork();
+  printf("go\n");
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\nggo\no\n"`
 - PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
 
 ### the example pasted in
