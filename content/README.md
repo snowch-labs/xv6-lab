@@ -107,7 +107,7 @@ has a `head` and `rows`, and four short columns fit on a phone.
 `expect.out` is what Output should show. `expect.before` and `expect.turns` allow for two
 processes: `before` comes first, unmixed, and the two texts of `turns` may mix, each in its own
 order. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a program whose
-text fits `source` is refused with `text`, before it is run.
+text fits `source` still runs and shows its Output, and the check then refuses it with `text`.
 
 ## The kinds of hint
 

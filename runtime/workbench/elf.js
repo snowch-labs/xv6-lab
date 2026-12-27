@@ -126,7 +126,7 @@ export function linkEditedObject(baseBytes, objectBytes, target) {
   if (dataStart && dataCursor > dataEnd)
     throw new Error("Edited global data exceeds the 16 KiB kernel data slot.");
   if (cursor > end)
-    throw new Error("Edited object exceeds the 64 KiB exercise link slot.");
+    throw new Error(`Edited object exceeds the exercise link slot (${Math.round(Number(end - start) / 1024)} KiB).`);
   const result = base.bytes.slice(),
     data = new DataView(result.buffer);
   for (const s of object.sections)
