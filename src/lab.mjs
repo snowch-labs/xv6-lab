@@ -110,7 +110,7 @@ function transcript(reply) {
 }
 async function build() {
   if (busy) return;
-  busy = true; $('run').disabled = true; booted = false; $('terminal').hidden = true;
+  busy = true; $('run').disabled = true; booted = false; $('terminal').hidden = true; $('inspect').hidden = true;
   status.textContent = 'Building your kernel\u2026'; hint.hidden = true;
   const files = Object.fromEntries(lab.files.filter(changed).map(name => [name, text(name)]));
   try {
@@ -132,6 +132,7 @@ async function build() {
     else record.misses++;
     booted = reply.ok && (reply.transcript?.at(-1)?.end?.prompt ?? false);
     $('terminal').hidden = !booted;
+    $('inspect').hidden = !booted; $('process-box').hidden = $('page-box').hidden = true;
     save(); drawAnswer();
   } catch (error) {
     status.textContent = error.message;
@@ -140,6 +141,48 @@ async function build() {
   }
 }
 $('run').addEventListener('click', build);
+
+// ---- Look inside the kernel ---------------------------------------------------------------------
+const hex = n => '0x' + n.toString(16);
+const size = bytes => bytes >= 1024 ? `${bytes / 1024} KiB` : `${bytes} bytes`;
+async function inspect(data) {
+  let got;
+  await work(async ask => { got = await ask('inspect', data); return 'done'; }, () => {});
+  return got;
+}
+async function showProcesses() {
+  if (busy || !booted) return;
+  busy = true;
+  try {
+    const {processes} = await inspect({});
+    const rows = $('process-rows');
+    rows.replaceChildren(...processes.map(p => {
+      const tr = document.createElement('tr');
+      for (const value of [p.pid, p.name, p.state, p.parent ?? 'none', size(p.sz)]) tr.append(Object.assign(document.createElement('td'), {textContent: String(value)}));
+      const cell = document.createElement('td'), button = Object.assign(document.createElement('button'), {type: 'button', className: 'lesson-quiet', textContent: 'Pages'});
+      button.setAttribute('aria-label', `Page table of process ${p.pid}, ${p.name}`);
+      button.addEventListener('click', () => showPages(p));
+      cell.append(button); tr.append(cell);
+      return tr;
+    }));
+    $('process-box').hidden = false;
+    $('inspect-status').textContent = `${processes.length} processes.`;
+  } catch (error) { $('inspect-status').textContent = error.message; status.textContent = error.message; }
+  finally { busy = false; }
+}
+async function showPages(p) {
+  if (busy || !booted) return;
+  busy = true;
+  try {
+    const {mappings} = await inspect({pid: p.pid});
+    $('page-title').textContent = `The page table of process ${p.pid} (${p.name})`;
+    $('page-list').textContent = mappings.map(m => `${hex(m.va).padEnd(13)} -> ${hex(m.pa).padEnd(11)} ${m.flags}${m.pages > 1 ? ` (${m.pages} pages)` : ''}`).join('\n');
+    $('page-box').hidden = false;
+    $('inspect-status').textContent = `${mappings.length} ranges in the page table of process ${p.pid}.`;
+  } catch (error) { $('inspect-status').textContent = error.message; status.textContent = error.message; }
+  finally { busy = false; }
+}
+$('processes').addEventListener('click', showProcesses);
 $('terminal').addEventListener('submit', async event => {
   event.preventDefault();
   const line = $('line').value.trim();
@@ -153,7 +196,7 @@ $('terminal').addEventListener('submit', async event => {
     else if (!got.end.prompt) tail += '\n[The shell did not come back. Build again to start the kernel again.]';
     console_(`${output.textContent}$ ${line}\n${tail}`);
     $('announce').textContent = tail.trim() || 'No output.';
-    if (!got.end.prompt) { booted = false; $('terminal').hidden = true; }
+    if (!got.end.prompt) { booted = false; $('terminal').hidden = true; $('inspect').hidden = true; }
   } catch (error) {
     status.textContent = error.message; booted = false; $('terminal').hidden = true;
   } finally { busy = false; }

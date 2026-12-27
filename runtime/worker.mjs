@@ -16,8 +16,8 @@ import init, {WasmRiscv} from './riscv_emu_rust_wasm.js';
 import {buildExercise} from './workbench/build.js';
 import {replaceGuestFile} from './workbench/filesystem.js';
 import {readElf} from './workbench/elf.js';
-import {buildKernel} from './kernel-build.mjs';
-import {addFile, stubs, explainPanic, symbolsOf} from './kernel-lab.mjs';
+import {buildKernel, compile as compileC, prepare as withHeaders} from './kernel-build.mjs';
+import {addFile, stubs, explainPanic, symbolsOf, LAYOUT, readLayout, processes, mappings} from './kernel-lab.mjs';
 
 const FILES = {
   emulator: 'riscv_emu_rust_wasm_bg.wasm', compiler: 'tcc.wasm', kernel: 'kernel.bin', disk: 'fs.bin', user: 'user-base.bin', headers: 'headers.json',
@@ -291,6 +291,11 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   vm.setup_program(new Uint8Array(built.image));
   vm.setup_filesystem(disk);
   const machine = {vm, out: '', symbols: symbolsOf(built.image), lines: built.lines}, start = performance.now();
+  // For the inspector: struct proc as the learner's headers lay it out. Without it, the rest still works.
+  try {
+    const helper = {...kernelFiles, 'kernel/inspect-layout.c': LAYOUT};
+    machine.layout = readLayout((await compileC(await WebAssembly.compile(assets.compiler), 'kernel/inspect-layout.c', withHeaders('kernel/inspect-layout.c', helper))).bytes);
+  } catch { machine.layout = null; }
   const boot = await untilPrompt(machine, limit * 1e6);
   const transcript = [];
   if (boot.end.prompt) for (const command of commands) {
@@ -310,9 +315,28 @@ async function labType({line = '', limit = 600}) {
   return got;
 }
 
+// The inspector: the kernel's processes, and the page table of one of them. The machine first runs
+// to the next acquire(), which only the kernel calls, so that the kernel's page table is in use.
+async function labInspect({pid}) {
+  if (!lab) throw refused('not-booted', 'Build and boot the kernel first');
+  if (!lab.layout) throw refused('no-layout', 'The inspector cannot read struct proc in this kernel');
+  const at = name => lab.symbols.find(s => s.name === name)?.value;
+  const acquire = at('acquire'), table = at('proc');
+  if (acquire === undefined || table === undefined) throw refused('no-symbol', 'The kernel has no acquire() or proc[]');
+  if (!lab.vm.run_until_breakpoints(new BigUint64Array([BigInt(acquire)]), 50_000_000)) throw refused('busy', 'The kernel did not come to a place where it can be read');
+  lab.out += text(lab.vm);
+  const read = address => { const error = new Uint8Array(1), value = lab.vm.load_doubleword(BigInt(address), error); if (error[0]) throw refused('unreadable', `Address 0x${address.toString(16)} could not be read`); return value; };
+  const list = processes(read, table, lab.layout);
+  if (pid === undefined) return {processes: list};
+  const one = list.find(p => p.pid === pid);
+  if (!one) throw refused('no-process', `There is no process ${pid}`);
+  return {processes: list, pid, mappings: mappings(read, one.pagetable)};
+}
+
 const commands = {
   lab: labBuild,
   type: labType,
+  inspect: labInspect,
   async start(data, progress) {
     if (!assets) await load(progress);
     await prepare();

@@ -62,6 +62,7 @@ const handlers = {
   // Kernel labs: build the learner's kernel, boot it and type commands; then type more.
   lab: args => ask('lab', args),
   type: args => ask('type', args),
+  inspect: args => ask('inspect', args),
   interrupt: async () => worker ? ask('interrupt') : {interrupted: false},
   // Stop ends what runs. A machine with nothing to do is thrown away, so that its memory is free.
   async stop() {
