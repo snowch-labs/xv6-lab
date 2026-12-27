@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sending the TinyCC patch series</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1d2a2a; --page: #fbfaf6; --soft: #f0eee6; --line: #d8d4c6; --accent: #a8401e; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8e6df; --page: #161b1b; --soft: #222929; --line: #3a4343; --accent: #f08a62; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.1rem 4rem; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: .3rem 0 1rem; }
+  h2 { font-size: 1.2rem; margin: 2.2rem 0 .6rem; }
+  code { font-family: var(--mono); font-size: .92em; }
+  pre { position: relative; margin: .7rem 0 1rem; padding: .8rem 1rem; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+  pre code { font-size: .88rem; line-height: 1.5; white-space: pre; }
+  .note { padding: .8rem 1rem; border-left: 4px solid var(--accent); background: var(--soft); border-radius: 0 10px 10px 0; }
+  ol.steps { padding-left: 1.3rem; }
+  ol.steps > li { margin-bottom: 1.4rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  a { color: var(--accent); }
+  .copy { position: absolute; top: .4rem; right: .4rem; min-height: 32px; padding: 0 .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: inherit; font-size: .8rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+<h1>Sending the TinyCC patch series</h1>
+<p>Nine patches and a cover letter for TinyCC's <code>mob</code> branch, made on top of commit <code>ec246b34</code>. They fix RISC-V 64 code generation and assembly so that TinyCC can build the xv6 kernel. Nothing has been sent yet.</p>
+
+<p class="note"><strong>Before you send:</strong> every patch has the placeholder author <code>AUTHOR NAME &lt;author@example.com&gt;</code>. Step 4 replaces it with your own name and email. Sending is posting in public, under that name.</p>
+
+<h2>What is in the series</h2>
+<table>
+<thead><tr><th>Patch</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>0001</td><td>Adds <code>sret</code>, <code>mret</code> and <code>sfence.vma</code> to the assembler.</td></tr>
+<tr><td>0002</td><td>Knows the privileged CSRs by name (<code>sstatus</code>, <code>satp</code>, <code>mstatus</code>, …).</td></tr>
+<tr><td>0003</td><td><code>la</code> and <code>lla</code> give the address of a symbol (<code>la</code> loaded the word stored there).</td></tr>
+<tr><td>0004</td><td><code>call</code> returns (<code>jalr ra</code>, not <code>jalr zero</code>), and <code>call</code>/<code>tail</code> get no stray GOT relocation.</td></tr>
+<tr><td>0005</td><td>A store to a constant address uses <code>t0</code>, not <code>s0</code>, the frame pointer.</td></tr>
+<tr><td>0006</td><td>Zero-extends constant pointers, and constant addresses of loads and stores, with bit 31 set or from <code>0x7ffff800</code>.</td></tr>
+<tr><td>0007</td><td>The epilogue loads <code>ra</code> and <code>s0</code> before it frees the stack frame.</td></tr>
+<tr><td>0008</td><td>Accepts a symbol defined in the same C file as an asm operand.</td></tr>
+<tr><td>0009</td><td>Adds the test <code>tests/tests2/164_riscv_kernel.c</code> (RISC-V 64 only, like test 141).</td></tr>
+</tbody>
+</table>
+
+<h2>Steps</h2>
+<ol class="steps">
+<li>
+<p><strong>Get the patches.</strong> They are in the folder <code>upstream-tinycc/</code> on the branch <code>claude/tinycc-upstream-series</code> of snowch-labs/xv6-lab. You also have them as attachments in the conversation.</p>
+<pre><code>git clone --branch claude/tinycc-upstream-series https://github.com/snowch-labs/xv6-lab
+ls xv6-lab/upstream-tinycc</code></pre>
+</li>
+
+<li>
+<p><strong>Get TinyCC,</strong> from its own repository or from its GitHub mirror.</p>
+<pre><code>git clone https://repo.or.cz/tinycc.git
+cd tinycc</code></pre>
+</li>
+
+<li>
+<p><strong>Apply the patches</strong> on a branch that starts at the commit they were made on.</p>
+<pre><code>git checkout -b xv6-riscv64-fixes ec246b34
+git am ../xv6-lab/upstream-tinycc/000[1-9]-*.patch</code></pre>
+<p>The pattern <code>000[1-9]</code> leaves out the cover letter (<code>0000</code>), which is not a patch.</p>
+</li>
+
+<li>
+<p><strong>Put your name on the commits.</strong> Set the name and email that you want in TinyCC's history, then rewrite the author of all nine commits.</p>
+<pre><code>git config user.name "Your Name"
+git config user.email "you@example.org"
+git rebase ec246b34 --exec 'git commit --amend --no-edit --reset-author'
+git log --format='%h %an &lt;%ae&gt; %s' ec246b34..</code></pre>
+<p>The last command should show your name on all nine.</p>
+</li>
+
+<li>
+<p><strong>Bring the series up to date</strong> if <code>mob</code> has moved since <code>ec246b34</code>. The first command shows how many commits came since.</p>
+<pre><code>git fetch origin
+git log --oneline ec246b34..origin/mob | wc -l
+git rebase origin/mob</code></pre>
+<p>If the rebase stops on a conflict, mend the file, then <code>git add</code> it and run <code>git rebase --continue</code>.</p>
+</li>
+
+<li>
+<p><strong>Check it (optional, but good after a rebase).</strong> This builds the RISC-V 64 cross compiler and runs the new test under QEMU's user mode. It needs <code>qemu-user</code> and the RISC-V 64 C library (on Debian or Ubuntu: <code>qemu-user</code> and <code>gcc-riscv64-linux-gnu</code>).</p>
+<pre><code>./configure &amp;&amp; make cross-riscv64
+cd tests/tests2
+../../riscv64-tcc -B../.. -I../../include -I/usr/riscv64-linux-gnu/include \
+  -L/usr/riscv64-linux-gnu/lib 164_riscv_kernel.c -o /tmp/t164
+qemu-riscv64 -L /usr/riscv64-linux-gnu /tmp/t164 | diff - 164_riscv_kernel.expect &amp;&amp; echo pass
+cd ../..</code></pre>
+</li>
+
+<li>
+<p><strong>Make the patch files and the cover letter</strong> from your branch.</p>
+<pre><code>git format-patch --cover-letter -o out origin/mob</code></pre>
+<p>Open <code>out/0000-cover-letter.patch</code>. Replace <code>*** SUBJECT HERE ***</code> and <code>*** BLURB HERE ***</code> with the subject and the text of <code>xv6-lab/upstream-tinycc/0000-cover-letter.patch</code>. If you rebased in step 5, change the line that names <code>ec246b34</code> to the commit you are now on.</p>
+</li>
+
+<li>
+<p><strong>Send it,</strong> in one of TinyCC's two ways. See the development notes on <a href="https://bellard.org/tcc/">TinyCC's home page</a> and on <a href="https://repo.or.cz/tinycc.git">repo.or.cz</a> for how the project wants changes now.</p>
+<p><em>By email</em>, to the <code>tinycc-devel</code> mailing list. A list may hold a post from someone who is not subscribed until a moderator lets it through, so you may want to subscribe first.</p>
+<pre><code>git send-email --to=tinycc-devel@nongnu.org out/*.patch</code></pre>
+<p><em>Or by pushing to <code>mob</code></em>, a branch that anyone may push to. Take the push address for <code>mob</code> from the project's page on repo.or.cz, then write to the list about the series.</p>
+<pre><code>git push MOB-PUSH-ADDRESS xv6-riscv64-fixes:mob</code></pre>
+</li>
+</ol>
+
+<h2>What was tested</h2>
+<ul>
+<li>Each of the nine commits builds a cross <code>riscv64-tcc</code> on its own.</li>
+<li><code>164_riscv_kernel</code> passes under <code>qemu-riscv64</code>. Its instruction encodings are the same words as GNU <code>as</code> gives.</li>
+<li>The same 114 programs of <code>tests2</code> pass before and after the series, under QEMU. The others fail the same way in that setup, for want of their Makefile flags.</li>
+<li>A kernel built with these fixes passes 52 of xv6's 53 <code>usertests</code>. The one failure, <code>sbrkmuch</code>, needs more memory than the emulated machine has, also with GCC.</li>
+</ul>
+</main>
+<script>
+  // A Copy button on each block of commands.
+  for (const pre of document.querySelectorAll('pre')) {
+    const button = Object.assign(document.createElement('button'), {type: 'button', className: 'copy', textContent: 'Copy'});
+    button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); button.textContent = 'Copied'; }
+      catch { button.textContent = 'Select and copy'; }
+      setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+    });
+    pre.append(button);
+  }
+</script>
+</body>
+</html>
