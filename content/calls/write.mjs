@@ -58,7 +58,8 @@ export default {
     program: c(`  write(1, "good morning\\n", 5);
   write(1, "bye\\n", 4);
 `),
-    expect: {out: 'good morning\nbye'},
+    // Output to its last byte: a count that leaves out the last \n is wrong in this lesson.
+    expect: {out: 'good morning\nbye\n', whole: true},
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*\d+\s*,\s*"good)`, text: 'Keep the `write` of the greeting. This lesson is about the count that `write` gets.'},
     ],
@@ -73,7 +74,7 @@ export default {
     ],
     general: 'Output should show exactly this:',
     solution: {change: [['"good morning\\n", 5', '"good morning\\n", 13']],
-      why: 'The text `"good morning\\n"` has 13 bytes: 12 letters and the space, and `\\n`.'},
+      why: 'The text `"good morning\\n"` has 13 bytes: 11 letters, the space, and `\\n`.'},
     pass: 'The count is the number of bytes in the text, with `\\n`.',
   },
 };

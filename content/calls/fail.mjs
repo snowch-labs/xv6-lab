@@ -17,7 +17,7 @@ export default {
   objective: 'Say what a system call gives back when it fails.',
   intro: [
     'A system call can fail. Line 7 asks the kernel to open a file named `nosuch`, but xv6 has no file with that name.',
-    {strong: 'The C here:', text: '`int fd = open("nosuch", 0);` keeps what `open` gives back in a variable named `fd`. The `0` means: open the file only to read it.'},
+    {strong: 'The C here:', text: '`int fd = open("nosuch", 0);` keeps what `open` gives back in a variable named `fd`. The `0` means: open the file only to read it. On line 8, `printf` writes the number in `fd` where `%d` stands in the text.'},
   ],
   focus: [7],
   program: c(`  int fd = open("nosuch", 0);
@@ -65,12 +65,20 @@ export default {
   printf("notes are open\\n");
 `),
     expect: {out: 'no notes'},
+    // The same program with a file that xv6 has must take the other way: say so, and end well.
+    also: [{change: ['"notes"', '"README"'], expect: {out: 'notes are open'},
+      hints: [
+        {out: '^no notes', text: 'Output is right here, but with a file that xv6 has, such as `README`, this program also says `no notes`. Check for the number that means the call failed.'},
+        {ended: 'crash', text: 'Output is right here, but with a file that xv6 has, such as `README`, the program says `notes are open` and then runs past the end of `main`. Keep `exit(0)` as its last line.'},
+      ],
+      general: 'Output is right here, but with a file that xv6 has, such as `README`, this program should show only `notes are open` and then end with `exit(0)`, and it does not.'}],
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bopen\s*\(\s*"notes")`, text: 'Keep the call `open("notes", 0)`. The check is about what it gives back.'},
       {source: String.raw`^(?<![^])(?![^]*\bif\s*\()`, text: 'Keep the `if`. The program should say `no notes` only when `open` fails.'},
       {source: String.raw`^(?<![^])(?![^]*"notes are open\\n")`, text: 'Keep the line that says `notes are open`. It is for a file that does open.'},
       {source: String.raw`\bif\s*\(\s*fd\s*=[^=]`, text: 'With one `=`, the `if` puts the number into `fd` and does not compare. With -1 it then always runs its lines. Compare with two: `==`.'},
       {source: String.raw`\bfd\s*!=\s*0\b|\b0\s*!=\s*fd\b`, text: 'This check would also say `no notes` for a file that does open, because its number is 3 or more, and that is not 0. Check for the number that means the call failed.'},
+      {source: String.raw`\bfd\s*!=\s*[1-9]|\b[1-9]\d*\s*!=\s*fd\b`, text: 'A file that opens gets a small number, but not always the same one. Check for the number that means the call failed.'},
       // A program that shows the right line here, but would be wrong for a file that does open.
       {source: String.raw`"no notes\\n"[^]*\bif\s*\(`, text: 'Put the `printf` of `no notes` inside the braces of the `if`, so that it runs only when `open` fails.'},
       {source: String.raw`exit\s*\(\s*0\s*\)\s*;\s*printf\s*\(\s*"notes are open`, text: 'The `printf` of `notes are open` stands right after an `exit(0)`, so it can never run. It belongs after the closing brace of the `if`, above the last `exit(0)`.'},

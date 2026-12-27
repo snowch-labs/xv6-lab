@@ -236,6 +236,24 @@ main(void)
 - Output: `"my number is \n"`
 - Hint (output): The number is missing. The text needs `%d` where `printf` should write it, and `getpid()` after the text.
 
+### getpid() on its own line, nothing after the text
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  getpid();
+  printf("my number is %d\n");
+  exit(0);
+}
+```
+
+- Output: `"my number is 24544\n"`
+- Hint (output): The text has `%d`, but `printf` gets no number after the text. Give it `getpid()` after the text, with a comma between them.
+
 ### no \n
 
 ```c

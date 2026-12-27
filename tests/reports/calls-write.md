@@ -343,7 +343,7 @@ main(void)
 ```
 
 - Output: `"good morning\nbye"`
-- PASS (pass): The count is the number of bytes in the text, with `\n`.
+- Hint (output): The second `write` was right as it was. Put its count back to `4`.
 
 ### fd 2 in place of 1
 

@@ -10,6 +10,7 @@ export default answer => edited(answer, [
   ['no semicolon after exit', ['  exit(0);\n}', '  exit(0)\n}']],
   ['quit before save', ['  printf("save\\n");\n  printf("quit\\n");', '  printf("quit\\n");\n  printf("save\\n");']],
   ['Save with a capital', ['"save', '"Save']],
+  ['all three in one printf, exit, then save and quit', ['  printf("load\\n");\n  printf("save\\n");\n  printf("quit\\n");\n', '  printf("load\\nsave\\nquit\\n");\n  exit(0);\n  printf("save\\n");\n  printf("quit\\n");\n']],
   ['the example pasted in', ['  printf("load\\n");\n  printf("save\\n");\n  printf("quit\\n");\n', '  printf("one\\n");\n  exit(0);\n  printf("two\\n");\n']],
   ...COMMON,
 ]);

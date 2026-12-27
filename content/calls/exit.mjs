@@ -61,6 +61,9 @@ export default {
   printf("quit\\n");
 `),
     expect: {out: 'load\nsave\nquit'},
+    without: [
+      {source: String.raw`exit\s*\([^)]*\)\s*;[^]*\bprintf\b`, out: '^load\\nsave\\nquit\\n?$', text: 'Output is right, but a `printf` still stands after an `exit`, where it can never run. The program\'s only `exit(0)` should be its last line.'},
+    ],
     hints: [
       {phase: 'output', out: '^load$', source: String.raw`exit\s*\([^)]*\)\s*;[^]*\bprintf\b`, text: 'Only `load` shows. Line 8 ends the process, so the lines after it never run. Which line should end the program?',
         more: 'Delete line 8. The `exit(0)` on the last line ends the program after all three lines.'},

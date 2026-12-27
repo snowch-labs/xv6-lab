@@ -146,7 +146,7 @@ main(void)
 ```
 
 - Output: `"no notes\n"`
-- PASS (pass): A failed call gives back -1, and the program checks for it before it goes on.
+- Hint (also): Output is right here, but with a file that xv6 has, such as `README`, the program says `notes are open` and then runs past the end of `main`. Keep `exit(0)` as its last line.
 
 ### line 7 twice
 
@@ -238,7 +238,7 @@ main(void)
 ```
 
 - Output: `"no notes\n"`
-- PASS (pass): A failed call gives back -1, and the program checks for it before it goes on.
+- Hint (also): Output is right here, but with a file that xv6 has, such as `README`, this program should show only `notes are open` and then end with `exit(0)`, and it does not.
 
 ### line 13 twice
 
@@ -574,6 +574,72 @@ main(void)
 - Output: `"no notes\n"`
 - PASS (pass): A failed call gives back -1, and the program checks for it before it goes on.
 
+### if (fd)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fd = open("notes", 0);
+  if (fd) {
+    printf("no notes\n");
+    exit(0);
+  }
+  printf("notes are open\n");
+  exit(0);
+}
+```
+
+- Output: `"no notes\n"`
+- Hint (also): Output is right here, but with a file that xv6 has, such as `README`, this program also says `no notes`. Check for the number that means the call failed.
+
+### if (fd != 3)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fd = open("notes", 0);
+  if (fd != 3) {
+    printf("no notes\n");
+    exit(0);
+  }
+  printf("notes are open\n");
+  exit(0);
+}
+```
+
+- Output: `"no notes\n"`
+- Hint (without): A file that opens gets a small number, but not always the same one. Check for the number that means the call failed.
+
+### if (1)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fd = open("notes", 0);
+  if (1) {
+    printf("no notes\n");
+    exit(0);
+  }
+  printf("notes are open\n");
+  exit(0);
+}
+```
+
+- Output: `"no notes\n"`
+- Hint (also): Output is right here, but with a file that xv6 has, such as `README`, this program also says `no notes`. Check for the number that means the call failed.
+
 ### README in place of notes
 
 ```c
@@ -829,5 +895,5 @@ main(void)
 ```
 
 - Output: `"no notes\n"`
-- PASS (pass): A failed call gives back -1, and the program checks for it before it goes on.
+- Hint (also): Output is right here, but with a file that xv6 has, such as `README`, the program says `notes are open` and then runs past the end of `main`. Keep `exit(0)` as its last line.
 

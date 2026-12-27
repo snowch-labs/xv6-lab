@@ -382,6 +382,26 @@ main(void)
 - Output: `"load\nSave\nquit\n"`
 - Hint (output): Look at the words in Output. Each line should be exactly `load`, `save` or `quit`, in this order.
 
+### all three in one printf, exit, then save and quit
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("load\nsave\nquit\n");
+  exit(0);
+  printf("save\n");
+  printf("quit\n");
+  exit(0);
+}
+```
+
+- Output: `"load\nsave\nquit\n"`
+- Hint (without): Output is right, but a `printf` still stands after an `exit`, where it can never run. The program's only `exit(0)` should be its last line.
+
 ### the example pasted in
 
 ```c

@@ -64,6 +64,7 @@ export default {
     ],
     hints: [
       {phase: 'output', source: String.raw`getpid\s*\(\s*\)\s*[-+*/]`, text: 'Give `printf` the number just as `getpid()` gives it back, with nothing added or taken away.'},
+      {phase: 'output', source: String.raw`%d\\n"\s*\)`, text: 'The text has `%d`, but `printf` gets no number after the text. Give it `getpid()` after the text, with a comma between them.'},
       {phase: 'output', out: '^my number is \\n?$', text: 'The number is missing. The text needs `%d` where `printf` should write it, and `getpid()` after the text.'},
       {phase: 'output', out: '[A-Za-z]', text: 'Look at the words in Output. The line should be exactly `my number is` and then the number.'},
     ],

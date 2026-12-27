@@ -31,7 +31,7 @@ await page.waitForSelector('article[data-ready]');
 const report = await page.evaluate(async function (list) {
   const root = new URL('../../app/', location.href);
   const {openRuntimeFrame} = await import(new URL('shell/runtime-frame.mjs', root));
-  const {buildHint, trials, verdict} = await import(new URL('check.mjs', root));
+  const {buildHint, check} = await import(new URL('check.mjs', root));
   const {buildHelp, endHelp} = await import(new URL('messages.mjs', root));
   const data = JSON.parse(document.querySelector('[data-lesson-data]').textContent), {fix} = data;
   const frame = openRuntimeFrame(new URL('runtime/v0.0.1/', new URL('../../', location.href)).href, {title: 'runtime'});
@@ -44,7 +44,7 @@ const report = await page.evaluate(async function (list) {
     const build = await frame.call('build', {source: program});
     if (!build.ok) { const help = buildHelp(program, build); said = {phase: 'build', line: help.line, text: buildHint(fix, program, build) ?? help.text, tool: build.out}; }
     else {
-      const results = await frame.call('trials', trials(fix)), v = verdict(fix, program, results), help = endHelp(results[0]);
+      const {outcome: v, results} = await check(fix, program, (command, data) => frame.call(command, data)), help = endHelp(results[0]);
       said = {phase: v.phase, pass: v.pass, text: v.text, more: v.more, out: results[0].out, end: help?.text};
     }
     } catch (error) { said = {phase: 'error', text: `${error.code}: ${error.message} ${error.cause?.message ?? ''} ${JSON.stringify(error.detail ?? '')}`}; await frame.retry?.(); await frame.call('start').catch(() => {}); }

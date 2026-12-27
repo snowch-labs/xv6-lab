@@ -10,6 +10,7 @@ export default answer => edited(answer, [
   ['getpid() + 1', ['getpid())', 'getpid() + 1)']],
   ['%x in place of %d', ['%d', '%x']],
   ['no %d', ['is %d\\n"', 'is \\n"']],
+  ['getpid() on its own line, nothing after the text', ['  printf("my number is %d\\n", getpid());', '  getpid();\n  printf("my number is %d\\n");']],
   ['no \\n', ['%d\\n"', '%d"']],
   ['a quotation mark lost', ['%d\\n",', '%d\\n,']],
   ['the example pasted in', ['printf("my number is %d\\n", getpid());', 'printf("%d\\n", getpid());\n  printf("%d\\n", getpid());']],

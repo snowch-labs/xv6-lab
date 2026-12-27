@@ -71,13 +71,37 @@ export function verdict(fix, source, [first]) {
   };
   if (first.end.stopped) return {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true};
   // What the fix does not allow. A list says why, in its first item that fits.
-  const refused = [fix.without].flat().find(item => item && new RegExp(item.source, 'm').test(code(source)));
+  // An item with `out` refuses only a program whose Output fits it too.
+  const refused = [fix.without].flat().find(item => item && new RegExp(item.source, 'm').test(code(source)) && (item.out === undefined || new RegExp(item.out).test(first.out)));
   if (refused) return {pass: false, phase: 'without', text: refused.text};
   if (first.end.broke) return fail('broke');
   if (first.end.timeout) return fail('endless');
   if (first.end.signal) return fail('crash');
   if (first.end.status !== 0) return fail('status');
-  if (fix.expect.out !== undefined && shown(first.out) !== fix.expect.out && !interleaves(first.out, fix.expect.turns, fix.expect.before)) return fail('output', {out: shown(first.out)});
+  // With `whole`, Output counts to its last byte, also a last \n.
+  const out = fix.expect.whole ? first.out : shown(first.out);
+  if (fix.expect.out !== undefined && out !== fix.expect.out && !interleaves(first.out, fix.expect.turns, fix.expect.before)) return fail('output', {out});
   // Some right answers need another word than `pass`.
   return {pass: true, phase: 'pass', text: hint(fix, 'pass', {source})?.text ?? fix.pass};
+}
+
+// The whole check of a program that ran: its own run, and then each run of `fix.also`, which is the
+// same program with one change. Such a run checks a path that the first one did not take, as a
+// file that does open where the first run had none. `ask(command, data)` speaks to the runtime.
+// Returns the outcome, the results of the first run, and whether another program was built.
+export async function check(fix, source, ask) {
+  const results = await ask('trials', trials(fix));
+  let outcome = verdict(fix, source, results), rebuilt = false;
+  for (const {change: [from, to], expect, hints = [], general} of outcome.pass ? fix.also ?? [] : []) {
+    if (!source.includes(from)) continue;
+    rebuilt = true;
+    const built = await ask('build', {source: source.replace(from, to)});
+    const [result] = built.ok ? await ask('trials', trials(fix)) : [null];
+    if (result?.end.stopped) { outcome = {pass: false, phase: 'stopped', text: 'The check was stopped.', usual: true}; break; }
+    if (result && result.end.status === 0 && shown(result.out) === expect.out) continue;
+    const own = result && hints.find(item => (item.out === undefined || new RegExp(item.out).test(shown(result.out))) && (!item.ended || item.ended === (result.end.status === 0 ? 'exit' : result.end.signal ? 'crash' : 'other')));
+    outcome = {pass: false, phase: 'also', text: own?.text ?? general, usual: !own, more: own?.more};
+    break;
+  }
+  return {outcome, results, rebuilt};
 }
