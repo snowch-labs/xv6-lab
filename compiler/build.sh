@@ -10,7 +10,7 @@
 set -eu
 
 TCC_REPO=https://github.com/TinyCC/tinycc                # a mirror of TinyCC's mob branch
-TCC_COMMIT=99bb05f00fa6494edb695c2e4df8140ef85e9c0a       # 2026-12-26, version 0.9.28rc
+TCC_COMMIT=ec246b34fea6d0ff5851f954194a9cfa392067ce       # 2026-12-27, version 0.9.28rc
 SDK_URL=https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz
 SDK_SHA256=52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c
 SDK=wasi-sdk-25.0-x86_64-linux
@@ -122,7 +122,7 @@ $cc -c tinycc/tcc.c -o "$work/tcc.o" -Igenerated -Itinycc \
   -DCONFIG_TCC_CRTPREFIX='"/usr/riscv64-linux-gnu/lib"' \
   -DCONFIG_TCC_LIBPATHS='"{B}:/usr/riscv64-linux-gnu/lib"' \
   -DCONFIG_TCC_SYSINCLUDEPATHS='"{B}/include:/usr/riscv64-linux-gnu/include"' \
-  -DTCC_GITHASH='"99bb05f"' \
+  -DTCC_GITHASH='"ec246b3"' \
   -fno-strict-aliasing -w
 $cc -c adapter.c -o "$work/adapter.o" -Wall -Wextra -Wno-unused-parameter -Werror
 # libc-printscan-long-double: TinyCC reads long double constants with strtold.

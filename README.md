@@ -49,7 +49,7 @@ sh tools/runtime-assets.sh
 |---|---|---|
 | The kernel, the disk, the headers | xv6-riscv at `d7c0a1b`, with `tools/guest/xv6.patch` | MIT |
 | The emulator | riscv-rust at `8ee69d7`, with `tools/emulator/riscv-rust.patch` | MIT |
-| The C compiler, `tcc.wasm` | TinyCC at `99bb05f` with our patch and adapter: see [compiler/](compiler/README.md) | LGPL-2.1-or-later |
+| The C compiler, `tcc.wasm` | TinyCC at `ec246b3` with our patch and adapter: see [compiler/](compiler/README.md) | LGPL-2.1-or-later |
 
 The script needs `riscv64-linux-gnu-gcc`, Rust 1.85.0 with the `wasm32-unknown-unknown`
 target, wasm-bindgen-cli 0.2.100, and what `compiler/build.sh` needs. The kernel and the
