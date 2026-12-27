@@ -274,5 +274,7 @@ export function mountWorkbench(root, {focus, fix, on = {}} = {}) {
     load(source, name = here) { here = name; kept.delete(name); missed = null; tried.delete(source); ui.code.value = source; clear(); },
     swap,
     forget() { kept.clear(); tried.clear(); missed = null; },
+    // The runtime holds another program now, so the next run builds the editor's again.
+    unbuild() { built = null; },
   };
 }

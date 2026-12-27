@@ -72,8 +72,9 @@ The build also writes `course.json`, the number of chapters that the
    does not give the answer. A hint may have a plainer text in `more`, for a learner who makes
    the same kind of mistake again.
 10. **Break the answer with a script:** `tests/break-answer.mjs` changes it in many small ways,
-    runs each program on the real runtime, and writes the hint that each one gets. Read every
-    hint beside its program: it must be true.
+    runs each program on the real runtime, and writes the hint that each one gets. Add the
+    lesson's own breaks in `tests/breaks/<lesson>.mjs`, and keep the report in `tests/reports/`.
+    Read every hint beside its program: it must be true.
 
 Before you ask for a review, read the page as a beginner on a phone. Most lessons should take
 three to five minutes.
@@ -81,8 +82,8 @@ three to five minutes.
 ## How to run the checks
 
 Make the runtime's files (`sh tools/runtime-assets.sh`), start `node serve.mjs`, and run
-`node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/`. The main
-README says more.
+`node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/CHAPTER/LESSON/` for each lesson.
+The main README says more.
 
 ## Fields
 
@@ -106,8 +107,16 @@ has a `head` and `rows`, and four short columns fit on a phone.
 
 `expect.out` is what Output should show. `expect.before` and `expect.turns` allow for two
 processes: `before` comes first, unmixed, and the two texts of `turns` may mix, each in its own
-order. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a program whose
-text fits `source` still runs and shows its Output, and the check then refuses it with `text`.
+order. With `expect.whole`, Output counts to its last byte, also a last `\n`; otherwise one last
+`\n` does not count. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a
+program whose text fits `source` still runs and shows its Output, and the check then refuses it
+with `text`. An item with `out` as well refuses only when Output fits that pattern too.
+
+`also` checks a way that the program did not take in its own run. Each item is
+`{change: [old text, new text], expect: {out}, hints, general}`: once everything else has passed,
+the page runs the learner's program with that change, and it must show `out` and end with
+`exit(0)`. A hint there can name `out`, a pattern for what it showed, or `ended`: `'crash'` or
+`'other'`. Lesson 1.4 changes the missing file `notes` to `README`, which xv6 has.
 
 ## The kinds of hint
 
@@ -121,6 +130,7 @@ and stops at the first that is not right:
 | `crash` | xv6 stopped the program: it used memory that it may not use, or ran on past the end of `main` | |
 | `status` | It ended, but not with exit status 0 | |
 | `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
+| `also` | A run of `also` is not right (its hints are in the `also` item) | |
 
 Every kind can also name `source`, a pattern for the program without its comments.
 `endless`, `crash` and `status` have words of their own when no hint fits. `output` then shows
