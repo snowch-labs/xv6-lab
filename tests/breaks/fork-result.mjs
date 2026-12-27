@@ -10,6 +10,8 @@ export default answer => edited(answer, [
   ['no braces', ['  if (pid == 0) {\n    printf("I am %d\\n", getpid());\n  }\n', '  if (pid == 0)\n    printf("I am %d\\n", getpid());\n']],
   ['fork() in the if, no pid', ['  int pid = fork();\n  if (pid == 0) {', '  if (fork() == 0) {']],
   ['no fork', ['  int pid = fork();\n', '  int pid = 0;\n']],
+  ['the child returns from main, only the child runs on', ['    printf("I am %d\\n", getpid());\n  }\n', '    printf("I am %d\\n", getpid());\n    return 0;\n  }\n']],
+  ['the parent exits first, no exit at the end of main', ['  if (pid == 0) {\n    printf("I am %d\\n", getpid());\n  }\n  exit(0);\n}', '  if (pid != 0) {\n    exit(0);\n  }\n  printf("I am %d\\n", getpid());\n}']],
   ['the example pasted in', ['printf("I am %d\\n", getpid());', 'printf("I am the child\\n");']],
   ...COMMON,
 ]);

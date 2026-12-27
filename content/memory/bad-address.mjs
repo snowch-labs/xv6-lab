@@ -43,7 +43,7 @@ export default {
       {value: 'C', output: 'parent: 0',
         mistake: 'Memory grows by itself when a program writes past the end',
         head: 'You chose C, but the child never came to `exit(0)`.',
-        text: 'The kernel gives memory only when a process asks for it with `sbrk`. Writing past the end is not asking, so xv6 ended the child there.'},
+        text: 'Writing past the end does not give a process more memory: it gets more only when it asks with `sbrk`. So xv6 ended the child there.'},
     ],
     none: {head: 'Output shows `parent: -1`.',
       text: 'xv6 ended the child with exit status -1, and the parent went on and showed it.'},
@@ -72,7 +72,8 @@ export default {
   wait(0);
   printf("child ok\\n");
 `),
-    expect: {out: 'child failed'},
+    // The child is meant to be stopped by xv6: its parent's report is what is checked.
+    expect: {out: 'child failed', child: true},
     // With an address that is in the child's page, the child ends well, and the parent should say so.
     also: [{change: ['p[5000]', 'p[100]'], expect: {out: 'child ok'},
       hints: [{out: 'child failed', text: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, it ends with `exit(0)`, and the parent should say `child ok`. Say `child failed` only when `status` is not 0.'}],

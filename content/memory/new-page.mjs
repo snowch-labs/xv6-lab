@@ -40,7 +40,7 @@ export default {
       {value: 'B', label: 'Nothing: xv6 stops the program',
         mistake: 'Memory that was given back can never be asked for again',
         head: 'You chose B, but the program goes on.',
-        text: 'Line 10 asked for new memory, and got it. Reading the memory that a process has is always allowed.'},
+        text: 'Line 10 asked for new memory, and got it. A process may read every byte that `sbrk` gave it.'},
       {value: 'C', output: '0', right: true,
         head: 'You chose C. Your guess is right.',
         text: 'The kernel filled the new page with zeros before it gave it to the process.'},
@@ -51,11 +51,11 @@ export default {
   run: 'Choose Run. Then read Output.',
   why: [
     'Line 9 gave the page back, and the end of the memory moved back to where it was before line 7. Line 10 asked for a page again, at the same address.',
-    'The kernel hands out memory in whole pages of 4096 bytes, and it fills each page with zeros before a process gets it. So `p[0]` was 0, though the program had put an `a` there.',
-    'It may even be the same page as before: the kernel takes the page that was given back last. The zeros make sure that a process never sees what another process, or the kernel, left in a page.',
+    '`sbrk` gets memory from the kernel in whole pages of 4096 bytes, and the kernel fills each new page with zeros before the process gets it. So `p[0]` was 0, though the program had put an `a` there.',
+    'It may even be the same page as before: the kernel takes the page that was given back last. The zeros make sure that `sbrk` never shows a process what another process, or the kernel, left in a page.',
   ],
   tries: ['Delete line 9. Guess what Output shows now, and then run the program.'],
-  takeaway: 'A page that a process gets from the kernel holds only zeros. What was in memory that it gave back is gone.',
+  takeaway: 'A new page that `sbrk` gives a process holds only zeros. What was in memory that it gave back is gone.',
   fix: {
     lang: 'c',
     focus: [11, 12],

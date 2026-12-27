@@ -107,7 +107,8 @@ has a `head` and `rows`, and four short columns fit on a phone.
 
 `expect.out` is what Output should show, and `expect.status` the exit status that the program
 should end with: 0 when it is not given. The exit status is the one of the program's own process,
-not of a child that it made. `expect.before` and `expect.turns` allow for two
+not of a child that it made. A child that xv6 stopped makes the run a crash, unless `expect.child` is
+true: lesson 3.3 lets xv6 stop a child and checks what the parent says about it. `expect.before` and `expect.turns` allow for two
 processes: `before` comes first, unmixed, and the two texts of `turns` may mix, each in its own
 order. With `expect.whole`, Output counts to its last byte, also a last `\n`; otherwise one last
 `\n` does not count. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a
@@ -129,7 +130,7 @@ and stops at the first that is not right:
 | --- | --- | --- |
 | `build` | The compiler or the linker stopped | `message`, a pattern for their words |
 | `endless` | The program did not end | |
-| `crash` | xv6 stopped the program: it used memory that it may not use, or ran on past the end of `main` | |
+| `crash` | xv6 stopped the program, or a child of it: it used memory that it may not use, or ran on past the end of `main`. A stopped child counts only when the fix has no `expect.child` | |
 | `status` | It ended, but not with the exit status of `expect` | `status`, the number it ended with, and `out` |
 | `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
 | `also` | A run of `also` is not right (its hints are in the `also` item) | |

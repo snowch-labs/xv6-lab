@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The breaks of lesson 3.4's answer beyond the ones that every lesson gets.
+// The breaks of lesson 3.5's answer beyond the ones that every lesson gets.
 import {COMMON, edited} from './common.mjs';
 
 const CHECK = '  if (p == (char *)-1) {\n    printf("no memory\\n");\n    exit(1);\n  }\n';

@@ -327,6 +327,34 @@ main(void)
 - Output: `"got it\ngot it\n"`
 - PASS (pass): The first child’s memory came back when the parent waited for it, so the second child could have it.
 
+### wait(0) in the child too, the parent waits in the loop
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  for (int i = 0; i < 2; i++) {
+    if (fork() == 0) {
+      char *p = sbrk(10000000);
+      if (p == (char *)-1)
+        printf("no memory\n");
+      else
+        printf("got it\n");
+      wait(0);
+      exit(0);
+    }
+    wait(0);
+  }
+  exit(0);
+}
+```
+
+- Output: `"got it\ngot it\n"`
+- PASS (pass): The first child’s memory came back when the parent waited for it, so the second child could have it.
+
 ### wait in the child
 
 ```c
@@ -352,7 +380,7 @@ main(void)
 ```
 
 - Output: `"got it\nno memory\n"`
-- Hint (without): Keep `exit(0);` as the last line of the child: without it, the child goes on with the loop after its `printf`, and makes children of its own.
+- Hint (output): A child said `no memory`: two children of 10 MB were alive at the same time. The memory of a child comes back once it has ended and the parent has waited for it. Wait for the first child before the second is made.
 
 ### sbrk(5000000)
 

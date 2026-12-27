@@ -77,8 +77,7 @@ export default {
       {source: String.raw`^(?<![^])(?![^]*\bsbrk\s*\(\s*10000000\s*\))`, text: 'Keep `sbrk(10000000)`: each child should get its 10 MB.'},
       {source: String.raw`^(?<![^])(?![^]*\bfork\s*\(\s*\))`, text: 'Keep `fork()`: two children should each ask for the memory.'},
       {source: String.raw`\bsbrk\s*\(\s*-`, text: 'Keep the children as they are: each takes its 10 MB and ends. Change when the parent makes the second child.'},
-      {source: String.raw`\bfork\s*\(\s*\)\s*==\s*0\s*\)\s*\{(?:(?!\bexit\s*\()[^])*?\bwait\s*\(`, text: 'Keep `exit(0);` as the last line of the child: without it, the child goes on with the loop after its `printf`, and makes children of its own.'},
-      {source: String.raw`"got it\\n"[^]*"got it\\n"`, text: 'Keep one `printf` of `got it`: each child should say whether it got the memory.'},
+      {source: String.raw`^( *)if\s*\(\s*fork\s*\(\s*\)\s*==\s*0\s*\)\s*\{(?:(?!\n\1\}|\bexit\s*\()[^])*\n\1\}`, text: 'Keep `exit(0);` as the last line of the child: without it, the child goes on with the loop after its `printf`, and makes children of its own.'},
     ],
     hints: [
       {phase: 'output', out: 'no memory', source: String.raw`\}\s*\}\s*${WAIT}`, text: 'A child said `no memory`. The parent makes both children before it waits, so both are alive at the same time, and two of 10 MB do not fit in 16 MB. Let the parent wait for the first child before it makes the second.',
