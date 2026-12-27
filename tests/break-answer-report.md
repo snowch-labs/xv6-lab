@@ -298,8 +298,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\n"`
-- Hint (output): Now each word shows once. The child is made after all the `printf` lines have run, so it shows nothing. Which line should the child run too?
-- Again: Move `fork();` up one line, so that it stands just above the `printf` of `go`.
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
 
 ### lines 10 and 11 swapped
 
@@ -401,8 +400,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\n"`
-- Hint (output): Now each word shows once. The child is made after all the `printf` lines have run, so it shows nothing. Which line should the child run too?
-- Again: Move `fork();` up one line, so that it stands just above the `printf` of `go`.
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
 
 ### fork moved to line 12
 
@@ -1049,7 +1047,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\ngo\n"`
-- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
 
 ### go after ready and after set, fork at the end
 
@@ -1070,7 +1068,7 @@ main(void)
 ```
 
 - Output: `"ready\ngo\nset\ngo\n"`
-- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
 
 ### go first and last, fork at the end
 
@@ -1091,7 +1089,85 @@ main(void)
 ```
 
 - Output: `"go\nready\nset\ngo\n"`
-- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
+
+### go twice in one printf, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  printf("go\ngo\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
+
+### all four lines in one printf, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\nset\ngo\ngo\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
+
+### go twice through %s, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  printf("%s\n%s\n", "go", "go");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
+
+### go twice in a loop, fork at the end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  printf("ready\n");
+  printf("set\n");
+  for (int i = 0; i < 2; i++) printf("go\n");
+  fork();
+  exit(0);
+}
+```
+
+- Output: `"ready\nset\ngo\ngo\n"`
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
 
 ### redy, misspelt
 
@@ -1134,7 +1210,7 @@ main(void)
 ```
 
 - Output: `"ready\nset\ngo\nready\nset\ngo\n"`
-- Hint (without): Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.
+- Hint (without): Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.
 
 ### the answer, with a delay of 44200 before fork
 

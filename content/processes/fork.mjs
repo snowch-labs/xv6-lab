@@ -78,6 +78,9 @@ export default {
     without: [
       {source: String.raw`\bfork\s*;`, text: '`fork;` only names the function, and does not call it. A call needs brackets: `fork();`.'},
       {source: String.raw`^(?<![^])(?![^]*fork\s*\(\s*\))`, text: 'There is no `fork();` in the program now, so only one process runs, and this lesson is about `fork`. Keep `fork();`, and let two processes show `go`.'},
+      // With no printf after fork, the child shows nothing, however the parent shows go twice.
+      // (Where go has no printf, or fork stands after exit, a hint below says so.)
+      {source: String.raw`(?<![^])(?=[^]*[Gg]o(?:\\n|"))(?![^]*exit\s*\([^)]*\)\s*;[^]*fork\s*\()[^]*fork\s*\(\s*\)(?![^]*printf)`, text: 'Nothing is shown after `fork()`, so the child shows nothing. Move `fork();` up, so that it stands just above the `printf` of `go`.'},
       // Two printf of one word show it twice from one process, also with a fork below them.
       {source: String.raw`"(ready|set|go)\\n"[^]*"\1\\n"`, text: 'Keep one `printf` for each word. The goal is that two processes run the `printf` of `go`.'},
     ],

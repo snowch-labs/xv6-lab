@@ -44,6 +44,10 @@ function breaks(answer, given) {
     ['go twice, fork at the end', ['  fork();\n  printf("go\\n");', '  printf("go\\n");\n  printf("go\\n");\n  fork();']],
     ['go after ready and after set, fork at the end', ['  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("go\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
     ['go first and last, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("go\\n");\n  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
+    ['go twice in one printf, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\ngo\\n");\n  fork();']],
+    ['all four lines in one printf, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\nset\\ngo\\ngo\\n");\n  fork();']],
+    ['go twice through %s, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\n");\n  printf("set\\n");\n  printf("%s\\n%s\\n", "go", "go");\n  fork();']],
+    ['go twice in a loop, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\n");\n  printf("set\\n");\n  for (int i = 0; i < 2; i++) printf("go\\n");\n  fork();']],
     ['redy, misspelt', ['"ready\\n"', '"redy\\n"']],
     ['all three printf twice, fork at the end', ['  printf("ready\\n");\n  printf("set\\n");\n  fork();\n  printf("go\\n");', '  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  printf("ready\\n");\n  printf("set\\n");\n  printf("go\\n");\n  fork();']],
   ];
