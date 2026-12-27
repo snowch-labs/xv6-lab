@@ -54,7 +54,8 @@ function place(s) {
   throw new Error(`section ${s.name}: kernel.ld has no place for it`);
 }
 
-export function linkKernel(inputs) {
+// `placed`, if given, gets for each object's name the address of each of its sections (or undefined).
+export function linkKernel(inputs, placed) {
   const objects = inputs.map(readObject);
   const groups = {};
   for (const o of objects) for (const s of o.sections) { const g = place(s); if (g) (groups[g] ??= []).push(s); }
@@ -186,6 +187,7 @@ export function linkKernel(inputs) {
       out.push({name: s.name, value: addressOf(o, s), info: (s.bind << 4) | s.kind, size: s.size, section: sectionOf(o.sections[s.section])});
   for (const [n, a] of commons) out.push({name: n, value: a, info: 0x11, size: 0, section: 4});
   function sectionOf(sec) { const g = place(sec); return g === 'text' || g === 'trampoline' ? 1 : /rodata/.test(g) ? 2 : /data/.test(g) ? 3 : 4; }
+  if (placed) for (const o of objects) placed[o.name] = o.sections.map(s => s.address);
   return writeElf(image, {text, rodata, data, bss}, out.sort((a, b) => (a.info >> 4 !== 0) - (b.info >> 4 !== 0)));
 }
 

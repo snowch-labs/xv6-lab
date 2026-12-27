@@ -249,7 +249,7 @@ async function untilPrompt(machine, limit) {
     }
     machine.out += text(vm);
     const out = machine.out.slice(start);
-    if (/panic: [^\n]*\n/.test(out)) { machine.broken = true; return {out, end: {panic: explainPanic(out, machine.symbols)}}; }
+    if (/panic: [^\n]*\n/.test(out)) { machine.broken = true; return {out, end: {panic: explainPanic(out, machine.symbols, machine.lines)}}; }
     if (out.endsWith(PROMPT)) return {out: out.slice(0, -PROMPT.length), end: {prompt: true}};
     if (spent > limit) return {out, end: {timeout: true}};
     if (spent % (CHUNK * 4) === 0) { await pause(); if (stopping) return {out, end: {stopped: true}}; }
@@ -290,7 +290,7 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   const vm = WasmRiscv.new();
   vm.setup_program(new Uint8Array(built.image));
   vm.setup_filesystem(disk);
-  const machine = {vm, out: '', symbols: symbolsOf(built.image)}, start = performance.now();
+  const machine = {vm, out: '', symbols: symbolsOf(built.image), lines: built.lines}, start = performance.now();
   const boot = await untilPrompt(machine, limit * 1e6);
   const transcript = [];
   if (boot.end.prompt) for (const command of commands) {
