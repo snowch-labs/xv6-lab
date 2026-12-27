@@ -14,6 +14,7 @@ import wait from './processes/wait.mjs';
 import ownMemory from './processes/own-memory.mjs';
 import execLesson from './processes/exec.mjs';
 import execFails from './processes/exec-fails.mjs';
+import processesTask from './processes/task.mjs';
 
 const course = {
   name: 'xv6',
@@ -40,6 +41,7 @@ const course = {
     summary: 'Make processes with fork, wait for them, and run other programs.',
     lead: 'A process is a running program. Here you make new processes, and see which lines each of them runs.',
     lessons: [fork, forkResult, wait, ownMemory, execLesson, execFails],
+    task: processesTask,
   }],
 };
 

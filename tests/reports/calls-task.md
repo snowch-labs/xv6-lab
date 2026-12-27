@@ -319,6 +319,43 @@
 - Shown: `"my pid is 3, my parent is 2\nmy pid is 4, my parent is 2\nmy pid is 6, my parent is 2\n"`
 - Hint (run): Not right yet. In the second shell `ppid` is process 6, and its parent is that shell, process 5. Does `sys_getppid` give back the `pid` of `myproc()->parent`, or a number that is typed in? [expects "my pid is 6, my parent is 5"]
 
+### 3 typed in
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_getppid 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_getppid(void);
++ [SYS_getppid] sys_getppid,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_getppid(void)
++   return 3;
+```
+
+`user/user.h`:
+
+```diff
++ int getppid(void);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("getppid");
+```
+
+- Shown: `"my pid is 3, my parent is 3\nmy pid is 4, my parent is 3\nmy pid is 6, my parent is 3\n"`
+- Hint (run, general): Not right yet. Look at what `ppid` showed. It should show exactly this: [expects "my pid is 3, my parent is 2"]
+
 ### a null pointer
 
 `kernel/syscall.h`:
