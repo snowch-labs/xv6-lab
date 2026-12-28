@@ -95,7 +95,7 @@ The main README says more.
   names.
 - **Restart the server after a change.** `node serve.mjs` builds the site once, when it starts. A
   report run after a change without a restart tests the old pages.
-- **A change to `src/`, `runtime/`, `tools/` or `tests/breaks/common.mjs` reruns every report.** Run
+- **A change to `src/`, `runtime/`, `compiler/`, `tools/` or `tests/breaks/common.mjs` reruns every report.** Run
   the reports of every lesson (`tests/break-answer.mjs`) and of every task (`tests/break-lab.mjs`)
   into a scratch folder and compare them with the committed ones. Add breaks for what the change does to
   the older lessons: the reports show only the cases that their breaks try.
@@ -106,7 +106,8 @@ The main README says more.
   not contain its old text, such as `exit(3)` written as `exit( 3 )`. So a rule in `without` that
   keeps that line must ask for exactly that text, or a program that skips the run can pass (issue 19).
 - **The first hint that fits is shown.** Put a hint for one case above a wider hint that also fits it.
-  Lesson 3.3 once showed a false hint because two of its hints stood in the wrong order.
+  The first version of lesson 3.3 (giving memory back, now part of 3.2) once showed a false hint,
+  because two of its hints stood in the wrong order.
 
 ## What the reviews of Chapter 3 found
 
@@ -122,8 +123,9 @@ These are the ones for xv6:
 - **Not every page holds zeros.** A page that `sbrk` gives holds zeros. The pages of a child are
   copies of its parent's, and `exec` fills pages from the program's file.
 - **A crash hint fits only a program that still ends with `exit(0)`.** Otherwise it hides the page's
-  own words for a program that runs past the end of `main`. The lessons of `memory/` start the
-  `source` of each hint with `phase: 'crash'` with `ENDS` for this.
+  own words for a program that runs past the end of `main`. In `memory/sbrk.mjs` and
+  `memory/no-memory.mjs`, each crash hint's `source` starts with `ENDS`, defined at the top of
+  each file, for this.
 - **A stopped child is a crash, unless the fix says otherwise.** Set `expect.child` only where a
   lesson means xv6 to stop a child, as lesson 3.3 does.
 - **A lab's patterns read the file as it is, comments too.** Lesson checks remove comments first;
