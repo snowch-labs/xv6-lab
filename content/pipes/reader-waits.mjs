@@ -94,6 +94,7 @@ export default {
     without: [
       {source: String.raw`^(?<![^])(?![^]*\n    for \(int i = 0; i < 3; i\+\+\))`, text: 'Keep the child\u2019s loop as it is, `for (int i = 0; i < 3; i++)`, indented by 4 spaces: the check also runs your program with another number there.'},
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*fds\s*\[\s*1\s*\]\s*,\s*"ab", 2\s*\))`, text: 'Keep `write(fds[1], "ab", 2);` in the child: the check also runs your program with other bytes there.'},
+      {source: String.raw`\bexit\s*\(\s*0\s*\)\s*;\s*\}[^]*\bfor\s*\([^;]*;\s*\w+\s*<`, text: 'The parent reads a fixed number of times, with a `for` loop that counts. It should read until `read` gives back 0, however many pieces come: use `while (n > 0) { ... }`.'},
       {source: String.raw`\b6 bytes`, text: 'Let the program count the bytes that `read` gives back, and not show a number that you typed.'},
     ],
     hints: [

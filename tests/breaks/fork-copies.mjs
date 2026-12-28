@@ -13,5 +13,6 @@ export default answer => edited(answer, [
   ['no exit in the child', ['      exit(0);\n', '']],
   ['if and else with braces in the child', ['      if (p == (char *)-1)\n        printf("no memory\\n");\n      else\n        printf("got it\\n");\n', '      if (p == (char *)-1) {\n        printf("no memory\\n");\n      } else {\n        printf("got it\\n");\n      }\n']],
   ['the children end with exit(1)', ['        printf("got it\\n");\n      exit(0);\n', '        printf("got it\\n");\n      exit(1);\n']],
+  ['exit(1) in the no-memory branch, exit(0) last', ['      if (p == (char *)-1)\n        printf("no memory\\n");\n', '      if (p == (char *)-1) {\n        printf("no memory\\n");\n        exit(1);\n      }\n']],
   ...COMMON,
 ]);

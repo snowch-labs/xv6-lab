@@ -13,11 +13,11 @@
 // Each hint can also name `file` and `source`, a pattern that the learner's file must fit.
 
 // A C file as the patterns read it: without its comments, so that a comment that holds code, such as
-// `// acquire()`, does not count (issue 20). Strings stay, and a comment's line ends stay, so that
+// `// acquire()`, does not count (issue 20). Strings stay, a comment becomes a space, as in C, and its line ends stay, so that
 // patterns that look at the start of a line still see it. Other files, such as user/usys.pl, are read as they are.
 const C_COMMENT = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)/g;
 export const readable = files => Object.fromEntries(Object.entries(files).map(([name, text]) =>
-  [name, /\.[ch]$/.test(name) && typeof text === 'string' ? text.replace(C_COMMENT, part => /^["']/.test(part) ? part : part.replace(/[^\n]/g, '')) : text]));
+  [name, /\.[ch]$/.test(name) && typeof text === 'string' ? text.replace(C_COMMENT, part => /^["']/.test(part) ? part : part.replace(/[^\n]/g, '') + ' ') : text]));
 
 const fits = (hint, facts, files) => (!hint.message || new RegExp(hint.message).test(facts.message ?? ''))
   && (!hint.out || new RegExp(hint.out).test(facts.out ?? ''))
