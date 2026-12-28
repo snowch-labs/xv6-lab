@@ -2,7 +2,7 @@
 // The breaks of lesson 4.4's answer beyond the ones that every lesson gets.
 import {COMMON, edited} from './common.mjs';
 
-export default answer => edited(answer, [
+export default answer => [['nlink + 1, link still wrong', answer.replace('link("README", "about")', 'link("about", "README")').replace('st.nlink);', 'st.nlink + 1);')], ...edited(answer, [
   ['link with its names swapped', ['link("README", "about")', 'link("about", "README")']],
   ['link after fstat', ['  link("README", "about");\n  int fd = open("README", 0);\n  struct stat st;\n  fstat(fd, &st);\n', '  int fd = open("README", 0);\n  struct stat st;\n  fstat(fd, &st);\n  link("README", "about");\n']],
   ['two links', ['  link("README", "about");\n', '  link("README", "about");\n  link("README", "more");\n']],
@@ -15,4 +15,4 @@ export default answer => edited(answer, [
   ['no stat.h', ['#include "kernel/stat.h"\n', '']],
   ['printf below exit(0)', ['  printf("%d names\\n", st.nlink);\n  exit(0);\n', '  exit(0);\n  printf("%d names\\n", st.nlink);\n']],
   ...COMMON,
-]);
+])];

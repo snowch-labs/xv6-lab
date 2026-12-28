@@ -55,7 +55,7 @@ export default {
     '`read` gives back how many bytes it read. At the end of the file no bytes are left, and it gives back 0.',
   ],
   tries: ['Change the 4 on line 9 to 2, and the 4 on line 10 to 2. Guess what Output shows now, and then run the program.'],
-  takeaway: 'Each `read` goes on where the last one stopped. At the end of the file, `read` gives back 0.',
+  takeaway: 'The kernel keeps a position for each open file, and each `read` moves it on by the bytes that it read. At the end of the file, `read` gives back 0.',
   fix: {
     lang: 'c',
     focus: [10],
@@ -83,7 +83,7 @@ export default {
       {phase: 'output', out: '^100 bytes$', text: 'Output shows 100 bytes: the program read once, the first 100 bytes of the file. Read again, until `read` gives back 0.',
         more: 'Put line 11 in a loop that reads again: `while (n > 0) {`, then `total = total + n;` and `n = read(fd, buf, 100);`, then `}`.'},
       {phase: 'output', out: '^0 bytes$', text: 'Output shows 0 bytes. Does `total = total + n;` stand inside the braces of the loop, so that each round adds what `read` gave back?'},
-      {phase: 'output', out: '^-?\\d+ bytes$', text: 'The count is not 2059. In each round, add what `read` gave back to `total` once, and stop when `read` gives back 0.'},
+      {phase: 'output', out: '^-?\\d+ bytes$', text: 'The count is not 2059. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bprintf\s*\(`, text: 'The `printf` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.'},
     ],
     general: 'Output should show exactly this:',

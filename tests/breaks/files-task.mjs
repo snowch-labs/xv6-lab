@@ -33,6 +33,7 @@ export default (answer, given) => [
   ['argfd kept in r, then tested', edit(answer, F, '  if(argfd(0, 0, &f) < 0 || argint(1, &off) < 0)\n    return -1;\n', '  int r = argfd(0, 0, &f);\n  argint(1, &off);\n  if(r < 0)\n    return -1;\n')],
   ['a comment that names argfd, no test', edit(edit(answer, F, CHECKS, '  // if argfd() fails, f is not set\n  argfd(0, 0, &f);\n  argint(1, &off);\n  if(off < 0 || f->type != FD_INODE)\n    return -1;\n'), F, 'sys_lseek(void)\n{', 'sys_lseek(void)\n{')],
   ['the tests in one if', edit(answer, F, CHECKS, '  if(argfd(0, 0, &f) < 0 || argint(1, &off) < 0 || off < 0 || f->type != FD_INODE)\n    return -1;\n')],
+  ['the lock before the type test, no iunlock on its return', edit(answer, F, CHECKS + LOCKED, '  if(argfd(0, 0, &f) < 0 || argint(1, &off) < 0)\n    return -1;\n  if(off < 0)\n    return -1;\n  ilock(f->ip);\n  if(f->type != FD_INODE)\n    return -1;\n  f->off = off;\n  iunlock(f->ip);\n')],
   ['no #define SYS_lseek', {...answer, 'kernel/syscall.h': given['kernel/syscall.h']}],
   ['no extern line', edit(answer, 'kernel/syscall.c', 'extern uint64 sys_lseek(void);\n', '')],
   ['no line in the table', edit(answer, 'kernel/syscall.c', '[SYS_lseek]   sys_lseek,\n', '')],

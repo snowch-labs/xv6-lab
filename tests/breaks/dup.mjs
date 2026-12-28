@@ -6,6 +6,7 @@ export default answer => edited(answer, [
   ['b from a second open', ['  int b = dup(a);\n', '  int b = open("log", how);\n']],
   ['b from an open of O_WRONLY only', ['  int b = dup(a);\n', '  int b = open("log", O_WRONLY);\n']],
   ['b = a', ['  int b = dup(a);\n', '  int b = a;\n']],
+  ['b = 3', ['  int b = dup(a);\n', '  int b = 3;\n']],
   ['both writes through a', ['write(b, "two\\n", 4)', 'write(a, "two\\n", 4)']],
   ['one write of both lines', ['  write(a, "one\\n", 4);\n  write(b, "two\\n", 4);\n', '  write(a, "one\\ntwo\\n", 8);\n']],
   ['dup(a) after the first write', ['  int b = dup(a);\n  write(a, "one\\n", 4);\n', '  write(a, "one\\n", 4);\n  int b = dup(a);\n']],

@@ -79,6 +79,7 @@ export default {
 `),
     expect: {out: '2 names'},
     without: [
+      {source: String.raw`\bnlink\s*[-+*/]|[-+*/]\s*st\s*\.\s*nlink\b`, text: 'Show `st.nlink` as `fstat` gives it, without adding to it: the program should show how many names the file really has.'},
       {source: String.raw`"2 names`, text: 'Keep `printf("%d names\\n", st.nlink);`: the program should show the number that `fstat` gives.'},
       {source: String.raw`^(?<![^])(?![^]*\bst\s*\.\s*nlink\b)`, text: 'Keep `st.nlink` in the `printf`: the program should show the number that `fstat` gives.'},
       {source: String.raw`^(?<![^])(?![^]*\bfstat\s*\()`, text: 'Keep `fstat(fd, &st);`: it fills in the facts about the file.'},

@@ -669,7 +669,7 @@ main(void)
 ```
 
 - Output: `"1959 bytes\n"`
-- Hint (output): The count is not 2059. In each round, add what `read` gave back to `total` once, and stop when `read` gives back 0.
+- Hint (output): The count is not 2059. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.
 
 ### the add after the loop
 
@@ -719,7 +719,7 @@ main(void)
 ```
 
 - Output: `"2000 bytes\n"`
-- Hint (output): The count is not 2059. In each round, add what `read` gave back to `total` once, and stop when `read` gives back 0.
+- Hint (output): The count is not 2059. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.
 
 ### while (n >= 0)
 
@@ -818,6 +818,30 @@ main(void)
 - Output: `"2059 bytes\n"`
 - PASS (pass): The loop read on until `read` gave back 0, and added up every byte of the file.
 
+### two reads, no loop
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char buf[100];
+  int fd = open("README", 0);
+  int total = 0;
+  int n = read(fd, buf, 100);
+  total = total + n;
+  n = read(fd, buf, 100);
+  total = total + n;
+  printf("%d bytes\n", total);
+  exit(0);
+}
+```
+
+- Output: `"200 bytes\n"`
+- Hint (output): The count is not 2059. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.
+
 ### total = n
 
 ```c
@@ -841,7 +865,7 @@ main(void)
 ```
 
 - Output: `"59 bytes\n"`
-- Hint (output): The count is not 2059. In each round, add what `read` gave back to `total` once, and stop when `read` gives back 0.
+- Hint (output): The count is not 2059. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.
 
 ### the number typed
 

@@ -643,6 +643,80 @@ main(void)
 - Output: `"opened 20 times\n"`
 - Hint (without): Keep the check `if (fd < 0)`: it says when `open` fails.
 
+### the check emptied, no close
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int fd = open("README", 0);
+    if (fd < 0) {
+    }
+    n++;
+  }
+  printf("opened %d times\n", n);
+  exit(0);
+}
+```
+
+- Output: `"opened 20 times\n"`
+- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check: when an `open` fails, the program should say so and end there.
+
+### continue in the check, no close
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int fd = open("README", 0);
+    if (fd < 0) {
+      continue;
+    }
+    n++;
+  }
+  printf("opened %d times\n", n);
+  exit(0);
+}
+```
+
+- Output: `"opened 13 times\n"`
+- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check: when an `open` fails, the program should say so and end there.
+
+### no printf of open failed, no close
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int fd = open("README", 0);
+    if (fd < 0) {
+      exit(1);
+    }
+    n++;
+  }
+  printf("opened %d times\n", n);
+  exit(0);
+}
+```
+
+- Output: `""`
+- Hint (status): The program ended with exit status 1, at the `exit(1);` of the check: an `open` failed. A process has room for 16 descriptors. Give each one back with `close(fd);` inside the braces of the `for`.
+
 ### no exit(1)
 
 ```c
@@ -667,7 +741,7 @@ main(void)
 ```
 
 - Output: `"opened 20 times\n"`
-- PASS (pass): Each round closed its descriptor, so the next `open` could get the same number again.
+- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check: when an `open` fails, the program should say so and end there.
 
 ### i < 13
 
@@ -776,7 +850,7 @@ main(void)
 ```
 
 - Output: `"opened 40 times\n"`
-- Hint (output): The count is not 20. Keep `n++;` inside the braces of the `for`, once, so that each round adds 1.
+- Hint (output): The count is not 20. In each of the 20 rounds, the program should open the file and add 1 to `n`, once.
 
 ### the braces of the for on their own line
 

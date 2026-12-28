@@ -46,6 +46,8 @@ main(void)
   printf("then: [%s]\\n", b);
   printf("console: %d\\n",
          lseek(0, 0));
+  printf("again: %d\\n",
+         lseek(0, 0));
   exit(0);
 }
 `;
@@ -72,15 +74,15 @@ export default {
       'Then `seekdup`:',
       {code: seekdup},
       'They should show this:',
-      {code: '$ seektest\n0 [xv6 ] [xv6 ]\nat 9: [re-i]\n$ seekdup\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1'},
-      '`seektest` reads 4 bytes, puts the position back at 0, and reads the same 4 bytes again. Then it puts the position at byte 9, and reads from there. In `seekdup`, `lseek` moves the position through `fd`, and the `read` through `d` starts there, because the two share it, as lesson {dup} showed. Descriptor 9 is not open, and descriptor 0 is the console, not a file on the disk: `lseek` gives back -1 for those, and for a position less than 0, and then the position stays where it was.',
-      {strong: 'What to change:', text: 'in `kernel/sysfile.c`, write `sys_lseek`. Get the open file with `argfd(0, 0, &f)`, as `sys_read` does, and the position with `argint(1, &off)`. Give back -1 when `argfd` gives back -1, when `off` is less than 0, and when `f->type` is not `FD_INODE`, which means a file on the disk. Otherwise put `off` into `f->off`, and give back `off`, the new position. `fileread` changes `f->off` only while it holds the lock of the file\u2019s inode: do the same, with `ilock(f->ip);` before and `iunlock(f->ip);` after. Then add the call as in Chapter 1\u2019s task (`kernel/syscall.h`, `kernel/syscall.c`, `user/user.h`, `user/usys.pl`), with `int lseek(int, int);` in `user/user.h`.'},
+      {code: '$ seektest\n0 [xv6 ] [xv6 ]\nat 9: [re-i]\n$ seekdup\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1'},
+      '`seektest` reads 4 bytes, puts the position back at 0, and reads the same 4 bytes again. Then it puts the position at byte 9, and reads from there. In `seekdup`, `lseek` moves the position through `fd`, and the `read` through `d` starts there, because the two share it, as lesson {dup} showed. Descriptor 9 is not open, and descriptor 0 is the console, not a file on the disk: `lseek` gives back -1 for those, and for a position less than 0, and then the position stays where it was. The last line asks about the console again: a `sys_lseek` that gives back -1 while it holds the lock of an inode leaves it locked, and the second call would wait for that lock for ever.',
+      {strong: 'What to change:', text: 'in `kernel/sysfile.c`, write `sys_lseek`. Get the open file with `argfd(0, 0, &f)`, as `sys_read` does, and the position with `argint(1, &off)`. Give back -1 when `argfd` gives back -1, when `off` is less than 0, and when `f->type` is not `FD_INODE`, which means a file on the disk. Otherwise put `off` into `f->off`, and give back `off`, the new position. `fileread` changes `f->off` only while it holds the lock of the file\u2019s inode: do the same, with `ilock(f->ip);` before and `iunlock(f->ip);` after, and let no `return` skip the `iunlock`. Then add the call as in Chapter 1\u2019s task (`kernel/syscall.h`, `kernel/syscall.c`, `user/user.h`, `user/usys.pl`), with `int lseek(int, int);` in `user/user.h`.'},
       {strong: 'The C here:', text: '`struct file *f;` is a pointer to an open file, and `f->off` is its field `off`. `argfd(0, 0, &f)` reads the first argument as a descriptor: it gives back -1 when the process has no open file there, and otherwise puts that open file into `f`. `argint(1, &off)` puts the second argument into `off`. In the programs, `printf` writes the text in `a` where `%s` stands, up to the byte 0 that `a[4] = 0;` put there.'},
     ],
     files: ['kernel/sysfile.c', 'kernel/syscall.h', 'kernel/syscall.c', 'user/user.h', 'user/usys.pl'],
     programs: [{name: 'seektest', source: seektest}, {name: 'seekdup', source: seekdup}],
     commands: ['seektest', 'seekdup'],
-    expect: ['0 [xv6 ] [xv6 ]\nat 9: [re-i]', 'dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1'],
+    expect: ['0 [xv6 ] [xv6 ]\nat 9: [re-i]', 'dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1'],
     require: [
       {file: 'kernel/syscall.h', distinct: String.raw`^\s*#\s*define\s+SYS_\w+\s+(\d+)`, text: 'Two calls in `kernel/syscall.h` have the same number now, so the table in `kernel/syscall.c` has one function for both, and the other call is lost. Give `SYS_lseek` a number that no other call has, such as 22.'},
       {file: 'user/user.h', source: String.raw`\blseek\s*\([^)]*\)\s*;`, text: 'Output is right, but `user/user.h` does not declare `lseek`. Programs know the calls from `user/user.h`: add `int lseek(int, int);` with the others.'},
@@ -105,7 +107,6 @@ export default {
       {stage: 'run', out: String.raw`then: \[is a\]`, text: 'After `lseek(fd, -1)`, the `read` got nothing, so the position moved. A position less than 0 should leave it where it was: give back -1 before you change `f->off`.'},
       {stage: 'run', out: String.raw`console: (?!-1(?:\n|$))`, text: '`lseek(0, 0)` should give back -1: descriptor 0 is the console, a device, and it has no position. Give back -1 when `f->type` is not `FD_INODE`.'},
       {stage: 'panic', where: '^sys_lseek', text: 'The kernel stopped inside `sys_lseek`: it used an address that it may not use. Does `sys_lseek` give back -1 when `argfd` gives back -1, before it uses `f`?'},
-      {stage: 'panic', message: '^ilock$', text: 'The kernel stopped in `ilock`. Call `ilock(f->ip)` only after the test of `f->type`, for a file on the disk.'},
     ],
     solution: {
       why: '`sys_lseek` checks the descriptor, the position and the kind of file, and then sets the position of the open file while it holds the inode\u2019s lock. The next `read`, through any descriptor that shares the open file, starts there.',

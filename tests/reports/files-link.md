@@ -417,6 +417,28 @@ main(void)
 - Output: `""`
 - Hint (output): The `printf` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.
 
+### nlink + 1, link still wrong
+
+```c
+#include "kernel/types.h"
+#include "kernel/stat.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  link("about", "README");
+  int fd = open("README", 0);
+  struct stat st;
+  fstat(fd, &st);
+  printf("%d names\n", st.nlink + 1);
+  exit(0);
+}
+```
+
+- Output: `"2 names\n"`
+- Hint (without): Show `st.nlink` as `fstat` gives it, without adding to it: the program should show how many names the file really has.
+
 ### link with its names swapped
 
 ```c

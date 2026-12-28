@@ -11,6 +11,7 @@ export default answer => edited(answer, [
   ['a loop of 21 reads', ['  int n = read(fd, buf, 100);\n  while (n > 0) {\n    total = total + n;\n    n = read(fd, buf, 100);\n  }\n', '  for (int i = 0; i < 21; i++) {\n    int n = read(fd, buf, 100);\n    total = total + n;\n  }\n']],
   ['a while loop with the read in its test', ['  int n = read(fd, buf, 100);\n  while (n > 0) {\n    total = total + n;\n    n = read(fd, buf, 100);\n  }\n', '  int n;\n  while ((n = read(fd, buf, 100)) > 0)\n    total = total + n;\n']],
   ['total += n', ['total = total + n;', 'total += n;']],
+  ['two reads, no loop', ['  while (n > 0) {\n    total = total + n;\n    n = read(fd, buf, 100);\n  }\n', '  total = total + n;\n  n = read(fd, buf, 100);\n  total = total + n;\n']],
   ['total = n', ['total = total + n;', 'total = n;']],
   ['the number typed', ['printf("%d bytes\\n", total)', 'printf("2059 bytes\\n")']],
   ['read(fd, buf, 99) in the loop', ['    n = read(fd, buf, 100);\n', '    n = read(fd, buf, 99);\n']],

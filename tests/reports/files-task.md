@@ -42,7 +42,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### no lock
@@ -82,7 +82,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `sys_lseek` changes `f->off` without the lock of the file’s inode. Another process with the same open file, after a `fork`, could be in `fileread` at that moment, and move the position too. Call `ilock(f->ip);` before the change and `iunlock(f->ip);` after it, as `fileread` does. (goes to kernel/sysfile.c)
 
 ### no lock, the brace on the line of sys_lseek
@@ -122,7 +122,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `sys_lseek` changes `f->off` without the lock of the file’s inode. Another process with the same open file, after a `fork`, could be in `fileread` at that moment, and move the position too. Call `ilock(f->ip);` before the change and `iunlock(f->ip);` after it, as `fileread` does. (goes to kernel/sysfile.c)
 
 ### locked, the brace on the line of sys_lseek
@@ -164,7 +164,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### the lock taken after the change
@@ -206,7 +206,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `sys_lseek` changes `f->off` without the lock of the file’s inode. Another process with the same open file, after a `fork`, could be in `fileread` at that moment, and move the position too. Call `ilock(f->ip);` before the change and `iunlock(f->ip);` after it, as `fileread` does. (goes to kernel/sysfile.c)
 
 ### a comment with ilock( above the change, no lock
@@ -247,7 +247,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `sys_lseek` changes `f->off` without the lock of the file’s inode. Another process with the same open file, after a `fork`, could be in `fileread` at that moment, and move the position too. Call `ilock(f->ip);` before the change and `iunlock(f->ip);` after it, as `fileread` does. (goes to kernel/sysfile.c)
 
 ### locked, f->off=off with no spaces
@@ -289,7 +289,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### no iunlock
@@ -414,7 +414,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [is a]\nat 9: [ re-]\ndup: [xv6 ]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [is a]\nat 9: [ re-]\ndup: [xv6 ]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: -1\nagain: -1\n"`
 - Hint (run): Not right yet. The second `read` went on at byte 4: `lseek` did not move the position. Put `off` into `f->off`. [expects "0 [xv6 ] [xv6 ]\nat 9: [re-i]"]
 
 ### gives back 0
@@ -455,7 +455,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 0: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 0: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (run): Not right yet. The position moved, but `lseek` should give back the new position: 0 for `lseek(fd, 0)`, and 9 for `lseek(fd, 9)`. Give back `off`. [expects "0 [xv6 ] [xv6 ]\nat 9: [re-i]"]
 
 ### no test of argfd
@@ -498,7 +498,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `sys_lseek` does not test what `argfd` gives back. When the descriptor is not open, `argfd` gives back -1 and does not set `f`, so `f` holds no open file. Give back -1 then, before you use `f`: `if(argfd(0, 0, &f) < 0)` and `return -1;`. (goes to kernel/sysfile.c)
 
 ### no test of off < 0
@@ -540,8 +540,8 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: -1\n"`
-- Hint (run): Not right yet. After `lseek(fd, -1)`, the `read` got nothing, so the position moved. A position less than 0 should leave it where it was: give back -1 before you change `f->off`. [expects "dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1"]
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: -1\nagain: -1\n"`
+- Hint (run): Not right yet. After `lseek(fd, -1)`, the `read` got nothing, so the position moved. A position less than 0 should leave it where it was: give back -1 before you change `f->off`. [expects "dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1"]
 
 ### no test of the type
 
@@ -582,8 +582,8 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: 0\n"`
-- Hint (run): Not right yet. `lseek(0, 0)` should give back -1: descriptor 0 is the console, a device, and it has no position. Give back -1 when `f->type` is not `FD_INODE`. [expects "dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1"]
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: 0\nagain: 0\n"`
+- Hint (run): Not right yet. `lseek(0, 0)` should give back -1: descriptor 0 is the console, a device, and it has no position. Give back -1 when `f->type` is not `FD_INODE`. [expects "dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1"]
 
 ### the type test the wrong way
 
@@ -624,7 +624,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"-1 [xv6 ] [is a]\nat -1: [ re-]\ndup: [xv6 ]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: 0\n"`
+- Shown: `"-1 [xv6 ] [is a]\nat -1: [ re-]\ndup: [xv6 ]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: 0\nagain: 0\n"`
 - Hint (run): Not right yet. `lseek(fd, 0)` gave back -1 for README, which is open, and the position did not move. Look at the tests in `sys_lseek`: -1 is only for a descriptor that is not open, a position less than 0, and a `f->type` that is not `FD_INODE`. [expects "0 [xv6 ] [xv6 ]\nat 9: [re-i]"]
 
 ### off <= 0
@@ -666,7 +666,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"-1 [xv6 ] [is a]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"-1 [xv6 ] [is a]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (run): Not right yet. `lseek(fd, 0)` gave back -1 for README, which is open, and the position did not move. Look at the tests in `sys_lseek`: -1 is only for a descriptor that is not open, a position less than 0, and a `f->type` that is not `FD_INODE`. [expects "0 [xv6 ] [xv6 ]\nat 9: [re-i]"]
 
 ### uint off
@@ -708,8 +708,8 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: -1\n"`
-- Hint (run): Not right yet. After `lseek(fd, -1)`, the `read` got nothing, so the position moved. A position less than 0 should leave it where it was: give back -1 before you change `f->off`. [expects "dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1"]
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [is a]\nconsole: -1\nagain: -1\n"`
+- Hint (run): Not right yet. After `lseek(fd, -1)`, the `read` got nothing, so the position moved. A position less than 0 should leave it where it was: give back -1 before you change `f->off`. [expects "dup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1"]
 
 ### the position added, not set
 
@@ -750,7 +750,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [is a]\nat 9: [ment]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [is a]\nat 9: [ment]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (run): Not right yet. The second `read` went on at byte 4. `f->off += off` adds `off` to the position, and `lseek(fd, 0)` adds 0. Put the position at `off` with `=`. [expects "0 [xv6 ] [xv6 ]\nat 9: [re-i]"]
 
 ### the type test with FD_DEVICE
@@ -792,7 +792,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### the lock before the type test
@@ -835,7 +835,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### argfd tested alone, argint not tested
@@ -877,7 +877,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### argfd kept in r, then tested
@@ -921,7 +921,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### a comment that names argfd, no test
@@ -965,7 +965,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `sys_lseek` does not test what `argfd` gives back. When the descriptor is not open, `argfd` gives back -1 and does not set `f`, so `f` holds no open file. Give back -1 then, before you use `f`: `if(argfd(0, 0, &f) < 0)` and `return -1;`. (goes to kernel/sysfile.c)
 
 ### the tests in one if
@@ -1006,8 +1006,51 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
+
+### the lock before the type test, no iunlock on its return
+
+`kernel/sysfile.c`:
+
+```diff
++ sys_lseek(void)
++   if(argfd(0, 0, &f) < 0 || argint(1, &off) < 0)
++   if(off < 0)
++   ilock(f->ip);
++   if(f->type != FD_INODE)
++   f->off = off;
++   iunlock(f->ip);
++   return off;
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_lseek  22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_lseek(void);
++ [SYS_lseek]   sys_lseek,
+```
+
+`user/user.h`:
+
+```diff
++ int lseek(int, int);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("lseek");
+```
+
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Hint (run, general): `seekdup` did not end. The shell did not come back. Does your system call wait for something, or loop?
 
 ### no #define SYS_lseek
 
@@ -1124,7 +1167,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"3 seektest: unknown sys call 22\n-1 [xv6 ] [is a]\n3 seektest: unknown sys call 22\nat -1: [ re-]\n4 seekdup: unknown sys call 22\ndup: [xv6 ]\n4 seekdup: unknown sys call 22\nclosed: -1\n4 seekdup: unknown sys call 22\nnegative: -1\nthen: [is a]\n4 seekdup: unknown sys call 22\nconsole: -1\n"`
+- Shown: `"3 seektest: unknown sys call 22\n-1 [xv6 ] [is a]\n3 seektest: unknown sys call 22\nat -1: [ re-]\n4 seekdup: unknown sys call 22\ndup: [xv6 ]\n4 seekdup: unknown sys call 22\nclosed: -1\n4 seekdup: unknown sys call 22\nnegative: -1\nthen: [is a]\n4 seekdup: unknown sys call 22\nconsole: -1\n4 seekdup: unknown sys call 22\nagain: -1\n"`
 - Hint (run): Not right yet. xv6 says `unknown sys call`: the table `syscalls[]` in `kernel/syscall.c` has no function at the number that the stub put into `a7`. Add `[SYS_lseek]   sys_lseek,` to the table. [expects "0 [xv6 ] [xv6 ]\nat 9: [re-i]"]
 
 ### no sys_lseek
@@ -1226,7 +1269,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `user/user.h` does not declare `lseek`. Programs know the calls from `user/user.h`: add `int lseek(int, int);` with the others. (goes to user/user.h)
 
 ### number 21, the number of close
@@ -1268,7 +1311,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Not right yet. Two calls in `kernel/syscall.h` have the same number now, so the table in `kernel/syscall.c` has one function for both, and the other call is lost. Give `SYS_lseek` a number that no other call has, such as 22. (goes to kernel/syscall.h)
 
 ### entry in usys.pl twice
@@ -1353,7 +1396,7 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - PASS: Done. The kernel can now move the position of an open file. The `read` after `lseek` started where it was put, also through the descriptor from `dup`.
 
 ### int lseek(); in user.h
@@ -1395,6 +1438,6 @@
 + entry("lseek");
 ```
 
-- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\n"`
+- Shown: `"0 [xv6 ] [xv6 ]\nat 9: [re-i]\ndup: [is a]\nclosed: -1\nnegative: -1\nthen: [ re-]\nconsole: -1\nagain: -1\n"`
 - Hint (require, general): Almost. Output is right, but `user/user.h` declares `lseek` without its two `int`s, so the compiler cannot check that a program gives it a descriptor and a position. Declare it as `int lseek(int, int);`. (goes to user/user.h)
 
