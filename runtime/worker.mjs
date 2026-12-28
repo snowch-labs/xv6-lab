@@ -158,7 +158,7 @@ async function run(limit = 60) {
   // The program's own process: the machine stands in its exec(). Its exit status is the run's.
   // A child may end with another status, which only the parent's wait() sees.
   const own = k.pid();
-  let out = '', end, done = false, status = 0, spent = 0, table;
+  let out = '', end, done = false, status = 0, spent = 0, rounds = 0, table;
   // getpid(): the first time that a process of the program calls it, the run keeps a snapshot of
   // the process table, so that a lesson can show the state of each process at that moment.
   // After the snapshot the machine no longer stops there, so that a program that calls getpid()
@@ -185,12 +185,14 @@ async function run(limit = 60) {
         try { out += text(vm); } catch {}
         break;
       }
-      spent += RUN;
+      // The cycles that really ran: a stop at a breakpoint comes before RUN of them.
+      spent += vm.last_cycles();
+      rounds++;
       out += text(vm);
       if (done && out.includes(PROMPT)) end = {status};
       else if (out.length > 20000) end = {output: true};
       else if (spent > cycles) end = {timeout: true};
-      else if (spent % CHUNK === 0) { await pause(); if (stopping) end = {stopped: true}; }
+      else if (rounds % (CHUNK / RUN) === 0) { await pause(); if (stopping) end = {stopped: true}; }
     }
   } finally { if (!poisoned) vm.free(); }
   // The shell's prompt shows when the first process ends, and may stand between lines of
