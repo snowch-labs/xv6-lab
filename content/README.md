@@ -85,6 +85,58 @@ Make the runtime's files (`sh tools/runtime-assets.sh`), start `node serve.mjs`,
 `node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/CHAPTER/LESSON/` for each lesson.
 The main README says more.
 
+- **The runtime's files without the toolchain.** If you do not change the runtime, download the
+  files of the live version into `runtime/` (they are not in git) instead of building them:
+  `fs.bin headers.json kernel-objects.tar kernel-sources.json kernel.bin tcc.wasm user-base.bin
+  riscv_emu_rust_wasm.js riscv_emu_rust_wasm_bg.wasm`, the source archives `xv6-source.tar.gz
+  riscv-rust-source.tar.gz tcc-source.tar.gz`, and the licence files `LICENSE.txt LICENSE-xv6.txt
+  LICENSE-riscv-rust.txt LICENSES-runtime-dependencies.txt COPYING-TCC.txt NOTICE-tcc.txt`, from
+  `https://snowch-labs.github.io/xv6-lab/runtime/vX/`, where `vX` is the version that `build.mjs`
+  names.
+- **Restart the server after a change.** `node serve.mjs` builds the site once, when it starts. A
+  report run after a change without a restart tests the old pages.
+- **A change to `src/`, `runtime/`, `compiler/`, `tools/` or `tests/breaks/common.mjs` reruns every report.** Run
+  the reports of every lesson (`tests/break-answer.mjs`) and of every task (`tests/break-lab.mjs`)
+  into a scratch folder and compare them with the committed ones. Add breaks for what the change does to
+  the older lessons: the reports show only the cases that their breaks try.
+- **Lines inside a block are not broken by the script.** `tests/break-answer.mjs` deletes, doubles
+  and swaps only the lines indented by two spaces. Add the lines of a child's or a loop's block to
+  the lesson's own breaks.
+- **An `also` run needs its old text exactly.** The page skips an `also` item when the program does
+  not contain its old text, such as `exit(3)` written as `exit( 3 )`. So a rule in `without` that
+  keeps that line must ask for exactly that text, or a program that skips the run can pass (issue 19).
+- **The first hint that fits is shown.** Put a hint for one case above a wider hint that also fits it.
+  The first version of lesson 3.3 (giving memory back, now part of 3.2) once showed a false hint,
+  because two of its hints stood in the wrong order.
+
+## What the reviews of Chapter 3 found
+
+The general lessons are in the shared guide, under
+[Checks and hints that stay true](https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/course-design-guide.md#checks-and-hints-that-stay-true).
+These are the ones for xv6:
+
+- **xv6 checks whole pages, not bytes.** A process can use the rest of a page past the bytes that
+  `sbrk` gave it. So a statement for every case says "an address in none of its pages", not "past
+  the end of its memory". (Lesson 3.3 may say "past the end", because there the end is the end of a
+  page.) The guard page below the stack is in the process's memory, and xv6 still stops a write
+  there.
+- **Not every page holds zeros.** A page that `sbrk` gives holds zeros. The pages of a child are
+  copies of its parent's, and `exec` fills pages from the program's file.
+- **A crash hint fits only a program that still ends with `exit(0)`.** Otherwise it hides the page's
+  own words for a program that runs past the end of `main`. In `memory/sbrk.mjs` and
+  `memory/no-memory.mjs`, each crash hint's `source` starts with `ENDS`, defined at the top of
+  each file, for this.
+- **A stopped child is a crash, unless the fix says otherwise.** Set `expect.child` only where a
+  lesson means xv6 to stop a child, as lesson 3.3 does.
+- **A lab's patterns read the file as it is, comments too.** Lesson checks remove comments first;
+  lab checks do not. Match the shape of code, such as `for (` and not the word "for", and start at the
+  function's own `{` (see `UNLOCKED` in `memory/task.mjs`). A comment that holds code, such as
+  `// acquire()`, can still fool a pattern (issue 20).
+- **A change to `kernel/defs.h` builds almost every kernel file again.** Almost every kernel file
+  includes it. In Chapter 3's task a check took about 12 seconds with a change to `defs.h`, and about
+  8 with the declaration in `sysproc.c` instead. The task still uses `defs.h`, where xv6 declares
+  its functions.
+
 ## Fields
 
 | Field | What it holds |
