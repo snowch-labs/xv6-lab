@@ -63,7 +63,7 @@ sys_getpid(void)
 `,
     lab: {file: 'kernel/sysproc.c', from: GETPID, programs: [{name: 'g', source: g}], commands: ['g'], limit: 100, expect: ['3'],
       hints: [
-        {stage: 'run', out: '^0\\n?$', file: 'kernel/sysproc.c', source: String.raw`\breturn\s+0\s*;`, text: 'Output shows 0: `sys_getpid` gives back 0, and `syscall()` puts what it gives back into the saved `a0`, which the program gets. The ID in `a1` is lost. What should the function give back?',
+        {stage: 'run', out: '^0\\n?$', file: 'kernel/sysproc.c', source: String.raw`sys_getpid\s*\(\s*void\s*\)\s*\{[^}]*\breturn\s+0\s*;`, text: 'Output shows 0: `sys_getpid` gives back 0. `syscall()` puts what it gives back into the saved `a0`, over anything that `sys_getpid` put in a register itself, and the program gets that. What should the function give back?',
           more: 'Give back the ID: `return p->pid;`.'},
         {stage: 'run', text: 'The program gets what `sys_getpid` gives back, through the saved `a0`. Give back `p->pid`.'},
       ]},

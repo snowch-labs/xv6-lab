@@ -82,6 +82,9 @@ function draw() {
   $('reset').hidden = same(code.value, given[record.mode]);
   if (working) scrollBy({top: code.getBoundingClientRect().top - top, behavior: 'instant'});
   $('reset').textContent = fixing() ? 'Reset this program' : 'Reset example';
+  // A kernel lesson's example and program to fix can be parts of different files.
+  const label = article.querySelector('label[for=program]');
+  if (label?.dataset.fix) label.textContent = fixing() ? label.dataset.fix : label.dataset.example;
   $('done').hidden = !record.done;
   end?.show();
   $('run').textContent = fixing() ? 'Run and check' : 'Run';

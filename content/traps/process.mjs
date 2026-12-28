@@ -60,7 +60,7 @@ export default {
     focus: [4, 5, 6, 7],
     goal: ['`getpid()` should give back the ID of the process that calls it. The page runs `g` again. Its two processes should print their own IDs:', {code: '3\n4'},
       'Output shows the parent\u2019s ID twice.',
-      {strong: 'The C here:', text: 'A `static` variable in a function is made once, and keeps its value from one call to the next. It starts as 0, here a pointer to nothing.'}],
+      {strong: 'The C here:', text: '`uint64` is xv6\u2019s name for a 64-bit number without a sign. A `static` variable in a function is made once, and keeps its value from one call to the next. It starts as 0, here a pointer to nothing.'}],
     program: `uint64
 sys_getpid(void)
 {

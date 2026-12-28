@@ -133,3 +133,17 @@ sys_getpid(void)
 - Output: `"3\n4\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): Each call asks `myproc()` which process called, so parent and child each get their own ID.
 
+### a null pointer
+
+```c
+uint64
+sys_getpid(void)
+{
+  struct proc *p = 0;
+  return p->pid;
+}
+```
+
+- Output: `"scause 0x000000000000000d\nsepc=0x0000000080003aa0 stval=0x0000000000000038\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
+- Hint (panic): The kernel stopped with a panic, at line 5 of these lines. It says `kerneltrap`: a load from an address that the page table does not map, or does not let it read. It happened in `sys_getpid`. (general)
+

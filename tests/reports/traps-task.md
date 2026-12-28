@@ -563,7 +563,7 @@
 ```
 
 - Shown: `"calls 6\nchild 2 0\nloop 6 1\nother -1\ncalls 6\nchild 2 0\nloop 6 1\nother -1\n"`
-- Hint (run): Not right yet. Three calls came between `a` and `b`, the `trapcount` call of line 4 too. Does the kernel add 1 for each system call, once, in the branch where `scause` is 8? [expects "calls 3\nchild 1 0\nloop 3 1\nother -1"]
+- Hint (run): Not right yet. Three calls came between `a` and `b`, the `trapcount` call of line 10 too. Does the kernel add 1 for each system call, once, in the branch where `scause` is 8? [expects "calls 3\nchild 1 0\nloop 3 1\nother -1"]
 
 ### calls counted in syscall()
 
@@ -1680,4 +1680,68 @@
 
 - Shown: `"calls 3\nchild 1 0\nloop 3 1\nother -1\ncalls 3\nchild 25 0\nloop 3 1\nother -1\n"`
 - Hint (run): Not right yet. The child’s count did not start at 0. Is the count in a variable that all processes share? It must be in `struct proc`. Or the child kept a count from before: xv6 gives a new process the `struct proc` of one that has ended, and `fork()` copies some fields. Set both counts to 0 in `allocproc()` in `kernel/proc.c`, and do not copy them in `fork()`. [expects "calls 3\nchild 1 0\nloop 3 1\nother -1"]
+
+### calls counted after syscall()
+
+`kernel/proc.h`:
+
+```diff
++   int calls;                   // System calls made
++   int intrs;                   // Interrupts from user mode
+```
+
+`kernel/trap.c`:
+
+```diff
++     p->calls++;
++     p->intrs++;
+```
+
+`kernel/proc.c`:
+
+```diff
++   p->calls = 0;
++   p->intrs = 0;
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_trapcount 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_trapcount(void);
++ [SYS_trapcount] sys_trapcount,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_trapcount(void)
++   int which;
++   if(argint(0, &which) < 0)
++   if(which == 0)
++     return myproc()->calls;
++   if(which == 1)
++     return myproc()->intrs;
++   return -1;
+```
+
+`user/user.h`:
+
+```diff
++ int trapcount(int);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("trapcount");
+```
+
+- Shown: `"calls 3\nchild 0 0\nloop 3 1\nother -1\ncalls 3\nchild 0 0\nloop 3 1\nother -1\n"`
+- Hint (run): Not right yet. The child’s first `trapcount(0)` gave back 0: it did not count itself. A call should count when it comes in: add 1 in `usertrap()`, in the branch where `scause` is 8, before `syscall()` runs the call. [expects "calls 3\nchild 1 0\nloop 3 1\nother -1"]
 

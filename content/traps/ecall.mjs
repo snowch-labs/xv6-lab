@@ -31,7 +31,7 @@ export default {
   title: 'A call enters the kernel',
   objective: 'Say when a program enters the kernel, and how the kernel knows why.',
   intro: [
-    'A program cannot jump into the kernel. For a system call it runs the instruction `ecall`, and the processor goes on in the kernel, at one place: the function `usertrap()` in `kernel/trap.c`. The register `scause` says why it came, and `r_scause()` reads it.',
+    'A program cannot jump into the kernel. For a system call it runs the instruction `ecall`, and the processor goes on in the kernel, always at the same place: a few lines of assembly, `uservec` in `kernel/trampoline.S`, which save the program\u2019s registers and call the function `usertrap()` in `kernel/trap.c`. The register `scause` says why the program came in, and `r_scause()` reads it.',
     'In this chapter you change xv6 itself. These lines are in `usertrap()`, and lines 2 to 4 are new: they print `scause` each time the program `loop` comes into the kernel.',
     {strong: 'The C here:', text: '`p` points to the process that came in. `p->name` is its name, and `p->name[0]` the first character of it: no other process here has a name that starts with `l`. The kernel\u2019s `printf` writes to the console, as a program\u2019s does, and `%p` shows a number in hex, with 16 digits.'},
   ],
@@ -65,23 +65,24 @@ export default {
   why: [
     {list: [
       '`0x0000000000000008`, at the end, came twice: `getpid` and `exit`. Each runs `ecall`, and 8 means a system call from a program.',
-      '`0x8000000000000001` came while `loop` added up numbers. Its top bit says that it is an interrupt, not something that the program did. The machine\u2019s timer goes off at each tick, and its code sends the kernel this interrupt.',
+      '`0x8000000000000001` came while `loop` added up numbers. Its top bit says that it is an interrupt, not something that the program did, and 1 says which: a software interrupt. The machine\u2019s timer goes off at each tick, and xv6\u2019s timer code, which runs in machine mode, sends the kernel this interrupt.',
     ]},
-    'So a program enters the kernel at `usertrap()` for more than one reason, and `scause` tells them apart. The lines below these in `usertrap()` choose what to do by its value: 8 goes to `syscall()`, an interrupt goes to `devintr()`, and anything else ends the process. That is how xv6 ended the programs of Chapter 3 that used a bad address.',
+    'So a program comes into `usertrap()` for more than one reason, and `scause` tells them apart. The lines below these in `usertrap()` choose what to do by its value: 8 goes to `syscall()`, an interrupt goes to `devintr()`, and anything else ends the process. That is how xv6 ended the programs of Chapter 3 that used a bad address.',
     'The timer\u2019s count of lines can differ when you change `loop`: it depends on how long `loop` runs. This machine has one processor, and its time is counted in its own steps, not in real seconds.',
   ],
   tries: ['Change line 2 to `if(p->name[0] == \'l\' && r_scause() == 8)`, which is true only for the system calls of `loop`. Guess how many lines the kernel prints now.'],
-  takeaway: 'A program enters the kernel at one place, `usertrap()`: for each system call, which it makes with `ecall`, when an interrupt comes, and when it breaks a rule, such as using a bad address. `scause` says why it came.',
+  takeaway: 'A program enters the kernel always at the same place, which saves its registers and calls `usertrap()`: for each system call, which it makes with `ecall`, when an interrupt comes, and when it breaks a rule, such as using a bad address. `scause` says why it came.',
   fix: {
     lang: 'c',
     focus: [1],
     goal: ['This kernel does not reach the shell. Mend these lines of `usertrap()`, so that xv6 starts again. Each time xv6 starts, its first process, `init`, makes system calls.',
+      {strong: 'The C here:', text: '`(which_dev = devintr()) != 0` calls `devintr()`, keeps what it gives back in `which_dev`, and tests that it is not 0.'},
       'The page then types three commands. `echo hi` shows `hi`. `spin` adds up numbers while the timer goes off, and shows `spun`. `bad` stores a byte at an address where it has no memory, so xv6 should end it. It should show this:',
       {code: '$ echo hi\nhi\n$ spin\nspun\n$ bad\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000068 stval=0x0000000040000000'}],
     program: usertrap(9),
     lab: {file: 'kernel/trap.c', from: USERTRAP, programs: [{name: 'spin', source: spin}, {name: 'bad', source: bad}], commands: ['echo hi', 'spin', 'bad'], limit: 100, expect: ['hi', 'spun', 'usertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000068 stval=0x0000000040000000'],
       hints: [
-        {stage: 'panic', file: 'kernel/trap.c', source: String.raw`r_scause\(\)\s*==\s*(?!8\b)\d+\b`, text: 'xv6 printed `unexpected scause 0x0000000000000008 pid=1`: `init`, process 1, made its first system call, and the kernel did not take it for one. Then it ended `init`, and the kernel stops when `init` ends. Look at the number that line 1 tests. What is `scause` for a system call?'},
+        {stage: 'panic', file: 'kernel/trap.c', source: String.raw`r_scause\(\)\s*==\s*(?!8\b)\d+\b`, text: 'xv6 printed `unexpected scause 0x0000000000000008 pid=1`: process 1, the first process, made its first system call, an `exec` of `/init`, and the kernel did not take it for one. Then it ended process 1, and the kernel stops when process 1 ends. Look at the number that line 1 tests. What is `scause` for a system call?'},
         {stage: 'panic', text: 'It happened as xv6 started, before the shell. Does line 1 test the number of a system call, and does the branch still call `syscall()`?'},
         {stage: 'run', command: 'spin', out: 'unexpected scause 0x8000000000000001', text: 'xv6 ended `spin` with `unexpected scause 0x8000000000000001`: that is the timer\u2019s interrupt, which comes while `spin` runs. An interrupt is not something that the program did wrong. Does the branch with `devintr()` still stand before the last `else`?'},
         {stage: 'endless', command: 'bad', text: 'xv6 printed `unexpected scause` for `bad` again and again: the kernel went back to the store that failed, and it failed again. In the last branch, `p->killed = 1;` makes the kernel end the process. Keep that line.'},

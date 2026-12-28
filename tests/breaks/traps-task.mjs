@@ -36,4 +36,5 @@ export default (answer, given) => [
   ['the reset of calls only', edit(answer, 'kernel/proc.c', RESET, '  p->calls = 0;\n')],
   ['p->calls += 1', edit(answer, 'kernel/trap.c', COUNT, '    p->calls += 1;\n')],
   ['the reset of interrupts only', edit(answer, 'kernel/proc.c', RESET, '  p->intrs = 0;\n')],
+  ['calls counted after syscall()', edit(edit(answer, 'kernel/trap.c', COUNT, ''), 'kernel/trap.c', '    syscall();\n', '    syscall();\n    p->calls++;\n')],
 ];

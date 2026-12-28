@@ -42,7 +42,7 @@ export default {
   run: 'Choose Run. The page builds xv6 with these lines and starts it. It stops the machine after a short time. Then read Output.',
   why: [
     'The first line is `call 7`: the very first program runs `exec` to start `/init`. A successful `exec` sets `epc` to the start of the new program, so that call did not repeat.',
-    'Then `init` called `open` (15), to open the console. The kernel opened it, and went back to `epc`, the `ecall` itself. So `init` made the same call again, and again: `call 15` for ever, and never a shell.',
+    'Then `init` called `open` (15), to open the console. On a fresh disk there is no file `console` yet, so `open` gave back -1, in `a0`. The way back went to `epc`, the `ecall` itself. So `init` made the call again, now with -1 in `a0`, where the address of the name should be. That failed too, and again: `call 15` for ever, and never a shell.',
     'The instruction `ecall` is 4 bytes long. So `epc += 4` makes the program go on at the instruction after the `ecall`, as after any other instruction.',
     'The way back also sets the mode: `sret` returns to the mode that the bit SPP of the register `sstatus` names, 0 for the program\u2019s user mode. In user mode, the program cannot use the kernel\u2019s memory, nor the registers that steer the processor.',
   ],
@@ -52,17 +52,17 @@ export default {
     lang: 'c',
     focus: [2],
     goal: ['These lines are in `usertrapret()` in `kernel/trap.c`. They set the bits of `sstatus` that `sret` reads. This kernel stops as it starts. Mend the line about SPP, so that each program runs in user mode. The page then types `echo hi`, which should show:', {code: 'hi'},
-      {strong: 'The C here:', text: '`x |= B` sets the bits of `B` in `x`. `~B` has every bit that `B` does not have, so `x &= ~B` clears the bits of `B` in `x`.'}],
+      {strong: 'The C here:', text: '`unsigned long` is a 64-bit number without a sign. `x |= B` sets the bits of `B` in `x`. `~B` has every bit that `B` does not have, so `x &= ~B` clears the bits of `B` in `x`.'}],
     program: `  unsigned long x = r_sstatus();
   x |= SSTATUS_SPP;
   x |= SSTATUS_SPIE;
   w_sstatus(x);
 `,
     lab: {file: 'kernel/trap.c', from: MODE, commands: ['echo hi'], limit: 100, expect: ['hi'],
-      // The trap from a program leaves SPP at 0 already, so a kernel that does not clear it can still pass.
+      // A kernel that does not write sstatus back, or sets every other bit too, can still pass, so the check asks for both lines.
       require: [
-        {file: 'kernel/trap.c', source: String.raw`\bx\s*&=\s*~\s*\(?\s*SSTATUS_SPP\b`, text: 'Output is right, but line 2 should be `x &= ~SSTATUS_SPP;`: it clears the bit SPP, and keeps every other bit of `sstatus` as it was. A kernel without it can still pass here, because a trap from a program leaves SPP at 0.'},
-        {file: 'kernel/trap.c', source: String.raw`\bw_sstatus\s*\(\s*x\s*\)\s*;\s*w_sepc\s*\(`, text: 'Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line.'},
+        {file: 'kernel/trap.c', source: String.raw`&=?\s*~\s*\(?\s*SSTATUS_SPP\b`, text: 'Output is right, but line 2 should clear only the bit SPP, as `x &= ~SSTATUS_SPP;` does, and keep every other bit of `sstatus` as it was.'},
+        {file: 'kernel/trap.c', source: String.raw`\bw_sstatus\s*\([^;]*\)\s*;\s*w_sepc\s*\(`, text: 'Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line.'},
       ],
       hints: [
         {stage: 'panic', file: 'kernel/trap.c', source: String.raw`x\s*\|=\s*SSTATUS_SPP\b`, text: 'It says `usertrap: not from user mode`. Line 2 sets SPP, so `sret` went back in the kernel\u2019s own mode, and the next trap came from there. SPP must be 0 for user mode.',

@@ -477,3 +477,26 @@
 - Output: `""` · End: The kernel did not reach the shell, so the page stopped it.
 - Hint (boot): The kernel did not start. It did not reach the shell in time. Did a change make it wait, or loop, as it starts? (general)
 
+### %x in place of %p
+
+```c
+  num = p->trapframe->a7;
+  if(num > 0 &&
+     num < NELEM(syscalls) &&
+     syscalls[num]) {
+    p->trapframe->a0 =
+      syscalls[num]();
+    if(num == SYS_getpid)
+      printf("sp %x\n",
+             p->trapframe->sp);
+  } else {
+    printf("%d %s: unknown "
+      "sys call %d\n",
+      p->pid, p->name, num);
+    p->trapframe->a0 = -1;
+  }
+```
+
+- Output: `"sp 5fd0\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. That is the right number, but without its leading zeros: `%x` shows it so. The goal shows it as `%p` does, with 16 digits after `0x`. Use `%p`. [expects "sp 0x0000000000005fd0"]
+

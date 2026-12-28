@@ -317,9 +317,9 @@ ${Object.entries(lab.solution.changes).map(([file, changes]) => `<h3>${esc(file)
 }
 
 // What Run does in a kernel lesson: the kernel with the part in it, and the program it runs.
-const kernelRuns = ({file, commands = [], programs = []}) => `<div class="kernel-runs">
-<p>Run puts these lines into <code>${esc(file)}</code>, builds xv6, starts it, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell.${programs.length ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : ''}</p>
-${programs.map(p => plain(p.source.replace(/\n+$/, ''))).join('\n')}
+const kernelRuns = ({file, commands = [], programs = []}, button = 'Run') => `<div class="kernel-runs">
+<p>${button} puts these lines into <code>${esc(file)}</code>, builds xv6 and starts it${commands.length ? `, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell` : ''}.${programs.length === 1 ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : programs.length ? ' The programs:' : ''}</p>
+${programs.map(p => (programs.length > 1 ? `<p><code>${esc(p.name)}</code>:</p>\n` : '') + plain(p.source.replace(/\n+$/, ''))).join('\n')}
 </div>`;
 
 export function lessonPage(course, chapter, unit, sources) {
@@ -337,7 +337,7 @@ export function lessonPage(course, chapter, unit, sources) {
     return {...it, original};
   };
   const kernel = part(unit.kernel, 'example'), fix = unit.fix.lab ? {...unit.fix, lab: part(unit.fix.lab, 'fix')} : unit.fix;
-  const file = kernel ? kernel.file : 'workbench.c';
+  const file = kernel ? kernel.file : 'workbench.c', fixFile = fix.lab ? fix.lab.file : file;
   const data = {key, focus: unit.focus, fix, kernel, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
@@ -351,7 +351,7 @@ ${body}
 </div>
 </li>`;
   const program = `<section class="${lesson ? 'lesson-card ' : ''}lesson-code" aria-label="Program">
-<div class="bar"><label for="program">${esc(file)}</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
+<div class="bar"><label for="program"${kernel ? ` data-example="${esc(file)}" data-fix="${esc(fixFile)}"` : ''}>${esc(file)}</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
 ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p class="edit-note" data-storage role="status"></p>
 </section>${kernel ? '\n' + kernelRuns(kernel) : ''}`;
@@ -382,7 +382,7 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-<p class="step-how needs-runtime">Change <code>${esc(file)}</code> and then choose Run and check.</p>
+${fix.lab ? kernelRuns(fix.lab, 'Run and check') + '\n' : ''}<p class="step-how needs-runtime">Change <code>${esc(fixFile)}</code> and then choose Run and check.</p>
 ${LOOK_UP}
 <div data-fix-source>${plain(fix.program)}</div>
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>

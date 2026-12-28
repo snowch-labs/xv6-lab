@@ -59,4 +59,12 @@ export function kernelWords({end, out = ''}) {
 }
 
 // The check of a program to fix: the lab's check, on the learner's file.
-export const kernelVerdict = (lab, part, source, reply) => labVerdict(lab, reply, fileWith(part, source));
+// A panic's line is a line of the whole file. The learner sees only the part, so the line is counted
+// in the part, and a line outside it is not named.
+export function kernelVerdict(lab, part, source, reply) {
+  const verdict = labVerdict(lab, reply, fileWith(part, source));
+  if (verdict.stage !== 'panic' || !verdict.line) return verdict;
+  const line = verdict.file === part.file ? verdict.line - startOf(part) + 1 : 0, {file, ...rest} = verdict;
+  if (line < 1 || line > source.split('\n').length) return {...rest, line: 0, head: 'The kernel stopped with a panic.'};
+  return {...rest, line, head: `The kernel stopped with a panic, at line ${line} of these lines.`};
+}

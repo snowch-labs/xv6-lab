@@ -35,7 +35,7 @@ sys_getpid(void)
 ```
 
 - Output: `"0\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. Output shows 0: `sys_getpid` gives back 0, and `syscall()` puts what it gives back into the saved `a0`, which the program gets. The ID in `a1` is lost. What should the function give back? [expects "3"]
+- Hint (run): Not right yet. Output shows 0: `sys_getpid` gives back 0. `syscall()` puts what it gives back into the saved `a0`, over anything that `sys_getpid` put in a register itself, and the program gets that. What should the function give back? [expects "3"]
 
 ### the answer
 
@@ -134,7 +134,7 @@ sys_getpid(void)
 ```
 
 - Output: `"0\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. Output shows 0: `sys_getpid` gives back 0, and `syscall()` puts what it gives back into the saved `a0`, which the program gets. The ID in `a1` is lost. What should the function give back? [expects "3"]
+- Hint (run): Not right yet. Output shows 0: `sys_getpid` gives back 0. `syscall()` puts what it gives back into the saved `a0`, over anything that `sys_getpid` put in a register itself, and the program gets that. What should the function give back? [expects "3"]
 
 ### the ID in a1 kept, and given back
 

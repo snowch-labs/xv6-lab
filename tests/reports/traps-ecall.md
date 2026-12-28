@@ -36,7 +36,7 @@
 ```
 
 - Output: `"usertrap(): unexpected scause 0x0000000000000008 pid=1\n            sepc=0x0000000000000014 stval=0x0000000000000014\npanic: init exiting\n"` · End: The kernel stopped with a panic: `init exiting`.
-- Hint (panic): The kernel stopped with a panic. xv6 printed `unexpected scause 0x0000000000000008 pid=1`: `init`, process 1, made its first system call, and the kernel did not take it for one. Then it ended `init`, and the kernel stops when `init` ends. Look at the number that line 1 tests. What is `scause` for a system call?
+- Hint (panic): The kernel stopped with a panic. xv6 printed `unexpected scause 0x0000000000000008 pid=1`: process 1, the first process, made its first system call, an `exec` of `/init`, and the kernel did not take it for one. Then it ended process 1, and the kernel stops when process 1 ends. Look at the number that line 1 tests. What is `scause` for a system call?
 
 ### the answer
 
@@ -413,7 +413,7 @@
 ```
 
 - Output: `"usertrap(): unexpected scause 0x0000000000000008 pid=1\n            sepc=0x0000000000000014 stval=0x0000000000000014\npanic: init exiting\n"` · End: The kernel stopped with a panic: `init exiting`.
-- Hint (panic): The kernel stopped with a panic. xv6 printed `unexpected scause 0x0000000000000008 pid=1`: `init`, process 1, made its first system call, and the kernel did not take it for one. Then it ended `init`, and the kernel stops when `init` ends. Look at the number that line 1 tests. What is `scause` for a system call?
+- Hint (panic): The kernel stopped with a panic. xv6 printed `unexpected scause 0x0000000000000008 pid=1`: process 1, the first process, made its first system call, an `exec` of `/init`, and the kernel did not take it for one. Then it ended process 1, and the kernel stops when process 1 ends. Look at the number that line 1 tests. What is `scause` for a system call?
 
 ### the cause 0x8000000000000001
 

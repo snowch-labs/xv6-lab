@@ -8,4 +8,5 @@ export default answer => edited(answer, [
   ['a local pointer', ['  return myproc()->pid;\n', '  struct proc *p = myproc();\n  return p->pid;\n']],
   ['static kept, found again each time', ['  return myproc()->pid;\n', '  static struct proc *p;\n  p = myproc();\n  return p->pid;\n']],
   ['brackets around the return', ['return myproc()->pid;', 'return (myproc()->pid);']],
+  ['a null pointer', ['  return myproc()->pid;\n', '  struct proc *p = 0;\n  return p->pid;\n']],
 ]);

@@ -10,4 +10,5 @@ export default answer => edited(answer, [
   ['%d in place of %p', ['"sp %p\\n"', '"sp %d\\n"']],
   ['the print before the call', ['    p->trapframe->a0 =\n      syscalls[num]();\n    if(num == SYS_getpid)\n      printf("sp %p\\n",\n             p->trapframe->sp);\n', '    if(num == SYS_getpid)\n      printf("sp %p\\n",\n             p->trapframe->sp);\n    p->trapframe->a0 =\n      syscalls[num]();\n']],
   ['the result not stored', ['    p->trapframe->a0 =\n      syscalls[num]();\n', '    syscalls[num]();\n']],
+  ['%x in place of %p', ['"sp %p\\n"', '"sp %x\\n"']],
 ]);

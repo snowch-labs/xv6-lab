@@ -20,7 +20,7 @@
 ```
 
 - Output: `"-1\n-1\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `link` gave back -1. `old` was read from argument 1, which is `"notes"`, a file that does not exist. Which argument of `link(old, new)` is the old name? [expects "0\n3"]
+- Hint (run): Not right yet. `link` gave back -1. `old` was read from argument 1, which is `"copy"`, a file that does not exist. Which argument of `link(old, new)` is the old name? [expects "0\n3"]
 
 ### the answer
 
@@ -85,7 +85,7 @@
 ```
 
 - Output: `"-1\n-1\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `link` gave back -1. `old` was read from argument 1, which is `"notes"`, a file that does not exist. Which argument of `link(old, new)` is the old name? [expects "0\n3"]
+- Hint (run): Not right yet. `link` gave back -1. `old` was read from argument 1, which is `"copy"`, a file that does not exist. Which argument of `link(old, new)` is the old name? [expects "0\n3"]
 
 ### both from 0
 
@@ -111,7 +111,7 @@
 ```
 
 - Output: `"0\n-1\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `link("README", "notes")` should give back 0, and then `open("notes", 0)` gives back descriptor 3. `old` comes from argument 0, `new` from argument 1. [expects "0\n3"]
+- Hint (run): Not right yet. `link("README", "copy")` should give back 0, and then `open("copy", 0)` gives back descriptor 3. `old` comes from argument 0, `new` from argument 1. [expects "0\n3"]
 
 ### on one line
 

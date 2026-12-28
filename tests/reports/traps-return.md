@@ -220,7 +220,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but line 2 should be `x &= ~SSTATUS_SPP;`: it clears the bit SPP, and keeps every other bit of `sstatus` as it was. A kernel without it can still pass here, because a trap from a program leaves SPP at 0. (general)
+- Hint (require): Almost. Output is right, but line 2 should clear only the bit SPP, as `x &= ~SSTATUS_SPP;` does, and keep every other bit of `sstatus` as it was. (general)
 
 ### without ~
 
@@ -233,4 +233,27 @@
 
 - Output: `"panic: usertrap: not from user mode\n"` · End: The kernel stopped with a panic: `usertrap: not from user mode`.
 - Hint (panic): The kernel stopped with a panic. It happened as xv6 started. Does line 2 clear SPP (`x &= ~SSTATUS_SPP;`), and do the other lines still stand?
+
+### x = x & ~SSTATUS_SPP
+
+```c
+  unsigned long x = r_sstatus();
+  x = x & ~SSTATUS_SPP;
+  x |= SSTATUS_SPIE;
+  w_sstatus(x);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): SPP is 0 on the way back, so `sret` returns to user mode.
+
+### the clear in w_sstatus
+
+```c
+  unsigned long x = r_sstatus();
+  x |= SSTATUS_SPIE;
+  w_sstatus(x & ~SSTATUS_SPP);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): SPP is 0 on the way back, so `sret` returns to user mode.
 

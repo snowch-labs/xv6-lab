@@ -16,7 +16,7 @@ export default {
   intro: [
     'A program keeps its values in the processor\u2019s registers, such as `sp`, the stack pointer. The kernel needs the same registers for its own work. So when a program comes in, the first lines of the kernel save all its registers in the process\u2019s trapframe, `p->trapframe`. On the way back, they load each register from there again.',
     'These lines are in `syscall()` in `kernel/syscall.c`, which `usertrap()` calls for each system call. Lines 7 and 8 are new: after a `getpid` call, they set the saved `sp` to 0.',
-    {strong: 'The C here:', text: '`p->trapframe->sp` is the field `sp` of the trapframe that `p->trapframe` points to. `SYS_getpid` is the number of `getpid`. Lines 5 and 6 call the function for this call, and store what it gives back. The next lessons are about those lines.'},
+    {strong: 'The C here:', text: '`p->trapframe->sp` is the field `sp` of the trapframe that `p->trapframe` points to. `SYS_getpid` is the number of `getpid`. `&&` is "and", and `NELEM(syscalls)` is the number of places in the table `syscalls`. Lines 5 and 6 call the function for this call, and store what it gives back. The next lessons are about those lines.'},
   ],
   focus: [7, 8],
   program: syscall(`    if(num == SYS_getpid)
@@ -44,7 +44,7 @@ export default {
   },
   run: 'Choose Run. The page builds xv6 with these lines, starts it, and runs `g`. Then read Output.',
   why: [
-    'xv6 printed `unexpected scause 0x000000000000000f`: 15 is a store to an address that the page table does not map. `stval` is the address: `0xffffffffffffffb0`, a little below 0, where `g` tried to write on its stack. So `usertrap()` ended `g`, and `7` was never printed.',
+    'xv6 printed `unexpected scause 0x000000000000000f`: 15 is a store to an address that the page table does not map, or does not let it write. `stval` is the address: `0xffffffffffffffb0`, a little below 0, where `g` tried to write on its stack. So `usertrap()` ended `g`, and `7` was never printed.',
     'On the way back to `g`, the kernel loaded `sp` from the trapframe, as it loads every register. The program had no way to know that the value had changed.',
     'The kernel itself was fine: it runs on a stack of its own, and only the program\u2019s registers are in the trapframe. That is how the kernel can read what a program asks for, and put a result where the program finds it.',
   ],
@@ -64,7 +64,9 @@ export default {
         {stage: 'run', file: 'kernel/syscall.c', source: String.raw`\br_sp\s*\(`, out: '^sp 0x0000003f', text: 'That is an address in the kernel\u2019s own stack: `r_sp()` reads `sp` now, while the kernel runs with its own registers. The program\u2019s `sp` was saved when it came in. Where?',
           more: 'Print `p->trapframe->sp`.'},
         {stage: 'run', out: '^sp 24528\\n?$', text: 'That is the right number, but in decimal: `%d` shows it so. The goal shows it as `%p` does, in hex with 16 digits. Keep `%p`.'},
-        {stage: 'run', out: '^sp ', text: 'The number is not the program\u2019s stack pointer. Print the `sp` that was saved when the program came in: `p->trapframe->sp`.'},
+        {stage: 'run', out: '^sp 5fd0\\n?$', text: 'That is the right number, but without its leading zeros: `%x` shows it so. The goal shows it as `%p` does, with 16 digits after `0x`. Use `%p`.'},
+        {stage: 'run', out: '^sp 0x', text: 'The number is not the program\u2019s stack pointer. Print the `sp` that was saved when the program came in: `p->trapframe->sp`.'},
+        {stage: 'run', out: '^sp ', text: 'The goal shows the number as `%p` shows it, with 16 digits after `0x`. Print `p->trapframe->sp`, the program\u2019s saved `sp`, with `%p`.'},
         {stage: 'run', out: '^$', text: 'Output is empty: the kernel printed nothing for `getpid`. Keep the test `num == SYS_getpid` and the `printf` after line 6.'},
       ]},
     solution: {change: [['r_sp()', 'p->trapframe->sp']],

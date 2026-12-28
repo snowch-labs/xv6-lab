@@ -264,7 +264,7 @@ export function mountWorkbench(root, {focus, fix, kernel, on = {}, childStops = 
   async function runKernel(ask, stage, part) {
     if (stopped) return halted();
     built = null;
-    stage('Building the kernel\u2026', 'compiling');
+    stage('Building and starting the kernel\u2026', 'compiling');
     const source = text(), reply = await ask('lab', labRequest(part, source));
     stage('Running\u2026', 'running');
     if (!reply.ok) {
