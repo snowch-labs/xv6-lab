@@ -397,7 +397,7 @@ main(void)
 ```
 
 - Output: `""`
-- Hint (output): Nothing showed. Is `write(1, p, 3);` still there, after the three letters?
+- Hint (output): `write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.
 
 ### sbrk(0) above sbrk(4096), p from sbrk(0)
 
@@ -611,6 +611,27 @@ main(void)
 
 - Output: `"hi␀"`
 - Hint (output): Look at the letters in Output. It should show exactly `hi`. Put back the lines that write the letters as they were.
+
+### write below exit(0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *p = sbrk(4096);
+  p[0] = 'h';
+  p[1] = 'i';
+  p[2] = '\n';
+  exit(0);
+  write(1, p, 3);
+}
+```
+
+- Output: `""`
+- Hint (output): `write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.
 
 ### exit(1) in place of exit(0)
 

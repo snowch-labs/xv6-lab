@@ -71,6 +71,7 @@ export default {
       {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"|\bprintf\s*\(`, text: 'Keep `write(1, ..., 3)` with an address: the program should show the bytes that it put into its memory.'},
     ],
     hints: [
+      {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bwrite\s*\(`, text: '`write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.'},
       {phase: 'output', out: '^$', source: String.raw`\bwrite\s*\(\s*1\s*,\s*end\b`, text: 'Nothing showed. `end` holds the end of the memory, the address right after the 4096 bytes. The kernel found no bytes of the process there, so `write` wrote nothing. Which variable holds the address of the letters?',
         more: 'Change `end` to `p` in the `write`.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Does `write` get the address where the letters are, `p`?'},

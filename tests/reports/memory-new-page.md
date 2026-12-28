@@ -712,6 +712,28 @@ main(void)
 - Output: `"o"`
 - Hint (output): Only `o` showed. `write` writes as many bytes as its last number says: 3, for `o`, `k` and the new line.
 
+### write below exit(0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *p = sbrk(4096);
+  p[0] = 'o';
+  p[1] = 'k';
+  p[2] = '\n';
+  sbrk(-4096);
+  exit(0);
+  write(1, p, 3);
+}
+```
+
+- Output: `""`
+- Hint (output): `write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.
+
 ### exit(1) in place of exit(0)
 
 ```c

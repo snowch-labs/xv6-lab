@@ -95,7 +95,7 @@ The main README says more.
 | `focus` | The lines that the lesson is about, marked until the program has run or changed |
 | `program` | The example |
 | `output`, `status` | What the page shows after a run: Output, and the exit status |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped it |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped the program's own process (a stopped child does not count) |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `lang: 'c'`, `goal`, `program`, `expect`, `without`, `hints`, `general`, `solution`, `pass` |
 

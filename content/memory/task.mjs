@@ -43,10 +43,11 @@ main(void)
 }
 `;
 
-// In kernel/kalloc.c: from a `{`, a loop that follows `->next` before any acquire() and before the
+// In kernel/kalloc.c: from a function's own opening `{` (alone on its line, or at the end of a line
+// that starts in the first column), a loop that follows `->next` before any acquire() and before the
 // function's closing `}` at the start of a line: the list is read without its lock. The loop is
 // `for (` or `while (`, so that a comment with the word "for" or "while" does not count.
-const UNLOCKED = String.raw`\)\s*\{(?:(?!\n\}|acquire\s*\()[^])*?\b(?:for|while)\s*\((?:(?!\n\})[^])*?->\s*next`;
+const UNLOCKED = String.raw`^(?:[A-Za-z_][^\n;]*\)[ \t]*)?\{[ \t]*$(?:(?!\n\}|acquire\s*\()[^])*?\b(?:for|while)\s*\((?:(?!\n\})[^])*?->\s*next`;
 
 export default {
   id: 'task',

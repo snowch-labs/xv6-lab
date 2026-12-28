@@ -61,7 +61,7 @@ export default {
     'Every program gets more memory this way. On xv6, `malloc` asks for its memory with `sbrk` too.',
   ],
   tries: ['Change 4096 to 100 on line 8. Guess what Output shows now, and then run the program.'],
-  takeaway: '`sbrk(n)` asks the kernel for `n` bytes more, and gives back the address where they start.',
+  takeaway: '`sbrk(n)` asks the kernel for `n` bytes more. When it gets them, it gives back the address where they start.',
   fix: {
     lang: 'c',
     focus: [7, 8],
@@ -87,6 +87,7 @@ export default {
         more: 'Delete `sbrk(4096);`, and change `sbrk(0)` to `sbrk(4096)`: then `p` holds the address that `sbrk(4096)` gives back.'},
       {phase: 'crash', source: ENDS + String.raw`(?![^]*\bsbrk\s*\(\s*[1-9])`, text: 'xv6 stopped the program at `p[0] = \'h\';`. The program asks for no bytes now, so `p[0]` is past the end of its memory. Keep `sbrk(4096)`, and let `p` hold what it gives back.'},
       {phase: 'crash', source: ENDS, text: 'xv6 stopped the program: it wrote to an address past the end of its memory. `p` should hold the address that `sbrk(4096)` gives back.'},
+      {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bwrite\s*\(`, text: '`write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Is `write(1, p, 3);` still there, after the three letters?'},
       {phase: 'output', out: '^h\\n?$', text: 'Only `h` showed. `write` writes as many bytes as its last number says: 3, for `h`, `i` and the new line.'},
       {phase: 'pass', source: String.raw`\bsbrk\s*\(\s*4096\s*\)\s*;\s*char\s*\*\s*p\s*=\s*sbrk\s*\(\s*4096\s*\)`, text: 'Right, but the program now asks for 4096 bytes twice, and uses only the second ones. One line, `char *p = sbrk(4096);`, is enough.'},

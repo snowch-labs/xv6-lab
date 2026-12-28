@@ -53,7 +53,7 @@ export default {
     'Line 10 wrote past the end of the child\u2019s memory. That address is not the child\u2019s, so the processor stopped there and handed over to the kernel. xv6 ended the child as if it had called `exit(-1)`, so line 11 never ran.',
     'Only the child was ended. The parent has memory of its own, which the bad write did not touch, so it went on, and `wait` gave it the status -1.',
     'A process can use only the memory that it has. The memory of other processes and of the kernel is never its, so it cannot change them.',
-    'The kernel gives memory in whole pages of 4096 bytes, and xv6 stops a process only at an address in none of its pages. If a program asks for 100 bytes, it gets a whole page, and xv6 does not stop it in the rest of that page either. Use only the bytes that you asked for.',
+    'The kernel gives memory in whole pages of 4096 bytes. If a program asks for 100 bytes, it gets a whole page, and xv6 does not stop it in the rest of that page either. Use only the bytes that you asked for.',
   ],
   tries: ['Change 4096 to 8192 on line 9. Guess what Output shows now, and then run the program.'],
   takeaway: 'xv6 ends a process that uses an address in none of its pages, with exit status -1. The other processes go on.',
@@ -76,7 +76,8 @@ export default {
     expect: {out: 'child failed', child: true},
     // With an address that is in the child's page, the child ends well, and the parent should say so.
     also: [{change: ['p[5000]', 'p[100]'], expect: {out: 'child ok'},
-      hints: [{out: 'child failed', text: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, it ends with `exit(0)`, and the parent should say `child ok`. Say `child failed` only when `status` is not 0.'}],
+      hints: [{ended: 'crash', text: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, xv6 still stops the child, because it does not end with `exit(0)`. Keep `exit(0);` as the last line of the child.'},
+        {out: 'child failed', text: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, it ends with `exit(0)`, and the parent should say `child ok`. Say `child failed` only when `status` is not 0.'}],
       general: 'Output is right here, but when the child writes to `p[100]`, which is in its memory, the parent should say only `child ok`. Keep the `printf` of `child ok` for that case.'}],
     without: [
       {source: String.raw`^(?<![^])(?![^]*p\[5000\] = 'z';)`, text: 'Keep the line `p[5000] = \'z\';` in the child as it is: the parent should find out that the child failed, and the check also runs your program with another address there.'},

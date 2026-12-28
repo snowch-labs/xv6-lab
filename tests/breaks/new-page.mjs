@@ -13,5 +13,6 @@ export default answer => edited(answer, [
   ['sbrk(4096) in place of sbrk(-4096)', ['sbrk(-4096)', 'sbrk(4096)']],
   ['printf of a text', ['write(1, p, 3)', 'printf("ok\\n")']],
   ['write of 1 byte', ['write(1, p, 3)', 'write(1, p, 1)']],
+  ['write below exit(0)', ['  write(1, p, 3);\n  sbrk(-4096);\n  exit(0);\n', '  sbrk(-4096);\n  exit(0);\n  write(1, p, 3);\n']],
   ...COMMON,
 ]);

@@ -10,5 +10,6 @@ export default answer => edited(answer, [
   ['write of a text', ['write(1, p, 3)', 'write(1, "ok\\n", 3)']],
   ['write of 1 byte', ['write(1, p, 3)', 'write(1, p, 1)']],
   ['sbrk(0) only', ['sbrk(4096)', 'sbrk(0)']],
+  ['write below exit(0)', ['  write(1, p, 3);\n  exit(0);\n', '  exit(0);\n  write(1, p, 3);\n']],
   ...COMMON,
 ]);

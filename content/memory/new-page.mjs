@@ -80,6 +80,7 @@ export default {
     hints: [
       {phase: 'output', out: '^\u2400\u2400\u2400$', text: 'Output shows three zero bytes. They come from the new page: the kernel filled it with zeros, so the letters are gone. Write the bytes before the page goes back.',
         more: 'Move `write(1, p, 3);` up, above `sbrk(-4096);`.'},
+      {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bwrite\s*\(`, text: '`write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Is `write(1, p, 3);` still there, and does `p` hold an address in the process\u2019s memory when `write` comes?'},
       {phase: 'output', out: '^o\\n?$', text: 'Only `o` showed. `write` writes as many bytes as its last number says: 3, for `o`, `k` and the new line.'},
       {phase: 'output', text: 'Output should show exactly `ok`. Put back the lines that write the letters as they were, and write them before the page goes back.'},

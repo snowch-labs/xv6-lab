@@ -636,6 +636,66 @@
 - Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
 - PASS: Done. The kernel now says how much memory it has left. `sbrk` took pages off its free list and gave them back, and the child’s 100 pages came back when its parent waited for it.
 
+### locked, a while loop in an if block
+
+`kernel/kalloc.c`:
+
+```diff
++ // Returns how many bytes of memory are free.
++ uint64
++ kfreemem(void)
++   uint64 n = 0;
++   if(kmem.freelist) {
++     r = kmem.freelist;
++     while(r) {
++       n += PGSIZE;
++       r = r->next;
++     }
++   }
++   return n;
+```
+
+`kernel/defs.h`:
+
+```diff
++ uint64          kfreemem(void);
+```
+
+`kernel/syscall.h`:
+
+```diff
++ #define SYS_freemem 22
+```
+
+`kernel/syscall.c`:
+
+```diff
++ extern uint64 sys_freemem(void);
++ [SYS_freemem] sys_freemem,
+```
+
+`kernel/sysproc.c`:
+
+```diff
++ sys_freemem(void)
++   return kfreemem();
+```
+
+`user/user.h`:
+
+```diff
++ int freemem(void);
+```
+
+`user/usys.pl`:
+
+```diff
++ entry("freemem");
+```
+
+- Shown: `"sbrk took 10 pages\ngave back 10 pages\nchild: 100 pages\nmissing: 0 pages\n"`
+- PASS: Done. The kernel now says how much memory it has left. `sbrk` took pages off its free list and gave them back, and the child’s 100 pages came back when its parent waited for it.
+
 ### no release
 
 `kernel/kalloc.c`:

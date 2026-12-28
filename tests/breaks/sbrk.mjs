@@ -13,5 +13,6 @@ export default answer => edited(answer, [
   ['printf of the bytes', ['write(1, p, 3);', 'printf("%c%c\\n", p[0], p[1]);']],
   ['h in capitals', ["'h'", "'H'"]],
   ['p[3] in place of p[2]', ["p[2] = '\\n'", "p[3] = '\\n'"]],
+  ['write below exit(0)', ['  write(1, p, 3);\n  exit(0);\n', '  exit(0);\n  write(1, p, 3);\n']],
   ...COMMON,
 ]);
