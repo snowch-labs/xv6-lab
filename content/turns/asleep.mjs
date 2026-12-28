@@ -98,7 +98,7 @@ export default {
     ],
     hints: [
       {phase: 'endless', source: String.raw`\bwhile\b`, text: 'The program did not end: the loop goes round for ever. When no child is left, `wait` gives back -1 at once. Does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?'},
-      {phase: 'output', out: '^a: 2$', source: String.raw`^(?<![^])(?![^]*!=\s*a\b)(?![^]*==\s*a\b)(?![^]*\ba\s*[!=]=)`, text: 'Output shows `a: 2`: `wait` gave back the other child, which ended first, while `a` was still asleep. Look at the ID that `wait` gives back, and wait again until it is `a`.',
+      {phase: 'output', out: '^a: 2$', source: String.raw`^(?<![^])(?![^]*[!=]=\s*a\b)(?![^]*\ba\s*[!=]=(?!\s*0\b))`, text: 'Output shows `a: 2`: `wait` gave back the other child, which ended first, while `a` was still asleep. Look at the ID that `wait` gives back, and wait again until it is `a`.',
         more: 'In place of `wait(&s);`, write `while (wait(&s) != a)` and, below it, `;`.'},
       {phase: 'output', out: '^a: 2$', text: 'Output shows the other child\u2019s exit status. Does the parent wait again until `wait` gives back `a`, and show `s` after that?'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bprintf\s*\(`, text: 'Output is empty: the `printf` stands after the parent\u2019s `exit(0);`. Nothing after `exit` runs. Put `exit(0);` back as the last line.'},
