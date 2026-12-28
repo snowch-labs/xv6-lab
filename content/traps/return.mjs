@@ -62,7 +62,7 @@ export default {
       // The trap from a program leaves SPP at 0 already, so a kernel that does not clear it can still pass.
       require: [
         {file: 'kernel/trap.c', source: String.raw`\bx\s*&=\s*~\s*\(?\s*SSTATUS_SPP\b`, text: 'Output is right, but line 2 should be `x &= ~SSTATUS_SPP;`: it clears the bit SPP, and keeps every other bit of `sstatus` as it was. A kernel without it can still pass here, because a trap from a program leaves SPP at 0.'},
-        {file: 'kernel/trap.c', source: String.raw`\bw_sstatus\s*\(\s*x\s*\)\s*;\s*\n\s*\n\s*// set S Exception Program Counter`, text: 'Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line.'},
+        {file: 'kernel/trap.c', source: String.raw`\bw_sstatus\s*\(\s*x\s*\)\s*;\s*w_sepc\s*\(`, text: 'Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line.'},
       ],
       hints: [
         {stage: 'panic', file: 'kernel/trap.c', source: String.raw`x\s*\|=\s*SSTATUS_SPP\b`, text: 'It says `usertrap: not from user mode`. Line 2 sets SPP, so `sret` went back in the kernel\u2019s own mode, and the next trap came from there. SPP must be 0 for user mode.',
