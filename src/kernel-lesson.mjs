@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MIT
+// A kernel lesson: its example and its program to fix are a part of one xv6 file. The page puts
+// that part into the file in place of xv6's own lines, builds that kernel, boots it, and types the
+// lesson's commands at its shell (the runtime's `lab` command). No page code, so tests can use it.
+//
+// A part is described by {file, from, programs, commands, limit, original}: `from` is the text of
+// xv6's file that the part stands in for, and `original` the whole file as the course has it.
+import {labVerdict} from './lab-check.mjs';
+
+// The learner's file: xv6's own, with the part in place of `from`.
+export const fileWith = (part, source) => ({[part.file]: part.original.replace(part.from, () => source)});
+
+// What the page asks the runtime for.
+export const labRequest = (part, source) => ({files: fileWith(part, source), programs: part.programs ?? [], commands: part.commands ?? [], ...part.limit && {limit: part.limit}});
+
+// The line of the file at which the part starts, counted from 1.
+const startOf = part => part.original.slice(0, part.original.indexOf(part.from)).split('\n').length;
+
+// A kernel that did not build, as a program that did not build: its messages name lines of the part.
+// A message about a line outside the part names line 0, the whole part.
+export function buildOf(part, source, reply) {
+  const first = startOf(part), count = source.split('\n').length;
+  const messages = (reply.messages ?? [reply.out]).map(text => {
+    const m = /^(?:kernel|user)\/[\w.]+:(\d+):\s*(?:(error|warning):\s*)?(.*)$/m.exec(String(text));
+    const line = m && String(text).startsWith(part.file) ? Number(m[1]) - first + 1 : 0;
+    return {line: line >= 1 && line <= count ? line : 0, kind: m?.[2] ?? 'error', text: m ? m[3] : String(text)};
+  });
+  return {ok: false, part: true, stage: /undefined reference|defined twice/.test(reply.out ?? '') ? 'link' : 'compile', out: reply.out ?? '', messages};
+}
+
+// Output is cut here: a kernel that loops can print without end.
+const MOST = 4000;
+// The run of a kernel that built, as the page shows it: {out, cut, end, reply}. `end` is one of
+// {shell: true} (every command ran, and the shell came back), {panic}, {boot: 'timeout'} (the
+// kernel did not reach the shell), {timeout, command} (a command did not end), {stopped: true},
+// {broke: true}.
+export function kernelResult(reply) {
+  const {boot, transcript = []} = reply, last = transcript.at(-1);
+  // Before the shell, the console shows what the kernel printed as it started.
+  let out = boot.end.prompt ? transcript.map(run => run.out).join('') : boot.out.replace(/^\n*xv6 kernel is booting\n\n/, '');
+  const ended = boot.end.prompt ? last?.end ?? {prompt: true} : boot.end;
+  const end = ended.prompt ? {shell: true} : ended.panic ? {panic: ended.panic} : ended.stopped ? {stopped: true} : ended.broke ? {broke: true}
+    : boot.end.prompt ? {timeout: true, command: last.command} : {boot: 'timeout'};
+  const cut = out.length > MOST;
+  if (cut) out = out.slice(0, MOST);
+  return {out, cut, end, reply};
+}
+
+// How the run ended, in a few words.
+export function kernelWords({end}) {
+  if (end.shell) return 'The kernel started, and the program ran. The shell came back.';
+  if (end.panic) return `The kernel stopped with a panic: \`${end.panic.message}\`.`;
+  if (end.boot) return 'The kernel did not reach the shell, so the page stopped it.';
+  if (end.timeout) return `\`${end.command}\` did not end, so the page stopped it.`;
+  if (end.stopped) return 'You stopped the kernel.';
+  return 'The simulated computer broke down.';
+}
+
+// The check of a program to fix: the lab's check, on the learner's file.
+export const kernelVerdict = (lab, part, source, reply) => labVerdict(lab, reply, fileWith(part, source));

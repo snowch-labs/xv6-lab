@@ -38,6 +38,7 @@ import turnsLesson from './turns/turns.mjs';
 import asleep from './turns/asleep.mjs';
 import killLesson from './turns/kill.mjs';
 import turnsTask from './turns/task.mjs';
+import ecall from './traps/ecall.mjs';
 
 const course = {
   name: 'xv6',
@@ -97,6 +98,13 @@ const course = {
     lead: 'Processes share the machine\u2019s one processor. Here you see how long a sleep lasts, how busy processes take turns, what a waiting process does, and how `kill` ends a process.',
     lessons: [ticks, turnsLesson, asleep, killLesson],
     task: turnsTask,
+  }, {
+    number: 7,
+    folder: 'traps',
+    title: 'From a call into the kernel and back',
+    summary: 'Follow `ecall` into the kernel, and back to the program.',
+    lead: 'A system call leaves the program, runs in the kernel, and comes back. Here you change xv6 itself, line by line, to see each step of the way: how the kernel is entered, where it keeps the program\u2019s registers, how it finds the process and the function, and how it goes back.',
+    lessons: [ecall],
   }],
 };
 

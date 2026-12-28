@@ -28,9 +28,11 @@ const childHelp = ({signal}) => signal === 4
   : 'A child process caused a fault, so xv6 stopped that process, as if it had called `exit(-1)`.';
 
 // The first thing to look at after a failed build: {line, text}. TCC's own words show under these.
-// They do not always name the place, so the page looks at the lines itself.
+// They do not always name the place, so the page looks at the lines itself. A part of a kernel file
+// (`build.part`, kernel-lesson.mjs) is not a whole program, so the words about its last line differ.
 export const buildHelp = (source, build) => cHelp(source, build);
 function cHelp(source, build) {
+  const whole = !build.part;
   const first = build.messages.find(item => item.kind !== 'warning') ?? build.messages[0], said = first?.text ?? build.out;
   const rows = source.split('\n'), count = char => source.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').split(char).length - 1;
   const lineOf = name => rows.findIndex(row => new RegExp(`\\b${name}\\b`).test(row)) + 1;
@@ -41,13 +43,14 @@ function cHelp(source, build) {
   const odd = [...row].find(char => ODD[char]);
   if (odd) return {line, text: `This line has a character that only looks like ${ODD[odd]}. Delete that character and type it again. Some keyboards change a character as you type.`};
   if (/unsupported header/.test(said)) return {line, text: 'This page has only the headers of xv6. Use the two `#include` lines of the example.'};
+  if (!whole && /cannot use local functions/.test(said)) return {line: 0, text: 'A `}` is missing: the rest of the file now stands inside a block of these lines. Each `{` needs a `}` to close it.'};
   if (name) return {line, text: `Nothing in xv6 or in the program has the name \`${name}\`. Check the spelling: small and large letters count.`};
   if (/missing terminating|unterminated/.test(said)) return {line, text: 'A quotation mark is missing on this line. The text needs a `"` before it and another after it.'};
   if (/redeclaration of '([A-Za-z_]\w*)'/.test(said)) return {line, text: `This line makes the variable \`${/redeclaration of '([A-Za-z_]\w*)'/.exec(said)[1]}\` again, but the program already has it. Make each variable once.`};
   if (/too few arguments/.test(said)) return {line, text: 'A call on this line has too few values in its brackets. Look at how the lesson calls it.'};
   if (/too many arguments/.test(said)) return {line, text: 'A call on this line has too many values in its brackets.'};
   if (count('}') > count('{')) return {line: 0, text: 'There is a `}` too many. Each `}` closes one `{`.'};
-  if (count('{') > count('}')) return {line: 0, text: 'A `}` is missing. Each `{` needs a `}` to close it, and the last line of the program is a `}`.'};
+  if (count('{') > count('}')) return {line: 0, text: `A \`}\` is missing. Each \`{\` needs a \`}\` to close it${whole ? ', and the last line of the program is a `}`' : ''}.`};
   if (count('(') !== count(')')) {
     const at = rows.findIndex(item => item.split('(').length !== item.split(')').length) + 1;
     return {line: at || line, text: 'A bracket is missing on this line. Count the `(` and the `)`.'};

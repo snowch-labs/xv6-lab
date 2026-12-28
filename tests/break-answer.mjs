@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Breaks the answer of the fix in many small ways, runs each broken program on the real runtime
 // in a browser, and writes the hint that each one gets. A person reads the list: every hint must
-// be true for its program, and must point to the place.
+// be true for its program, and must point to the place. A kernel lesson's programs are parts of a
+// kernel file (src/kernel-lesson.mjs): each one is built into the kernel, which boots and runs the
+// lesson's commands, and the report starts with the run of the example as given.
 //   node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/ > tests/reports/processes-fork.md
 import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright');
@@ -28,19 +30,31 @@ const list = breaks(solved(lesson.fix), lesson.fix.program, own);
 const browser = await chromium.launch(), page = await browser.newPage({viewport: {width: 390, height: 844}});
 await page.goto(url);
 await page.waitForSelector('article[data-ready]');
-const report = await page.evaluate(async function (list) {
+const report = await page.evaluate(async function ([list, example]) {
   const root = new URL('../../app/', location.href);
   const {openRuntimeFrame} = await import(new URL('shell/runtime-frame.mjs', root));
   const {buildHint, check} = await import(new URL('check.mjs', root));
   const {buildHelp, endHelp} = await import(new URL('messages.mjs', root));
   const data = JSON.parse(document.querySelector('[data-lesson-data]').textContent), {fix} = data;
+  const kernel = data.kernel && await import(new URL('kernel-lesson.mjs', root));
   const frame = openRuntimeFrame(new URL('runtime/v0.0.9/', new URL('../../', location.href)).href, {title: 'runtime'});
   await frame.ready;
   await frame.call('start');
   const out = [];
+  if (kernel) {
+    const r = kernel.kernelResult(await frame.call('lab', kernel.labRequest(data.kernel, example)));
+    out.push({name: 'the example as given', program: example, said: {phase: 'example', text: kernel.kernelWords(r), out: r.out}});
+  }
   for (const [name, program] of list) {
     let said;
     try {
+    if (kernel) {
+      const reply = await frame.call('lab', kernel.labRequest(fix.lab, program)), v = kernel.kernelVerdict(fix.lab, fix.lab, program, reply);
+      if (!reply.ok && reply.stage === 'kernel') { const help = buildHelp(program, kernel.buildOf(fix.lab, program, reply)); said = {phase: 'build', line: help.line, text: v.own ? v.text : help.text, tool: reply.out}; }
+      else { const r = reply.ok ? kernel.kernelResult(reply) : {out: reply.out, end: {}}; said = {phase: v.stage, pass: v.pass, text: v.pass ? fix.pass : `${v.head} ${v.text}${v.expect !== undefined ? ` [expects ${JSON.stringify(v.expect)}]` : ''}${v.own ? '' : ' (general)'}`, out: r.out, end: reply.ok ? kernel.kernelWords(r) : ''}; }
+      out.push({name, program, said});
+      continue;
+    }
     const build = await frame.call('build', {source: program});
     if (!build.ok) { const help = buildHelp(program, build); said = {phase: 'build', line: help.line, text: buildHint(fix, program, build) ?? help.text, tool: build.out}; }
     else {
@@ -51,10 +65,11 @@ const report = await page.evaluate(async function (list) {
     out.push({name, program, said});
   }
   return out;
-}, list);
+}, [list, await page.evaluate(() => document.querySelector('[data-code]').defaultValue)]);
 await browser.close();
 for (const {name, program, said} of report) {
   console.log(`### ${name}\n\n\`\`\`c\n${program.trimEnd()}\n\`\`\`\n`);
+  if (said.phase === 'example') { console.log(`- Output: \`${JSON.stringify(said.out)}\` · ${said.text}\n`); continue; }
   console.log(said.phase === 'build' ? `- Did not build. Line ${said.line}. Compiler: \`${said.tool.trim()}\`` : `- Output: \`${JSON.stringify(said.out)}\`${said.end ? ` · End: ${said.end}` : ''}`);
   console.log(`- ${said.pass ? 'PASS' : 'Hint'} (${said.phase}): ${said.text}${said.more ? `\n- Again: ${said.more}` : ''}\n`);
 }

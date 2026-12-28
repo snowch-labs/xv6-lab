@@ -102,7 +102,8 @@ export function mountSteps(lesson, {bring, moved}) {
   start.append(' ', sources);
   row('read').body.append(start);
   run.before(slots.run.run);
-  const listing = fold('Show workbench.c');
+  // The name above the editor: workbench.c, or the kernel file of a kernel lesson.
+  const listing = fold(`Show ${code.querySelector('label')?.textContent.trim() || 'workbench.c'}`);
   listing.append(slots.run.code);
   // What a step needs before it can go on: a line, and the button that does it.
   const need = act => {

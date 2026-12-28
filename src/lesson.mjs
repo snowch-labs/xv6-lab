@@ -10,10 +10,13 @@ import {missed} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {mountSteps, placeOf} from './steps.mjs';
 import {feedback, fitBox, lookAt, mountAnswer, mountWorkbench} from './workbench.mjs';
+import {kernelVerdict, kernelWords} from './kernel-lesson.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = name => article.querySelector(`[data-${name}]`);
-const {key: id, question, fix, focus} = JSON.parse($('lesson-data').textContent);
+const {key: id, question, fix, focus, kernel} = JSON.parse($('lesson-data').textContent);
+// A kernel lesson: the example and the program to fix are parts of kernel files (kernel-lesson.mjs).
+const parts = kernel ? {example: kernel, fix: fix.lab} : null;
 // A chapter task has no question and no steps: it is only a program to complete.
 const isLesson = Boolean(question), code = $('code'), given = {example: isLesson ? code.defaultValue : '', fix: fix.program};
 const FIRST = {mode: isLesson ? 'example' : 'fix', choice: '', answered: false, done: false, misses: 0, tried: undefined, shown: false}, saved = read(id);
@@ -82,7 +85,7 @@ function draw() {
   $('done').hidden = !record.done;
   end?.show();
   $('run').textContent = fixing() ? 'Run and check' : 'Run';
-  $('to-playground').href = address($('to-playground'), id, code.value, isLesson && fixing());
+  if ($('to-playground')) $('to-playground').href = address($('to-playground'), id, code.value, isLesson && fixing());
   if (!isLesson) return;
   for (const input of $('choices').querySelectorAll('input')) input.checked = input.value === record.choice;
   const choice = question.choices.find(item => item.value === record.choice), told = choice ?? question.none;
@@ -170,7 +173,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {focus, fix, childStops: Boolean(fix?.expect?.child), on: {
+  bench = mountWorkbench(article, {focus, fix, childStops: Boolean(fix?.expect?.child), kernel: parts && (name => parts[name] ?? null), on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {
       const clear = () => { $('fix-feedback').hidden = redo.parentNode.hidden = true; };
@@ -179,15 +182,28 @@ function mount() {
     // The first change adds a line under the program. Beside the steps, the page makes room for it.
     edited() { save(true); draw(); steps?.render(); steps?.reserve(0, true); },
     // Where the other hints are, and in view: the program and its marked line are below it.
-    buildFailed(source, reply, help) {
+    buildFailed(source, reply, help, raw) {
       if (!fixing()) return false;
-      feedback($('fix-feedback'), false, lookAt(help.line), buildHint(fix, source, reply) ?? help.text);
+      const own = parts ? kernelVerdict(fix.lab, fix.lab, source, raw) : null;
+      feedback($('fix-feedback'), false, lookAt(help.line), own ? own.own ? own.text : help.text : buildHint(fix, source, reply) ?? help.text);
       $('fix-feedback').hidden = false;
       miss(source);
       return true;
     },
     async ended(result, ask) {
-      if (fixing()) {
+      if (fixing() && parts) {
+        // The lab's check, on the learner's file. Its words for a kernel that stopped, or did not start, are its own.
+        const v = kernelVerdict(fix.lab, fix.lab, code.value, result.reply);
+        feedback($('fix-feedback'), v.pass, v.pass ? 'Fixed.' : v.head, v.pass ? fix.pass : advice(told, v), v.expect);
+        $('fix-feedback').hidden = false;
+        redo.parentNode.hidden = !v.pass;
+        if (v.pass) { record.done = true; save(); } else miss(code.value);
+        draw();
+      } else if (parts) {
+        // The guess is about the kernel as given, however it ended: a panic or a kernel that never
+        // reaches the shell can be the answer.
+        if (asGiven()) answered(result.end.shell && result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : kernelWords(result).replace(/`/g, ''));
+      } else if (fixing()) {
         if (result.end.stopped) return;
         const {outcome, rebuilt} = await check(fix, code.value, ask);
         // The runtime now holds another program than the one in the editor.

@@ -13,7 +13,7 @@ export const PLAN = [
     {folder: 'turns'},
   ]},
   {title: 'How a system call works', summary: 'Follow a call into the kernel and back, and read a page table.', optional: true, chapters: [
-    {folder: 'traps', title: 'From a call into the kernel and back', summary: 'Follow `ecall` into the kernel, and back to the program.'},
+    {folder: 'traps'},
     {folder: 'page-tables', title: 'Page tables', summary: 'Turn a program\u2019s address into a real one.'},
     {folder: 'boot', title: 'Starting the kernel', summary: 'See what the kernel does before the first process runs.'},
   ]},

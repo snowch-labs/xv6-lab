@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MIT
+// What the kernel lessons of Chapter 7 share: their user programs, and xv6's lines that a lesson's
+// part stands in for, with the course's own copy of them. The course's copy is the same code in
+// lines of at most 33 characters, with shorter comments.
+
+// A user program: these lines, the body, and exit(0) and a brace.
+export const c = body => `#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+${body}  exit(0);
+}
+`;
+
+// In usertrap() in kernel/trap.c: what the kernel does with a trap from a program.
+export const USERTRAP = `  if(r_scause() == 8){
+    // system call
+
+    if(p->killed)
+      exit(-1);
+
+    // sepc points to the ecall instruction,
+    // but we want to return to the next instruction.
+    p->trapframe->epc += 4;
+
+    // an interrupt will change sstatus &c registers,
+    // so don't enable until done with those registers.
+    intr_on();
+
+    syscall();
+  } else if((which_dev = devintr()) != 0){
+    // ok
+  } else {
+    printf("usertrap(): unexpected scause %p pid=%d\\n", r_scause(), p->pid);
+    printf("            sepc=%p stval=%p\\n", r_sepc(), r_stval());
+    p->killed = 1;
+  }
+`;
+export const usertrap = (cause = 8) => `  if(r_scause() == ${cause}){
+    // a system call
+    if(p->killed)
+      exit(-1);
+    // go on after the ecall
+    p->trapframe->epc += 4;
+    intr_on();
+    syscall();
+  } else if((which_dev =
+            devintr()) != 0){
+    // an interrupt
+  } else {
+    printf("usertrap(): "
+      "unexpected scause %p"
+      " pid=%d\\n", r_scause(),
+      p->pid);
+    printf("            sepc=%p"
+      " stval=%p\\n",
+      r_sepc(), r_stval());
+    p->killed = 1;
+  }
+`;
