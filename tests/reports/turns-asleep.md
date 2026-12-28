@@ -370,7 +370,7 @@ main(void)
 ```
 
 - Output: `"a: 1\n"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end: the loop goes round for ever. When no child is left, `wait` gives back -1 at once. Does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?
+- Hint (endless): The program did not end. When a process has no child left, `wait` gives back -1 at once, so a loop that waits for `a` goes round for ever in any process that is not `a`’s parent. Does only the parent run the loop, and does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?
 
 ### line 14 twice
 
@@ -426,7 +426,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end: the loop goes round for ever. When no child is left, `wait` gives back -1 at once. Does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?
+- Hint (endless): The program did not end. When a process has no child left, `wait` gives back -1 at once, so a loop that waits for `a` goes round for ever in any process that is not `a`’s parent. Does only the parent run the loop, and does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?
 
 ### line 17 twice
 
@@ -861,7 +861,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end: the loop goes round for ever. When no child is left, `wait` gives back -1 at once. Does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?
+- Hint (endless): The program did not end. When a process has no child left, `wait` gives back -1 at once, so a loop that waits for `a` goes round for ever in any process that is not `a`’s parent. Does only the parent run the loop, and does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?
 
 ### wait(0) in the loop
 

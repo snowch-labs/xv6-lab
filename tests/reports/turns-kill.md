@@ -877,7 +877,7 @@ main(void)
 ```
 
 - Output: `"ended with -1\n"`
-- Hint (without): Let the child go round its loop, with no `exit` in it: the parent should end it with `kill`.
+- Hint (without): The child ends with `exit` before its loop. Let it go round its loop: the parent should end it with `kill`.
 
 ### no loop in the child
 
@@ -927,6 +927,103 @@ main(void)
 
 - Output: `"ended with -1\n"`
 - Hint (without): Let the program show the exit status that `wait` gives, and not a number that you typed.
+
+### the child on one line (right)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) { for (;;) ; }
+  int s;
+  kill(pid);
+  wait(&s);
+  printf("ended with %d\n", s);
+  exit(0);
+}
+```
+
+- Output: `"ended with -1\n"`
+- PASS (pass): The parent killed the child first, and then `wait` gave the killed child’s exit status, -1.
+
+### a dead exit after the loop (right)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) {
+    for (;;)
+      ;
+    exit(0);
+  }
+  int s;
+  kill(pid);
+  wait(&s);
+  printf("ended with %d\n", s);
+  exit(0);
+}
+```
+
+- Output: `"ended with -1\n"`
+- PASS (pass): The parent killed the child first, and then `wait` gave the killed child’s exit status, -1.
+
+### braces for the loop (right)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) {
+    for (;;) { }
+  }
+  int s;
+  kill(pid);
+  wait(&s);
+  printf("ended with %d\n", s);
+  exit(0);
+}
+```
+
+- Output: `"ended with -1\n"`
+- PASS (pass): The parent killed the child first, and then `wait` gave the killed child’s exit status, -1.
+
+### tabs for the child (right)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+	if (pid == 0) {
+		for (;;)
+			;
+	}
+  int s;
+  kill(pid);
+  wait(&s);
+  printf("ended with %d\n", s);
+  exit(0);
+}
+```
+
+- Output: `"ended with -1\n"`
+- PASS (pass): The parent killed the child first, and then `wait` gave the killed child’s exit status, -1.
 
 ### a comment on kill (right)
 

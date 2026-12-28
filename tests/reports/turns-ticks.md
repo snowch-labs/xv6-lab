@@ -597,7 +597,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
 
 ### lines 14 and 15 swapped
 
@@ -627,7 +627,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
 
 ### lines 15 and 16 swapped
 
@@ -657,7 +657,7 @@ main(void)
 ```
 
 - Output: `"too soon\n"`
-- Hint (output): Output shows `too soon`, though the parent slept 5 ticks. Does line 17 test whether at least 5 ticks have passed, as `t1 - t0 >= 5` does?
+- Hint (output): Output shows `too soon`: `int t1 = uptime();` stands above `sleep(5);`, so it reads the clock before the sleep. Read `t1` after `sleep(5);`, when the parent has slept.
 
 ### lines 16 and 17 swapped
 
@@ -777,7 +777,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
 
 ### not 5
 
@@ -807,7 +807,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
 
 ### exactly 6
 
@@ -837,7 +837,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
 
 ### at least 0
 
@@ -1135,7 +1135,7 @@ main(void)
 ```
 
 - Output: `"too soon\n"`
-- Hint (output): Output shows `too soon`, though the parent slept 5 ticks. Does line 17 test whether at least 5 ticks have passed, as `t1 - t0 >= 5` does?
+- Hint (output): Output shows `too soon`. Is `t1` read after `sleep(5);`, does the test ask for at least 5 ticks, as `t1 - t0 >= 5` does, and does `waited enough` stand on the line after the `if`?
 
 ### sleep(6)
 
@@ -1313,7 +1313,38 @@ main(void)
 ```
 
 - Output: `"too soon\n"`
-- Hint (output): Output shows `too soon`, though the parent slept 5 ticks. Does line 17 test whether at least 5 ticks have passed, as `t1 - t0 >= 5` does?
+- Hint (output): Output shows `too soon`: `int t1 = uptime();` stands above `sleep(5);`, so it reads the clock before the sleep. Read `t1` after `sleep(5);`, when the parent has slept.
+
+### two sleeps
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int t0 = uptime();
+  for (int k = 0; k < 3; k++) {
+    if (fork() == 0) {
+      while (uptime() - t0 < 8)
+        ;
+      exit(0);
+    }
+  }
+  sleep(5);
+  sleep(5);
+  int t1 = uptime();
+  if (t1 - t0 >= 5)
+    printf("waited enough\n");
+  else
+    printf("too soon\n");
+  exit(0);
+}
+```
+
+- Output: `"waited enough\n"`
+- Hint (without): Keep one `sleep(5);`, after the `for` loop: the check also runs your program with another number there.
 
 ### printf below exit
 
