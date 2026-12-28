@@ -32,5 +32,6 @@ export default answer => [
   ['wakeup after the release, no RUNNABLE', edit(answer, F, [WAKE, ''], [FOUND, '      release(&p->lock);\n      wakeup(p);\n      return 0;\n'])],
   ['no pid test, every process marked', edit(answer, F, ['    if(p->pid == pid){', '    if(1){'], [FOUND, '      release(&p->lock);\n      continue;\n'], ['  }\n  return -1;\n}', '  }\n  return 0;\n}'])],
   ['the state test with = in place of ==', edit(answer, F, ['p->state == SLEEPING', 'p->state = SLEEPING'])],
+  ['the lock only in a comment', edit(answer, F, ['    acquire(&p->lock);\n', '    // acquire(&p->lock);\n'], [FOUND, '      return 0;\n'], ['    }\n    release(&p->lock);\n  }\n  return -1;', '    }\n  }\n  return -1;'])],
   ['braces of if on their own lines (right)', edit(answer, F, ['    if(p->pid == pid){\n', '    if(p->pid == pid)\n    {\n'])],
 ];

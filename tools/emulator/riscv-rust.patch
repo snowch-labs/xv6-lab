@@ -690,10 +690,57 @@ index 98c1182..518c02c 100644
 \ No newline at end of file
 +crate-type = ["cdylib"]
 diff --git a/wasm/src/lib.rs b/wasm/src/lib.rs
-index 9a81d1f..0dc3f29 100644
+index 9a81d1f..d2c9c79 100644
 --- a/wasm/src/lib.rs
 +++ b/wasm/src/lib.rs
-@@ -239,6 +239,11 @@ impl WasmRiscv {
+@@ -50,7 +50,9 @@ use riscv_emu_rust::default_terminal::DefaultTerminal;
+ /// ```
+ #[wasm_bindgen]
+ pub struct WasmRiscv {
+-	emulator: Emulator
++	emulator: Emulator,
++	// How many cycles the last `run_until_breakpoints()` ran.
++	ran: u32
+ }
+ 
+ #[wasm_bindgen]
+@@ -58,7 +60,8 @@ impl WasmRiscv {
+ 	/// Creates a new `WasmRiscv`.
+ 	pub fn new() -> Self {
+ 		WasmRiscv {
+-			emulator: Emulator::new(Box::new(DefaultTerminal::new()))
++			emulator: Emulator::new(Box::new(DefaultTerminal::new())),
++			ran: 0
+ 		}
+ 	}
+ 
+@@ -145,16 +148,24 @@ impl WasmRiscv {
+ 		for i in 0..breakpoints.len() {
+ 			table.insert(breakpoints[i], true);
+ 		}
+-		for _i in 0..max_cycles {
++		for i in 0..max_cycles {
+ 			self.emulator.tick();
+ 			let pc = self.emulator.get_cpu().read_pc();
+ 			if table.contains_key(&pc) {
++				self.ran = i + 1;
+ 				return true;
+ 			}
+ 		}
++		self.ran = max_cycles;
+ 		return false;
+ 	}
+ 
++	/// How many cycles the last `run_until_breakpoints()` ran: fewer than `max_cycles` when it
++	/// stopped at a breakpoint.
++	pub fn last_cycles(&self) -> u32 {
++		self.ran
++	}
++
+ 	/// Disassembles an instruction Program Counter points to.
+ 	/// Use `get_output()` to get the disassembled strings.
+ 	pub fn disassemble_next_instruction(&mut self) {
+@@ -239,6 +250,11 @@ impl WasmRiscv {
  		self.emulator.get_mut_terminal().get_output()
  	}
  

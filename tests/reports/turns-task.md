@@ -359,6 +359,25 @@
 - Shown: `"spin: 0 -1\nwait: -1\nread: -1\npanic: zombie exit\n"`
 - Hint (panic): The kernel stopped with a panic. It says `zombie exit`: a process that had already ended ran again. In `killnone`, `kill` made the ended child, a ZOMBIE, RUNNABLE. Make a process RUNNABLE only when `p->state == SLEEPING`.
 
+### the lock only in a comment
+
+`kernel/proc.c`:
+
+```diff
++     // acquire(&p->lock);
++     if(p->pid == pid){
++       p->killed = 1;
++       if(p->state == SLEEPING){
++         p->state = RUNNABLE;
++       return 0;
+-   // Find the process with this pid in proc[], mark it
+-   // as killed, and wake it if it sleeps. The task's
+-   // text says how.
+```
+
+- Shown: `"spin: 0 -1\nwait: -1\nread: -1\nzombie: 0 3\nnone: -1\n"`
+- Hint (require, general): Almost. Output is right, but `kill` does not take each process’s lock. The scheduler and `sleep` change `p->state` while they hold `p->lock`. Take it with `acquire(&p->lock);` before you look at the process, so that its state cannot change between your test and your change. (goes to kernel/proc.c)
+
 ### braces of if on their own lines (right)
 
 `kernel/proc.c`:

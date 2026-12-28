@@ -85,6 +85,9 @@ export default {
     also: [
       // No busy children: the sleep takes exactly 5 ticks. A test for more than 5 does not fit.
       {change: ['k < 3', 'k < 0'], expect: {out: 'waited enough'},
+        // With the for loop inside the child's braces, a child that never goes round it runs on into the parent's lines.
+        hints: [{out: '^waited enough\\ntoo soon$', text: 'Output is right here, but the check also runs your program with no busy children, `k < 0`, and then Output shows both `waited enough` and `too soon`. Only one of them should show: keep `else` above the second `printf`, so that it runs only when the test is false.'},
+          {out: '^waited enough(\\nwaited enough)+$', text: 'Output is right here, but the check also runs your program with no busy children, `k < 0`, and then Output shows `waited enough` more than once: a child ran the parent\u2019s lines too. Keep `fork()` inside the `for` loop, and `exit(0);` inside the child\u2019s braces, so that each child ends there.'}],
         general: 'Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?'},
       // A shorter sleep: about 3 ticks pass. A test that is always true does not fit.
       {change: ['sleep(5)', 'sleep(2)'], expect: {out: 'too soon'},

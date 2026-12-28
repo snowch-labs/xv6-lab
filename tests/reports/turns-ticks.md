@@ -597,7 +597,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then Output shows `waited enough` more than once: a child ran the parent’s lines too. Keep `fork()` inside the `for` loop, and `exit(0);` inside the child’s braces, so that each child ends there.
 
 ### lines 14 and 15 swapped
 
@@ -1314,6 +1314,36 @@ main(void)
 
 - Output: `"too soon\n"`
 - Hint (output): Output shows `too soon`: `int t1 = uptime();` stands above `sleep(5);`, so it reads the clock before the sleep. Read `t1` after `sleep(5);`, when the parent has slept.
+
+### a second if, off by one, in place of else
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int t0 = uptime();
+  for (int k = 0; k < 3; k++) {
+    if (fork() == 0) {
+      while (uptime() - t0 < 8)
+        ;
+      exit(0);
+    }
+  }
+  sleep(5);
+  int t1 = uptime();
+  if (t1 - t0 >= 5)
+    printf("waited enough\n");
+  if (t1 - t0 <= 5)
+    printf("too soon\n");
+  exit(0);
+}
+```
+
+- Output: `"waited enough\n"`
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then Output shows both `waited enough` and `too soon`. Only one of them should show: keep `else` above the second `printf`, so that it runs only when the test is false.
 
 ### two sleeps
 
