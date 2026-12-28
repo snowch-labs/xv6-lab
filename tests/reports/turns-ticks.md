@@ -597,7 +597,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then Output shows more than one line: a child ran the parent’s lines too. Keep `fork()` inside the `for` loop, and `exit(0);` inside the child’s braces, so that each child ends there.
 
 ### lines 14 and 15 swapped
 
