@@ -61,7 +61,7 @@ export default {
     lab: {file: 'kernel/trap.c', from: MODE, commands: ['echo hi'], limit: 100, expect: ['hi'],
       // A kernel that does not write sstatus back, or sets every other bit too, can still pass, so the check asks for both lines.
       require: [
-        {file: 'kernel/trap.c', source: String.raw`&=?\s*~\s*\(?\s*SSTATUS_SPP\b`, text: 'Output is right, but line 2 should clear only the bit SPP, as `x &= ~SSTATUS_SPP;` does, and keep every other bit of `sstatus` as it was.'},
+        {file: 'kernel/trap.c', source: String.raw`&[^;\n]*~\s*\(?\s*SSTATUS_SPP\b|~\s*\(?\s*SSTATUS_SPP\b[^;\n]*&`, text: 'Output is right, but line 2 should clear only the bit SPP, as `x &= ~SSTATUS_SPP;` does, and keep every other bit of `sstatus` as it was.'},
         {file: 'kernel/trap.c', source: String.raw`\bw_sstatus\s*\([^;]*\)\s*;\s*w_sepc\s*\(`, text: 'Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line.'},
       ],
       hints: [

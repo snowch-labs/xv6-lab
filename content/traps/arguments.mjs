@@ -18,7 +18,7 @@ export default {
   title: 'Arguments come from the registers',
   objective: 'Say where the kernel finds the arguments of a system call.',
   intro: [
-    'A C function gets its first arguments in the registers `a0` to `a7`: the first in `a0`, the second in `a1`, and so on. A system call has at most six, in `a0` to `a5`, because `a7` holds its number. A stub such as `write()` leaves them there and runs `ecall`, so they are saved in the trapframe. A function of the kernel such as `sys_write` takes no C arguments. It reads them from the trapframe: `argint(2, &n)` reads the saved `a2` into `n`.',
+    'A C function gets its first arguments in the registers `a0` to `a7`: the first in `a0`, the second in `a1`, and so on. xv6\u2019s system calls read at most six, from `a0` to `a5`, and `a7` holds the call\u2019s number. A stub such as `write()` leaves them there and runs `ecall`, so they are saved in the trapframe. A function of the kernel such as `sys_write` takes no C arguments. It reads them from the trapframe: `argint(2, &n)` reads the saved `a2` into `n`.',
     'These lines are in `syscall()` in `kernel/syscall.c`. Lines 2 to 4 are new: before process 3 writes, they set its saved `a2` to 1. The program `w` is process 3, the first program that the shell runs here.',
     {strong: 'The C here:', text: '`&&` is "and": line 3 only runs when both tests hold. `SYS_write` is the number of `write`.'},
   ],

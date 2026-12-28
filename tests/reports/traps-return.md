@@ -246,6 +246,30 @@
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): SPP is 0 on the way back, so `sret` returns to user mode.
 
+### x &= (~SSTATUS_SPP)
+
+```c
+  unsigned long x = r_sstatus();
+  x &= (~SSTATUS_SPP);
+  x |= SSTATUS_SPIE;
+  w_sstatus(x);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): SPP is 0 on the way back, so `sret` returns to user mode.
+
+### x = ~SSTATUS_SPP & x
+
+```c
+  unsigned long x = r_sstatus();
+  x = ~SSTATUS_SPP & x;
+  x |= SSTATUS_SPIE;
+  w_sstatus(x);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): SPP is 0 on the way back, so `sret` returns to user mode.
+
 ### the clear in w_sstatus
 
 ```c
