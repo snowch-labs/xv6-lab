@@ -55,7 +55,7 @@ export default {
     '`argint`, `argaddr` and `argstr` all read through `argraw(n)` in `kernel/syscall.c`, which gives back the saved `a0` for 0, `a1` for 1, and so on to `a5`. An address that comes this way is an address in the program\u2019s memory: `argstr` copies the string from there.',
   ],
   tries: ['Change line 4 to `p->trapframe->a0 = 2;`, the descriptor of the error output, and guess what Output shows. On this page it is the same screen.'],
-  takeaway: 'A system call\u2019s arguments are in the registers `a0` to `a5`, saved in the trapframe. The kernel\u2019s function reads its n-th argument from there, with `argint`, `argaddr` or `argstr`.',
+  takeaway: 'A system call\u2019s arguments are in the registers `a0` to `a5`, saved in the trapframe. The kernel\u2019s function reads its n-th argument from there, with helpers such as `argint`, `argaddr` and `argstr`.',
   fix: {
     lang: 'c',
     focus: [1, 3],

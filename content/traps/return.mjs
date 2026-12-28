@@ -61,7 +61,7 @@ export default {
     lab: {file: 'kernel/trap.c', from: MODE, commands: ['echo hi'], limit: 100, expect: ['hi'],
       // The trap from a program leaves SPP at 0 already, so a kernel that does not clear it can still pass.
       require: [
-        {file: 'kernel/trap.c', source: String.raw`\bx\s*&=\s*~\s*\(?\s*SSTATUS_SPP\b`, text: 'Output is right, but this kernel does not clear SPP itself: it worked because the trap from the program had left SPP at 0. Clear it on line 2: `x &= ~SSTATUS_SPP;`.'},
+        {file: 'kernel/trap.c', source: String.raw`\bx\s*&=\s*~\s*\(?\s*SSTATUS_SPP\b`, text: 'Output is right, but line 2 should be `x &= ~SSTATUS_SPP;`: it clears the bit SPP, and keeps every other bit of `sstatus` as it was. A kernel without it can still pass here, because a trap from a program leaves SPP at 0.'},
         {file: 'kernel/trap.c', source: String.raw`\bw_sstatus\s*\(\s*x\s*\)\s*;\s*\n\s*\n\s*// set S Exception Program Counter`, text: 'Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line.'},
       ],
       hints: [
