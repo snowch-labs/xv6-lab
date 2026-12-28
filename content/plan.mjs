@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Every chapter of the course in order, by part, also the ones that are not written yet. Chapters 1
-// to 6 are written. The rest is the plan of the course.
+// to 7 are written. The rest is the plan of the course.
 export const PLAN = [
   {title: 'Programs and processes', summary: 'Ask the kernel for work, make processes, and run other programs.', chapters: [
     {folder: 'calls', title: 'Programs ask the kernel', summary: 'Write with a system call, end a program, and check what a call gives back.'},
@@ -13,7 +13,7 @@ export const PLAN = [
     {folder: 'turns'},
   ]},
   {title: 'How a system call works', summary: 'Follow a call into the kernel and back, and read a page table.', optional: true, chapters: [
-    {folder: 'traps', title: 'From a call into the kernel and back', summary: 'Follow `ecall` into the kernel, and back to the program.'},
+    {folder: 'traps'},
     {folder: 'page-tables', title: 'Page tables', summary: 'Turn a program\u2019s address into a real one.'},
     {folder: 'boot', title: 'Starting the kernel', summary: 'See what the kernel does before the first process runs.'},
   ]},

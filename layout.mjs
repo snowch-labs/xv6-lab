@@ -316,12 +316,29 @@ ${Object.entries(lab.solution.changes).map(([file, changes]) => `<h3>${esc(file)
 <nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}">${esc(next.text)}</a></nav>`});
 }
 
+// What Run does in a kernel lesson: the kernel with the part in it, and the program it runs.
+const kernelRuns = ({file, commands = [], programs = []}, button = 'Run') => `<div class="kernel-runs">
+<p>${button} puts these lines into <code>${esc(file)}</code>, builds xv6 and starts it${commands.length ? `, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell` : ''}.${programs.length === 1 ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : programs.length ? ' The programs:' : ''}</p>
+${programs.map(p => (programs.length > 1 ? `<p><code>${esc(p.name)}</code>:</p>\n` : '') + plain(p.source.replace(/\n+$/, ''))).join('\n')}
+</div>`;
+
 export function lessonPage(course, chapter, unit, sources) {
   if (unit.lab) return labPage(course, chapter, unit, sources);
   const all = units(chapter), at = all.indexOf(unit), before = unit.kind === 'practice' ? unit === chapter.second ? chapter.practice : chapter.task : all[at - 1], after = isTask(unit) ? chapter.practice : unit.kind === 'practice' ? unit === chapter.practice ? chapter.second : undefined : all[at + 1];
-  const {question, fix, key} = unit, lesson = Boolean(question);
+  const {question, key} = unit, lesson = Boolean(question);
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
-  const data = {key, focus: unit.focus, fix, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
+  // A kernel lesson: its example and its program to fix stand in for lines of xv6's files. The page
+  // gets each whole file, as the course has it, to put the part in.
+  const part = (it, what) => {
+    if (!it) return it;
+    const original = sources[it.file];
+    if (original === undefined) throw Error(`${key}: the course has no ${it.file}`);
+    if (original.split(it.from).length !== 2) throw Error(`${key}: the ${what}'s \`from\` must be in ${it.file} once`);
+    return {...it, original};
+  };
+  const kernel = part(unit.kernel, 'example'), fix = unit.fix.lab ? {...unit.fix, lab: part(unit.fix.lab, 'fix')} : unit.fix;
+  const file = kernel ? kernel.file : 'workbench.c', fixFile = fix.lab ? fix.lab.file : file;
+  const data = {key, focus: unit.focus, fix, kernel, question: question && {line: question.line, until: question.until, none: question.none, choices: question.choices.map(({value, right, head, text}) => ({value, right, head, text}))}};
   // A practice page is the last one of its chapter.
   const following = course.chapters[course.chapters.indexOf(chapter) + 1];
   // From the task, the practice page is the next one. Who does not want it goes past it.
@@ -334,10 +351,10 @@ ${body}
 </div>
 </li>`;
   const program = `<section class="${lesson ? 'lesson-card ' : ''}lesson-code" aria-label="Program">
-<div class="bar"><label for="program">workbench.c</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
+<div class="bar"><label for="program"${kernel ? ` data-example="${esc(file)}" data-fix="${esc(fixFile)}"` : ''}>${esc(file)}</label><button type="button" class="reset-button" data-reset hidden>Reset</button></div>
 ${editor(lesson ? unit.program : fix.program)}
 ${unit.note ? `<p class="edit-note" data-note>${rich(unit.note)}</p>\n` : ''}<p class="edit-note" data-storage role="status"></p>
-</section>`;
+</section>${kernel ? '\n' + kernelRuns(kernel) : ''}`;
   const run = runCard(unit, {order: '<button type="button" class="run-button primary" data-run>Run</button>', sentence: lesson ? ' You can still read what this program does.' : '', check: !lesson});
   const done = `<div class="lesson-done" data-done hidden><p><strong>${lesson ? `Lesson ${unit.number} done.` : isTask(unit) ? 'Chapter task done.' : 'Done.'}</strong></p><a class="button primary" href="${next.href}">${esc(next.text)}</a>${past}</div>`;
   const form = lesson ? `<div class="lesson-form is-steps">
@@ -365,7 +382,7 @@ ${step('fix', 'Fix a program and check it', `<section class="lesson-fix" data-fi
 <div data-fix-goal>
 ${blocks(fix.goal)}
 </div>
-<p class="step-how needs-runtime">Change <code>workbench.c</code> and then choose Run and check.</p>
+${fix.lab ? kernelRuns(fix.lab, 'Run and check') + '\n' : ''}<p class="step-how needs-runtime">Change <code>${esc(fixFile)}</code> and then choose Run and check.</p>
 ${LOOK_UP}
 <div data-fix-source>${plain(fix.program)}</div>
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
@@ -394,7 +411,7 @@ ${blocks(unit.intro)}
 </div>
 ${MACHINE}
 ${form}
-${toPlayground('../../')}
+${kernel ? '' : toPlayground('../../')}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </article>
 <nav class="pager" aria-label="Lessons">${before ? `<a href="../${before.folder}/" rel="prev">Previous: ${esc(name(before))}</a>` : '<a href="../../">Contents</a>'}<a href="${next.href}"${after ? ' rel="next"' : ''}>${esc(next.text)}</a>${past}</nav>`});

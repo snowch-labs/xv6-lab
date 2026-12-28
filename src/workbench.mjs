@@ -6,9 +6,12 @@
 // calls on.busy(), on.start(), on.edited() and on.ended(result, ask). It calls
 // on.buildFailed(source, reply, {line, text}), which returns true when the page itself has
 // shown what is wrong. A page with two programs changes between them with swap().
+// With `kernel(name)`, which gives the kernel part of the program of that name (kernel-lesson.mjs)
+// or null, Run builds and boots a kernel with the editor's text in it, in place of a program.
 import {interrupt, onGone, work as onMachine} from './machine.mjs';
 import {TRIES, answerTo} from './answer.mjs';
 import {buildHelp, endHelp} from './messages.mjs';
+import {buildOf, kernelResult, kernelWords, labRequest} from './kernel-lesson.mjs';
 
 // Text with `code` in it, as nodes.
 export function rich(node, text) {
@@ -76,7 +79,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {focus, fix, on = {}, childStops = false} = {}) {
+export function mountWorkbench(root, {focus, fix, kernel, on = {}, childStops = false} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), stop: part('stop'),
     status: part('status'), problem: part('problem'), box: part('output-box'), output: part('output'), exit: part('exit-value'),
@@ -256,7 +259,37 @@ export function mountWorkbench(root, {focus, fix, on = {}, childStops = false} =
   // A child that xv6 stopped makes it a failed program, as it was before runtime v0.0.7, unless the
   // lesson means xv6 to stop a child (childStops, from the fix's expect.child, as in lesson 3.3).
   const outcome = ({end, child}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 && (!child || childStops) ? 'done' : 'program-failed';
+  // A kernel lesson: the editor holds a part of a kernel file. Each run builds that kernel and
+  // boots a fresh machine, so a panic stops only that one.
+  async function runKernel(ask, stage, part) {
+    if (stopped) return halted();
+    built = null;
+    stage('Building and starting the kernel\u2026', 'compiling');
+    const source = text(), reply = await ask('lab', labRequest(part, source));
+    stage('Running\u2026', 'running');
+    if (!reply.ok) {
+      if (shown) stale(true);
+      failed = true;
+      say('The kernel did not build, so nothing ran.');
+      const made = buildOf(part, source, reply), help = buildHelp(source, made), told = on.buildFailed?.(source, made, help, reply);
+      problem(help.line, told ? '' : help.text, reply.out, made.stage);
+      return 'build-failed';
+    }
+    failed = false;
+    const result = kernelResult(reply);
+    if (result.end.stopped) return halted();
+    ran = source;
+    shown = reported = true; tried.add(source); stale(false);
+    if (!result.end.shell) missed = here;
+    drawOutput(result);
+    say(kernelWords(result));
+    drawEditor();
+    await on.ended?.(result, ask);
+    return result.end.shell ? 'done' : result.end.timeout || result.end.boot ? 'timed-out' : 'program-failed';
+  }
   const run = () => work(async (ask, stage) => {
+    const part = kernel?.(here);
+    if (part) return runKernel(ask, stage, part);
     const wrong = await build(ask, stage);
     if (wrong) return wrong;
     const result = await ask('run', {limit: 5000});
