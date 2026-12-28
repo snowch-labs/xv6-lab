@@ -3,16 +3,22 @@
 import {c, USERTRAP, usertrap} from './parts.mjs';
 
 const loop = c(`  int x = 0;
-  for (int i = 0; i < 300000; i++)
+  int i = 0;
+  while (i < 300000) {
     x = x + i;
+    i++;
+  }
   getpid();
 `);
 
 // For the program to fix: the timer goes off while spin runs, and bad uses an address where it has
 // no memory, so the kernel must end it.
 const spin = c(`  int x = 0;
-  for (int i = 0; i < 300000; i++)
+  int i = 0;
+  while (i < 300000) {
     x = x + i;
+    i++;
+  }
   printf("spun\\n");
 `);
 const bad = c(`  char *q = (char *) 0x40000000;
@@ -35,7 +41,7 @@ export default {
     printf("scause %p\\n",
            r_scause());
 `,
-  kernel: {file: 'kernel/trap.c', from: '  p->trapframe->epc = r_sepc();\n', programs: [{name: 'loop', source: loop}], commands: ['loop']},
+  kernel: {file: 'kernel/trap.c', from: '  p->trapframe->epc = r_sepc();\n', programs: [{name: 'loop', source: loop}], commands: ['loop'], limit: 100},
   output: true,
   question: {
     text: '`loop` adds up numbers for a while, and then calls `getpid()` and `exit(0)`. How many times will the kernel print `scause`?',
@@ -76,11 +82,11 @@ export default {
     lab: {file: 'kernel/trap.c', from: USERTRAP, programs: [{name: 'spin', source: spin}, {name: 'bad', source: bad}], commands: ['echo hi', 'spin', 'bad'], limit: 100, expect: ['hi', 'spun', 'usertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000068 stval=0x0000000040000000'],
       hints: [
         {stage: 'panic', file: 'kernel/trap.c', source: String.raw`r_scause\(\)\s*==\s*(?!8\b)\d+\s*\)\s*\{\s*\n\s*// a system call`, text: 'xv6 printed `unexpected scause 0x0000000000000008 pid=1`: `init`, process 1, made its first system call, and the kernel did not take it for one. Then it ended `init`, and the kernel stops when `init` ends. Look at the number that line 1 tests. What is `scause` for a system call?'},
-        {stage: 'panic', text: 'The kernel stopped as it started, before the shell. Does line 1 test the number of a system call, and does the branch still call `syscall()`?'},
+        {stage: 'panic', text: 'It happened as xv6 started, before the shell. Does line 1 test the number of a system call, and does the branch still call `syscall()`?'},
         {stage: 'run', command: 'spin', out: 'unexpected scause 0x8000000000000001', text: 'xv6 ended `spin` with `unexpected scause 0x8000000000000001`: that is the timer\u2019s interrupt, which comes while `spin` runs. An interrupt is not something that the program did wrong. Does the branch with `devintr()` still stand before the last `else`?'},
-        {stage: 'endless', command: 'bad', text: '`bad` did not end. xv6 printed `unexpected scause` again and again: the kernel went back to the store that failed, and it failed again. In the last branch, `p->killed = 1;` makes the kernel end the process. Keep that line.'},
-        {stage: 'endless', text: 'A command did not end. Do the three branches still do what they did: a system call goes to `syscall()`, an interrupt to `devintr()`, and anything else ends the process?'},
-        {stage: 'boot', text: 'The kernel did not reach the shell. Does the branch for a system call still go on after the `ecall` (`epc += 4`), and call `syscall()`?'},
+        {stage: 'endless', command: 'bad', text: 'xv6 printed `unexpected scause` for `bad` again and again: the kernel went back to the store that failed, and it failed again. In the last branch, `p->killed = 1;` makes the kernel end the process. Keep that line.'},
+        {stage: 'endless', text: 'Do the three branches still do what they did: a system call goes to `syscall()`, an interrupt to `devintr()`, and anything else ends the process?'},
+        {stage: 'boot', text: 'It did not reach the shell. Does the branch for a system call still call `syscall()`, and go on after the `ecall` with `epc += 4`? Without them, `init` cannot start the shell.'},
       ]},
     solution: {change: [['r_scause() == 9', 'r_scause() == 8']],
       why: '`scause` is 8 for a system call from a program, so the branch that calls `syscall()` must test 8.'},

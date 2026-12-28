@@ -60,3 +60,36 @@ export const usertrap = (cause = 8) => `  if(r_scause() == ${cause}){
     p->killed = 1;
   }
 `;
+
+// In syscall() in kernel/syscall.c: from the call's number to its result.
+export const SYSCALL = `  num = p->trapframe->a7;
+  if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
+    p->trapframe->a0 = syscalls[num]();
+  } else {
+    printf("%d %s: unknown sys call %d\\n",
+            p->pid, p->name, num);
+    p->trapframe->a0 = -1;
+  }
+`;
+// The course's copy, with `more` after the line that stores the result.
+export const syscall = (more = '') => `  num = p->trapframe->a7;
+  if(num > 0 &&
+     num < NELEM(syscalls) &&
+     syscalls[num]) {
+    p->trapframe->a0 =
+      syscalls[num]();
+${more}  } else {
+    printf("%d %s: unknown "
+      "sys call %d\\n",
+      p->pid, p->name, num);
+    p->trapframe->a0 = -1;
+  }
+`;
+
+// sys_getpid() in kernel/sysproc.c.
+export const GETPID = `uint64
+sys_getpid(void)
+{
+  return myproc()->pid;
+}
+`;

@@ -47,7 +47,9 @@ export function kernelResult(reply) {
 }
 
 // How the run ended, in a few words.
-export function kernelWords({end}) {
+export function kernelWords({end, out = ''}) {
+  // xv6 says so when it ends a process for a trap that it does not expect.
+  if (end.shell && /usertrap\(\): unexpected scause/.test(out)) return 'The kernel started, and xv6 ended a process: it printed `unexpected scause`. The shell came back.';
   if (end.shell) return 'The kernel started, and the program ran. The shell came back.';
   if (end.panic) return `The kernel stopped with a panic: \`${end.panic.message}\`.`;
   if (end.boot) return 'The kernel did not reach the shell, so the page stopped it.';

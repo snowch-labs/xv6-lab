@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 6 are written.
+// The course's contents, in order. Chapters 1 to 7 are written.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -39,13 +39,20 @@ import asleep from './turns/asleep.mjs';
 import killLesson from './turns/kill.mjs';
 import turnsTask from './turns/task.mjs';
 import ecall from './traps/ecall.mjs';
+import trapframe from './traps/trapframe.mjs';
+import processLesson from './traps/process.mjs';
+import table from './traps/table.mjs';
+import argumentsLesson from './traps/arguments.mjs';
+import result from './traps/result.mjs';
+import returnLesson from './traps/return.mjs';
+import trapsTask from './traps/task.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, and so is Chapter 7, the first optional chapter inside the kernel.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
@@ -104,7 +111,8 @@ const course = {
     title: 'From a call into the kernel and back',
     summary: 'Follow `ecall` into the kernel, and back to the program.',
     lead: 'A system call leaves the program, runs in the kernel, and comes back. Here you change xv6 itself, line by line, to see each step of the way: how the kernel is entered, where it keeps the program\u2019s registers, how it finds the process and the function, and how it goes back.',
-    lessons: [ecall],
+    lessons: [ecall, trapframe, processLesson, table, argumentsLesson, result, returnLesson],
+    task: trapsTask,
   }],
 };
 
