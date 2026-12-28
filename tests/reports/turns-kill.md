@@ -21,7 +21,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. The parent waits on line 13 for a child that never ends by itself, so it never comes to `kill` on line 14. Kill the child first, and then wait for it.
+- Hint (endless): The program did not end. The parent waits, with `wait(&s);`, for a child that never ends by itself, so it never comes to `kill(pid);` below it. Kill the child first, and then wait for it.
 - Again: Move `kill(pid);` above `wait(&s);`.
 
 ### the answer
@@ -572,7 +572,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. The parent waits on line 13 for a child that never ends by itself, so it never comes to `kill` on line 14. Kill the child first, and then wait for it.
+- Hint (endless): The program did not end. The parent waits, with `wait(&s);`, for a child that never ends by itself, so it never comes to `kill(pid);` below it. Kill the child first, and then wait for it.
 - Again: Move `kill(pid);` above `wait(&s);`.
 
 ### lines 14 and 15 swapped
@@ -648,7 +648,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. The parent waits on line 13 for a child that never ends by itself, so it never comes to `kill` on line 14. Kill the child first, and then wait for it.
+- Hint (endless): The program did not end. The parent waits, with `wait(&s);`, for a child that never ends by itself, so it never comes to `kill(pid);` below it. Kill the child first, and then wait for it.
 - Again: Move `kill(pid);` above `wait(&s);`.
 
 ### no kill

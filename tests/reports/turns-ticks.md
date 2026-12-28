@@ -413,7 +413,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with `sleep(2)` only about 3 ticks pass, and the program should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
+- Hint (without): Keep one `sleep(5);`, after the `for` loop: the check also runs your program with another number there.
 
 ### line 16 twice
 
@@ -475,7 +475,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with `sleep(2)` only about 3 ticks pass, and the program should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
+- Hint (also): Output is right here, but the check also runs your program with `sleep(2)` in place of `sleep(5)`, and then the parent waits less than 5 ticks, so it should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
 
 ### line 19 twice
 
@@ -597,7 +597,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with no busy children, `k < 0`, the sleep takes exactly 5 ticks, and the program should still show `waited enough`. It does not. Let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
 
 ### lines 14 and 15 swapped
 
@@ -627,7 +627,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with no busy children, `k < 0`, the sleep takes exactly 5 ticks, and the program should still show `waited enough`. It does not. Let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
 
 ### lines 15 and 16 swapped
 
@@ -777,7 +777,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with no busy children, `k < 0`, the sleep takes exactly 5 ticks, and the program should still show `waited enough`. It does not. Let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
 
 ### not 5
 
@@ -807,7 +807,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with no busy children, `k < 0`, the sleep takes exactly 5 ticks, and the program should still show `waited enough`. It does not. Let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
 
 ### exactly 6
 
@@ -837,7 +837,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with no busy children, `k < 0`, the sleep takes exactly 5 ticks, and the program should still show `waited enough`. It does not. Let the test be true for 5 ticks too.
+- Hint (also): Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.
 
 ### at least 0
 
@@ -867,7 +867,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with `sleep(2)` only about 3 ticks pass, and the program should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
+- Hint (also): Output is right here, but the check also runs your program with `sleep(2)` in place of `sleep(5)`, and then the parent waits less than 5 ticks, so it should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
 
 ### more than 4 (right)
 
@@ -987,7 +987,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with `sleep(2)` only about 3 ticks pass, and the program should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
+- Hint (also): Output is right here, but the check also runs your program with `sleep(2)` in place of `sleep(5)`, and then the parent waits less than 5 ticks, so it should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
 
 ### braces around each line (right)
 
@@ -1076,7 +1076,7 @@ main(void)
 ```
 
 - Output: `"waited enough\n"`
-- Hint (also): Output is right here, but with `sleep(2)` only about 3 ticks pass, and the program should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
+- Hint (also): Output is right here, but the check also runs your program with `sleep(2)` in place of `sleep(5)`, and then the parent waits less than 5 ticks, so it should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.
 
 ### no else
 

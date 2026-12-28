@@ -22,7 +22,8 @@ main(void)
 ```
 
 - Output: `"a: 2\n"`
-- Hint (output): Output shows the other child’s exit status. Does the parent wait again until `wait` gives back `a`, and show `s` after that?
+- Hint (output): Output shows `a: 2`: `wait` gave back the other child, which ended first, while `a` was still asleep. Look at the ID that `wait` gives back, and wait again until it is `a`.
+- Again: In place of `wait(&s);`, write `while (wait(&s) != a)` and, below it, `;`.
 
 ### the answer
 
@@ -696,7 +697,8 @@ main(void)
 ```
 
 - Output: `"a: 2\n"`
-- Hint (output): Output shows the other child’s exit status. Does the parent wait again until `wait` gives back `a`, and show `s` after that?
+- Hint (output): Output shows `a: 2`: `wait` gave back the other child, which ended first, while `a` was still asleep. Look at the ID that `wait` gives back, and wait again until it is `a`.
+- Again: In place of `wait(&s);`, write `while (wait(&s) != a)` and, below it, `;`.
 
 ### two waits
 

@@ -22,7 +22,7 @@ main(void)
 
 - Output: `"got 2\n"`
 - Hint (output): Output shows `got 2`: the parent waited once, and got the child that ended first, the one with `exit(2)`. The other child was still asleep. Wait for each child, and add the two exit statuses.
-- Again: In place of line 14, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
+- Again: In place of `int s;` and `wait(&s);`, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
 
 ### the answer
 
@@ -174,7 +174,7 @@ main(void)
 
 - Output: `"got 2\n"`
 - Hint (output): Output shows `got 2`: the parent waited once, and got the child that ended first, the one with `exit(2)`. The other child was still asleep. Wait for each child, and add the two exit statuses.
-- Again: In place of line 14, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
+- Again: In place of `int s;` and `wait(&s);`, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
 
 ### line 15 deleted
 
@@ -200,7 +200,7 @@ main(void)
 
 - Output: `"got 2\n"`
 - Hint (output): Output shows `got 2`: the parent waited once, and got the child that ended first, the one with `exit(2)`. The other child was still asleep. Wait for each child, and add the two exit statuses.
-- Again: In place of line 14, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
+- Again: In place of `int s;` and `wait(&s);`, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
 
 ### line 16 deleted
 
@@ -385,7 +385,7 @@ main(void)
 ```
 
 - Output: `"got 1\n"`
-- Hint (output): The parent waits twice, but it does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
+- Hint (output): The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
 
 ### line 15 twice
 
@@ -622,7 +622,7 @@ main(void)
 ```
 
 - Output: `"got 2\n"`
-- Hint (output): The parent waits twice, but it does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
+- Hint (output): The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
 
 ### lines 16 and 17 swapped
 
@@ -674,7 +674,7 @@ main(void)
 
 - Output: `"got 2\n"`
 - Hint (output): Output shows `got 2`: the parent waited once, and got the child that ended first, the one with `exit(2)`. The other child was still asleep. Wait for each child, and add the two exit statuses.
-- Again: In place of line 14, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
+- Again: In place of `int s;` and `wait(&s);`, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.
 
 ### one wait, and 1 added
 
@@ -725,7 +725,7 @@ main(void)
 ```
 
 - Output: `"got 2\n"`
-- Hint (output): The parent waits twice, but it does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
+- Hint (output): The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
 
 ### the second wait with 0
 
@@ -751,7 +751,7 @@ main(void)
 ```
 
 - Output: `"got 2\n"`
-- Hint (output): The parent waits twice, but it does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
+- Hint (output): The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
 
 ### the number typed
 
@@ -910,7 +910,7 @@ main(void)
 ```
 
 - Output: `"got 2\n"`
-- Hint (output): The parent waits twice, but it does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
+- Hint (output): The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?
 
 ### a comment on the waits (right)
 
