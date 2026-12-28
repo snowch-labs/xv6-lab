@@ -3,7 +3,7 @@
 // and the learner's work. workbench.mjs runs the programs, and steps.mjs shows a
 // lesson as four steps. Without a runtime the page stays as it is: text, all open.
 import {mountChapterEnd} from './shell/chapter-end.mjs';
-import {available, mountRunner} from './machine.mjs';
+import {available, mountMachineLine, mountRunner} from './machine.mjs';
 import {advice, buildHint, check} from './check.mjs';
 import {address} from './programs.mjs';
 import {missed} from './answer.mjs';
@@ -266,7 +266,7 @@ function mount() {
 
 const canRun = Boolean(await available());
 document.documentElement.classList.toggle('can-run', canRun);
-if (canRun) { mountRunner(); mount(); }
+if (canRun) { mountRunner('lesson', {early: true}); mountMachineLine($('machine')); mount(); }
 const tables = new ResizeObserver(entries => { for (const {target} of entries) fitBox(target, 'Table'); });
 for (const box of document.querySelectorAll('.table-box')) tables.observe(box);
 article.dataset.ready = '';

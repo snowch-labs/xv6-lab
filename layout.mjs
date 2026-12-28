@@ -214,6 +214,10 @@ function choice({value, label, output}) {
   return `<label class="lesson-choice"><input type="radio" name="guess" value="${esc(value)}" autocomplete="off">${/^[A-Z]$/.test(value) ? `<span class="lesson-letter">${value}</span>` : ''}${shown}</label>`;
 }
 
+// The state of the machine that runs programs, above the steps: machine.mjs fills it in while the
+// learner reads, so the first run does not start from nothing.
+const MACHINE = '<div class="machine needs-runtime" data-machine><span class="machine-meter" data-machine-meter hidden><span></span></span><p class="machine-text" data-machine-text role="status"></p><span class="machine-part" data-machine-part aria-hidden="true" hidden></span></div>';
+
 // The buttons, and what a run shows. `check` adds the place for what the check says.
 const runCard = (unit, {order, sentence, check}) => `<section class="lesson-card lesson-run" aria-label="Run">
 <p class="no-runtime">Programs cannot run here yet. The part that runs programs is still being made.${sentence}</p>
@@ -373,6 +377,7 @@ ${done}
 <div class="intro">
 ${blocks(unit.intro)}
 </div>
+${MACHINE}
 ${form}
 ${toPlayground('../../')}
 <script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>

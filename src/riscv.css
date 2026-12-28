@@ -16,6 +16,13 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .is-checking .run-button{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 /* One line, so that the page stays where it is when the words change. */
 .run-status{min-height:1.55em;margin:.4rem 0}
+/* The machine's state, above the steps (machine.mjs). */
+.machine{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;min-height:2rem;margin:.6rem 0;font-size:var(--small);color:var(--muted)}
+.machine-text{margin:0}
+.machine-part{font-variant-numeric:tabular-nums}
+.machine-meter{flex:0 0 8rem;height:.5rem;border-radius:1rem;background:var(--soft);overflow:hidden}
+.machine-meter span{display:block;height:100%;width:var(--part,0);background:var(--accent)}
+@media print{.machine{display:none}}
 .run-status~h3,.run-status~* h3{margin-top:.5rem}
 .run-status code{overflow-wrap:anywhere}
 /* The answer after some wrong tries. A whole program: its longest line has 33 characters, and each is .605 as wide as it is high. */
