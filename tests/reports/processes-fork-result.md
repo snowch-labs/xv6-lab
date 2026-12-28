@@ -540,6 +540,47 @@ main(void)
 - Output: `"I am 3\n"`
 - Hint (without): Keep `fork()`: the lesson is about telling its two processes apart.
 
+### the child returns from main, only the child runs on
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) {
+    printf("I am %d\n", getpid());
+    return 0;
+  }
+  exit(0);
+}
+```
+
+- Output: `"I am 4\n"` · End: A child process came to the end of `main` without calling `exit(0)`, so it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+
+### the parent exits first, no exit at the end of main
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid != 0) {
+    exit(0);
+  }
+  printf("I am %d\n", getpid());
+}
+```
+
+- Output: `"I am 4\n"` · End: A child process came to the end of `main` without calling `exit(0)`, so it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+- Hint (crash): `main` ended without calling `exit(0)`, so the program ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.
+
 ### the example pasted in
 
 ```c

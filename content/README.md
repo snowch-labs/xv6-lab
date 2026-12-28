@@ -95,7 +95,7 @@ The main README says more.
 | `focus` | The lines that the lesson is about, marked until the program has run or changed |
 | `program` | The example |
 | `output`, `status` | What the page shows after a run: Output, and the exit status |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped it |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped the program's own process (a stopped child does not count) |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `lang: 'c'`, `goal`, `program`, `expect`, `without`, `hints`, `general`, `solution`, `pass` |
 
@@ -107,7 +107,8 @@ has a `head` and `rows`, and four short columns fit on a phone.
 
 `expect.out` is what Output should show, and `expect.status` the exit status that the program
 should end with: 0 when it is not given. The exit status is the one of the program's own process,
-not of a child that it made. `expect.before` and `expect.turns` allow for two
+not of a child that it made. A child that xv6 stopped makes the run a crash, unless `expect.child` is
+true: lesson 3.3 lets xv6 stop a child and checks what the parent says about it. `expect.before` and `expect.turns` allow for two
 processes: `before` comes first, unmixed, and the two texts of `turns` may mix, each in its own
 order. With `expect.whole`, Output counts to its last byte, also a last `\n`; otherwise one last
 `\n` does not count. `src/check.mjs` does the check. `without` is a list of `{source, text}`: a
@@ -117,8 +118,9 @@ with `text`. An item with `out` as well refuses only when Output fits that patte
 `also` checks a way that the program did not take in its own run. Each item is
 `{change: [old text, new text], expect: {out, status}, hints, general}`: once everything else has
 passed, the page runs the learner's program with every place of the old text changed, and it must
-show `out` and end with exit status `status`, 0 when it is not given. A hint there can name `out`, a pattern for what it showed, or `ended`: `'crash'` or
-`'other'`. Lesson 1.4 changes the missing file `notes` to `README`, which xv6 has.
+show `out` and end with exit status `status`, 0 when it is not given. A hint there can name `out`, a pattern for what it showed, or `ended`: `'exit'`, `'crash'` or
+`'other'`. An `also` item has its own `expect`, so `expect.child` there says whether a stopped
+child is allowed in that run. Lesson 1.4 changes the missing file `notes` to `README`, which xv6 has.
 
 ## The kinds of hint
 
@@ -129,7 +131,7 @@ and stops at the first that is not right:
 | --- | --- | --- |
 | `build` | The compiler or the linker stopped | `message`, a pattern for their words |
 | `endless` | The program did not end | |
-| `crash` | xv6 stopped the program: it used memory that it may not use, or ran on past the end of `main` | |
+| `crash` | xv6 stopped the program, or a child of it: it used memory that it may not use, or ran on past the end of `main`. A stopped child counts only when the fix has no `expect.child` | |
 | `status` | It ended, but not with the exit status of `expect` | `status`, the number it ended with, and `out` |
 | `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
 | `also` | A run of `also` is not right (its hints are in the `also` item) | |
@@ -150,8 +152,8 @@ After three wrong tries the page offers the answer. `solution` holds it: `change
 The plan has an optional project at the end of each part. **Every chapter ends with a task**, on
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
-(below): Chapter 1's task adds a system call, and Chapter 2's gives each process a setting of its
-own that fork copies. A chapter is not ready without its task. The projects come with the parts
+(below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
+own that fork copies, and Chapter 3's counts the kernel's free memory. A chapter is not ready without its task. The projects come with the parts
 that need them.
 
 ## A chapter task that changes the kernel

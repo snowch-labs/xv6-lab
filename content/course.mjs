@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 and 2 are written.
+// The course's contents, in order. Chapters 1 to 3 are written.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -15,13 +15,20 @@ import ownMemory from './processes/own-memory.mjs';
 import execLesson from './processes/exec.mjs';
 import execFails from './processes/exec-fails.mjs';
 import processesTask from './processes/task.mjs';
+import sbrkLesson from './memory/sbrk.mjs';
+import newPage from './memory/new-page.mjs';
+import badAddress from './memory/bad-address.mjs';
+import kernelChecks from './memory/kernel-checks.mjs';
+import noMemory from './memory/no-memory.mjs';
+import forkCopies from './memory/fork-copies.mjs';
+import memoryTask from './memory/task.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 and 2 are ready.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 3 are ready.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
@@ -42,6 +49,14 @@ const course = {
     lead: 'A process is a running program. Here you make new processes, and see which lines each of them runs.',
     lessons: [fork, forkResult, wait, ownMemory, execLesson, execFails],
     task: processesTask,
+  }, {
+    number: 3,
+    folder: 'memory',
+    title: 'Memory',
+    summary: 'Ask the kernel for more memory, give it back, and see what happens when there is none.',
+    lead: 'Each process has memory of its own, from address 0 up to an end. Here you ask the kernel for more and give it back, and see what the kernel does with a bad address and when there is no memory left.',
+    lessons: [sbrkLesson, newPage, badAddress, kernelChecks, noMemory, forkCopies],
+    task: memoryTask,
   }],
 };
 

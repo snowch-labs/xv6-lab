@@ -187,14 +187,21 @@ async function run(limit = 60) {
   // the processes that end later. It is the shell's, not the program's.
   const prompt = out.lastIndexOf(PROMPT);
   if (prompt >= 0 && (end.status !== undefined || end.timeout)) out = out.slice(0, prompt) + out.slice(prompt + PROMPT.length);
-  // xv6 ends a process that breaks a rule, and says so.
-  // Each process that breaks one says so, and the first one decides how the run ended. An
-  // instruction that the processor does not have (scause 2) is SIGILL, and a fault on memory is SIGSEGV.
-  const TRAP = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=\d+\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/g, trap = TRAP.exec(out);
-  if (trap) { out = out.replace(TRAP, ''); end = {signal: Number(trap[1]) === 2 ? 4 : 11, scause: trap[1]}; }
+  // xv6 ends a process that breaks a rule, and says so: that process ends with exit status -1.
+  // Each process that breaks one says so. Only the program's own process decides how the run
+  // ended: when it broke a rule, that is the end. A child that broke one does not change the end
+  // (an exit status, or a run that did not end by itself): `child` says how the first such child
+  // was stopped (it ended with exit status -1, as with exit(-1)), so that the page can still call
+  // it a crash. An instruction that the processor does not have (scause 2) is SIGILL, and a fault
+  // on memory is SIGSEGV.
+  const TRAP = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=(\d+)\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/g, traps = [...out.matchAll(TRAP)];
+  const trap = traps.find(t => Number(t[2]) === Number(own));
+  out = out.replace(TRAP, '');
+  const signal = t => Number(t[1]) === 2 ? 4 : 11, child = !trap && traps[0];
+  if (trap) end = {signal: signal(trap), scause: trap[1]};
   // A zero byte shows nowhere on a screen, so Output shows it as a sign.
   out = out.replaceAll('\0', '\u2400');
-  const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[2])} : null, ms: Math.round(performance.now() - start)};
+  const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[3])} : null, ...(child && {child: {signal: signal(child), scause: child[1], address: Number(child[3])}}), ms: Math.round(performance.now() - start)};
   last = {build: built, result};
   if (!poisoned) prepare();
   return result;

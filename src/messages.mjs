@@ -8,7 +8,8 @@ const ODD = {'\u2212': 'a minus sign', '\u2013': 'a minus sign', '\u2014': 'a mi
   '\u2018': 'a quotation mark', '\u2019': 'a quotation mark', '\u00a0': 'a space', '\u202f': 'a space', '\uff0c': 'a comma', '\u201a': 'a comma', '\u060c': 'a comma'};
 // How a program ended, when it did not end well: {line, text}, or null when it did. Line 0 is the
 // whole program.
-export function endHelp({end, crash}) {
+export function endHelp({end, crash, child}) {
+  if (end?.status !== undefined && child) return {line: 0, child: true, text: childHelp(child)};
   if (!end || end.status !== undefined) return null;
   if (end.stopped) return {line: 0, text: 'You stopped the program.'};
   if (end.timeout) return {line: 0, text: 'The program was still running after 60 million steps of the simulated computer, so it was stopped.'};
@@ -19,6 +20,12 @@ export function endHelp({end, crash}) {
   if (end.signal === 11 || end.signal === 7) return {line, text: `${here} used a part of memory that the program may not use, so the system stopped the program.`};
   return {line, text: `${here} caused a fault, so the system stopped the program.`};
 }
+
+// A child process that xv6 stopped, while the program's own process ran to its end.
+const childHelp = ({signal}) => signal === 4
+  ? 'A child process came to the end of `main` without calling `exit(0)`, so it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.'
+  : signal === 11 || signal === 7 ? 'A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.'
+  : 'A child process caused a fault, so xv6 stopped that process, as if it had called `exit(-1)`.';
 
 // The first thing to look at after a failed build: {line, text}. TCC's own words show under these.
 // They do not always name the place, so the page looks at the lines itself.
