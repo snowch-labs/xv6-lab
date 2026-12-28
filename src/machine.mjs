@@ -2,7 +2,9 @@
 // The page's link to the machine that runs programs. Nothing else knows where it is or
 // how it answers. runtime.json names the released runtime, or none. The shared code
 // runner owns the machine: it starts it at the first run, shows the introduction with
-// the warnings and the source links, and stops it when nobody uses it.
+// the warnings and the source links, and stops it when nobody uses it. On a lesson, once the
+// learner has closed the introduction, the machine starts while the learner reads, and a
+// line above the steps says how far it is (mountMachineLine).
 import {machineBackend} from './shell/backends.mjs';
 import {defaultText, mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
@@ -11,7 +13,11 @@ import {seconds, startTimes} from './start-times.mjs';
 
 const root = new URL('../', import.meta.url), client = {};
 const TITLE = 'The machine that runs your programs';
-let pin, runner, frame, early, times;
+let pin, runner, frame, early, times, warm = false;
+// How far the machine's start is: the share of its files that have arrived (null once they are all
+// here, while xv6 boots), and whether the network is slow.
+const start = {part: null, slow: false}, lines = new Set();
+const tell = () => { for (const line of lines) line(); };
 
 // The runtime. In this trial it is not a release yet: its files stand in the course's own
 // folder, runtime/v0.0.7/, so the pin is made here and not read from runtime.json.
@@ -43,19 +49,31 @@ export function machine(open, times) {
         times?.starting();
         frame = await open();
         quiet = frame.onEvent(({event, state}) => {
-          if (event === 'network' && !running) stage(state === 'waiting' ? 'The network is slow. Still trying\u2026' : READY, 'starting');
+          if (event === 'network' && !running) {
+            start.slow = state === 'waiting';
+            tell();
+            stage(start.slow ? 'The network is slow. Still trying\u2026' : READY, 'starting');
+          }
           if (event === 'crash' && running) { running = false; crash(Error(WORDS.crash)); }
         });
         asked = true;
         // Asked before the start, so it also says how many files were here already.
         const hello = frame.call('hello');
         hello.catch(() => { /* The start says why. */ });
-        await frame.call('start', {}, (done, all) => stage(`${READY} ${Math.min(99, Math.round(done / all * 100))}%`, 'starting'));
+        start.part = 0;
+        start.slow = false;
+        tell();
+        await frame.call('start', {}, (done, all) => {
+          start.part = done < all ? done / all : null;
+          tell();
+          stage(`${READY} ${Math.round(start.part * 100)}%`, 'starting');
+        });
+        start.part = null;
         const {features, storage, keep, kept} = await hello;
         if (!['c', 'xv6'].every(name => features?.includes(name))) throw Error('This runtime cannot do what the lessons need.');
         running = true;
         times?.ready(storage && keep ? kept?.files ?? 0 : undefined, async () => (await frame.call('usage')).total.files);
-      } catch (error) { throw plain(error); }
+      } catch (error) { start.part = null; throw plain(error); }
     },
     async exec({task}, {stage}) {
       try { return {outcome: await task((name, data = {}) => frame.call(name, data), stage)}; } catch (error) { throw plain(error); }
@@ -112,7 +130,8 @@ function openEarly() {
 const AGAIN = 'Run or Step starts the code runner again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
 // `place` is what the page is called.
-export function mountRunner(place = 'lesson') {
+// `early` starts the machine while the learner reads, once the introduction has been closed.
+export function mountRunner(place = 'lesson', {early: soon = false} = {}) {
   const here = words => typeof words === 'string' ? words.replaceAll('the lesson', `the ${place}`) : words;
   runner = mountCodeRunner({
     ...NAMES, headerTargets: ['header .header-actions'], timeoutMs: 360_000, sources: {labels: labels()},
@@ -163,7 +182,53 @@ export function mountRunner(place = 'lesson') {
   more.append(link);
   document.getElementById('code-runner-dialog').append(more);
   available().then(showTimes);
-  openEarly();
+  runner.addEventListener('change', tell);
+  if (soon && introduced()) startEarly(); else openEarly();
+}
+// Starts the machine while the learner reads, when the browser has nothing else to do. A run
+// that comes first starts it anyway. The code runner stops it after the usual time without a run.
+function startEarly() {
+  warm = true;
+  const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
+  quiet(() => {
+    if (runner.boots === 0 && !runner.busy) runner.start();
+    warm = false;
+    tell();
+  });
+}
+// What the line above the steps says, from the code runner's own state: never from a timer.
+// `part` is the share of the start that is done, or null.
+function machineState() {
+  if (!introduced() && runner.boots === 0) return {text: 'Your programs run on xv6, in this page. It starts when you first choose Run.', part: null};
+  if (runner.state === 'starting' || runner.busy && runner.job?.preparing) {
+    const run = runner.pending || !runner.job?.preparing ? ' Then your program runs.' : '';
+    if (start.slow) return {text: `The network is slow. Still trying\u2026${run}`, part: start.part};
+    if (start.part !== null) return {text: `Downloading xv6\u2026${run}`, part: start.part};
+    return {text: `Starting xv6\u2026${run}`, part: null};
+  }
+  if (runner.busy) return {text: 'xv6 is running your program.', part: null};
+  if (runner.state === 'ready') return {text: 'xv6 is running, and waits for your program.', part: null};
+  if (warm) return {text: 'Starting xv6\u2026', part: 0};
+  return {text: runner.reason, part: null};
+}
+// Fills in the line above the steps: data-machine-text, data-machine-meter and its share in
+// data-machine-part. The share is not in the status text, so that a screen reader says each
+// sentence once and not every step of the download.
+export function mountMachineLine(box) {
+  if (!box || !runner) return;
+  const text = box.querySelector('[data-machine-text]'), meter = box.querySelector('[data-machine-meter]'), share = box.querySelector('[data-machine-part]');
+  const draw = () => {
+    const {text: words, part} = machineState();
+    if (text.textContent !== words) text.textContent = words;
+    meter.hidden = share.hidden = part === null;
+    if (part !== null) {
+      meter.style.setProperty('--part', `${Math.round(part * 100)}%`);
+      share.textContent = `${Math.round(part * 100)}%`;
+    }
+    box.classList.toggle('is-ready', runner.state === 'ready');
+  };
+  lines.add(draw);
+  draw();
 }
 // The times go at the end of the Code runner panel. The page passes no judgement on them.
 function showTimes({tag, version}) {
