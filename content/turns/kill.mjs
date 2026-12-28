@@ -85,7 +85,7 @@ export default {
     ],
     hints: [
       {phase: 'endless', source: String.raw`^(?<![^])(?![^]*\bkill\s*\()`, text: 'The program did not end: nothing ends the child, and the parent waits for it. Call `kill(pid);` before the parent waits.'},
-      {phase: 'endless', source: String.raw`\bwait\s*\([^]*\bkill\s*\(`, text: 'The program did not end. The parent waits on line 13 for a child that never ends by itself, so it never comes to `kill` on line 14. Kill the child first, and then wait for it.',
+      {phase: 'endless', source: String.raw`\bwait\s*\([^]*\bkill\s*\(`, text: 'The program did not end. The parent waits, with `wait(&s);`, for a child that never ends by itself, so it never comes to `kill(pid);` below it. Kill the child first, and then wait for it.',
         more: 'Move `kill(pid);` above `wait(&s);`.'},
       {phase: 'endless', text: 'The program did not end. Does the parent call `kill(pid)` before `wait(&s)`, and does it kill the child, `pid`?'},
       {phase: 'output', out: '^ended with ', source: String.raw`\bprintf\s*\([^]*\bwait\s*\(`, text: 'The `printf` comes before `wait`, so `s` does not hold the child\u2019s exit status yet. Show it after `wait(&s);`.'},
