@@ -167,7 +167,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end: nothing ends the child, and the parent waits for it. Call `kill(pid);` before the parent waits.
+- Hint (without): Let the parent end the child with `kill(pid);`: that is what the exit status should show.
 
 ### line 14 deleted
 
@@ -673,7 +673,7 @@ main(void)
 ```
 
 - Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end: nothing ends the child, and the parent waits for it. Call `kill(pid);` before the parent waits.
+- Hint (without): Let the parent end the child with `kill(pid);`: that is what the exit status should show.
 
 ### kill(0)
 
@@ -1024,6 +1024,32 @@ main(void)
 
 - Output: `"ended with -1\n"`
 - PASS (pass): The parent killed the child first, and then `wait` gave the killed child’s exit status, -1.
+
+### exit(-1) in the child, a line before the loop, no kill
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) {
+    exit(-1);
+    sleep(1);
+    for (;;)
+      ;
+  }
+  int s;
+  wait(&s);
+  printf("ended with %d\n", s);
+  exit(0);
+}
+```
+
+- Output: `"ended with -1\n"`
+- Hint (without): Let the parent end the child with `kill(pid);`: that is what the exit status should show.
 
 ### a comment on kill (right)
 

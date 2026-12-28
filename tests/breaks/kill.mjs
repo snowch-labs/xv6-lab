@@ -19,6 +19,7 @@ export default answer => edited(answer, [
   ['a dead exit after the loop (right)', ['      ;\n  }\n', '      ;\n    exit(0);\n  }\n']],
   ['braces for the loop (right)', ['    for (;;)\n      ;\n', '    for (;;) { }\n']],
   ['tabs for the child (right)', ['  if (pid == 0) {\n    for (;;)\n      ;\n  }\n', '\tif (pid == 0) {\n\t\tfor (;;)\n\t\t\t;\n\t}\n']],
+  ['exit(-1) in the child, a line before the loop, no kill', ['    for (;;)\n      ;\n  }\n  int s;\n  kill(pid);\n', '    exit(-1);\n    sleep(1);\n    for (;;)\n      ;\n  }\n  int s;\n']],
   ['a comment on kill (right)', ['  kill(pid);\n', '  kill(pid); // end the child\n']],
   ['printf below exit', ['  printf("ended with %d\\n", s);\n  exit(0);\n', '  exit(0);\n  printf("ended with %d\\n", s);\n']],
   ...COMMON,

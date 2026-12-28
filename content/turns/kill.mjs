@@ -80,11 +80,11 @@ export default {
     expect: {out: 'ended with -1'},
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bfor\s*\(\s*;\s*;\s*\)\s*(?:;|\{\s*\}))`, text: 'Keep the child\u2019s `for (;;)` loop, with `;` below it: the parent should end the child with `kill`.'},
+      {source: String.raw`^(?<![^])(?![^]*\bkill\s*\()`, text: 'Let the parent end the child with `kill(pid);`: that is what the exit status should show.'},
       {source: String.raw`\bexit\s*\([^)]*\)\s*;\s*for\s*\(\s*;\s*;\s*\)`, text: 'The child ends with `exit` before its loop. Let it go round its loop: the parent should end it with `kill`.'},
       {source: String.raw`\bended with -1`, text: 'Let the program show the exit status that `wait` gives, and not a number that you typed.'},
     ],
     hints: [
-      {phase: 'endless', source: String.raw`^(?<![^])(?![^]*\bkill\s*\()`, text: 'The program did not end: nothing ends the child, and the parent waits for it. Call `kill(pid);` before the parent waits.'},
       {phase: 'endless', source: String.raw`\bwait\s*\([^]*\bkill\s*\(`, text: 'The program did not end. The parent waits, with `wait(&s);`, for a child that never ends by itself, so it never comes to `kill(pid);` below it. Kill the child first, and then wait for it.',
         more: 'Move `kill(pid);` above `wait(&s);`.'},
       {phase: 'endless', text: 'The program did not end. Does the parent call `kill(pid)` before `wait(&s)`, and does it kill the child, `pid`?'},

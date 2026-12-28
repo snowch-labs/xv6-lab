@@ -65,7 +65,7 @@ export default {
     ]}},
   ],
   tries: ['Put `getpid();` above `wait(0);`, so that the parent calls `getpid()` first. Guess what the table shows for the parent and the child now, and then run the program.'],
-  takeaway: 'A process that waits in the kernel, in `wait`, `sleep` or a pipe\u2019s `read`, sleeps, and takes no turns on the processor. The kernel wakes it when what it waits for happens.',
+  takeaway: 'A process that waits in the kernel, in `wait`, `sleep` or a pipe\u2019s `read`, sleeps: it leaves the processor to the others, and does not run again until the kernel wakes it.',
   fix: {
     lang: 'c',
     focus: [15],
