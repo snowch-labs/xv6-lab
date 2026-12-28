@@ -167,7 +167,7 @@ main(void)
 ```
 
 - Output: `""`
-- Hint (output): Nothing showed. Does `write` get the address where the letters are, `p`?
+- Hint (output): Nothing showed: no line writes the letters any more. Keep `write(1, p, 3);`, with the address where the letters are, as the line before `exit(0);`.
 
 ### line 13 deleted
 

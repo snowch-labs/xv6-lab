@@ -74,6 +74,7 @@ export default {
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bwrite\s*\(`, text: '`write` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.'},
       {phase: 'output', out: '^$', source: String.raw`\bwrite\s*\(\s*1\s*,\s*end\b`, text: 'Nothing showed. `end` holds the end of the memory, the address right after the 4096 bytes. The kernel found no bytes of the process there, so `write` wrote nothing. Which variable holds the address of the letters?',
         more: 'Change `end` to `p` in the `write`.'},
+      {phase: 'output', out: '^$', source: String.raw`^(?<![^])(?![^]*\bwrite\s*\()`, text: 'Nothing showed: no line writes the letters any more. Keep `write(1, p, 3);`, with the address where the letters are, as the line before `exit(0);`.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Does `write` get the address where the letters are, `p`?'},
       {phase: 'output', out: '^o\\n?$', text: 'Only `o` showed. `write` writes as many bytes as its last number says: 3, for `o`, `k` and the new line.'},
       {phase: 'output', text: 'Output should show exactly `ok`. Put back the lines that write the letters as they were, and give `write` the address `p`.'},

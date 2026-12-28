@@ -2,7 +2,7 @@
 // The editor, Run and Stop, and Output. It knows nothing about lessons, so a page with only
 // a free editor can use it as it is.
 //
-// mountWorkbench(root, {focus, fix, on}) finds its parts in root by their data- names. It
+// mountWorkbench(root, {focus, fix, on, childStops}) finds its parts in root by their data- names. It
 // calls on.busy(), on.start(), on.edited() and on.ended(result, ask). It calls
 // on.buildFailed(source, reply, {line, text}), which returns true when the page itself has
 // shown what is wrong. A page with two programs changes between them with swap().
@@ -76,7 +76,7 @@ const element = (name, className, text = '') => {
   return node;
 };
 
-export function mountWorkbench(root, {focus, fix, on = {}} = {}) {
+export function mountWorkbench(root, {focus, fix, on = {}, childStops = false} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), stop: part('stop'),
     status: part('status'), problem: part('problem'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
@@ -242,8 +242,9 @@ export function mountWorkbench(root, {focus, fix, on = {}} = {}) {
     drawEditor();
   }
   // How the program ended, for the code runner.
-  // A child that xv6 stopped makes it a failed program, as it was before runtime v0.0.7.
-  const outcome = ({end, child}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 && !child ? 'done' : 'program-failed';
+  // A child that xv6 stopped makes it a failed program, as it was before runtime v0.0.7, unless the
+  // lesson means xv6 to stop a child (childStops, from the fix's expect.child, as in lesson 3.3).
+  const outcome = ({end, child}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 && (!child || childStops) ? 'done' : 'program-failed';
   const run = () => work(async (ask, stage) => {
     const wrong = await build(ask, stage);
     if (wrong) return wrong;

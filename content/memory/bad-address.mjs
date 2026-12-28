@@ -89,7 +89,7 @@ export default {
     hints: [
       {phase: 'output', out: '^child ok\\n?$', source: String.raw`\bwait\s*\(\s*0\s*\)`, text: 'The parent still calls `wait(0)`, which gives it no exit status. Call `wait(&status)`, and then test `status`.',
         more: 'Change `wait(0)` to `wait(&status)`, and put the `printf` lines in `if (status != 0) { ... } else { ... }`.'},
-      {phase: 'output', out: '^child ok\\n?$', source: String.raw`^(?<![^])(?![^]*\}\s*wait\s*\(\s*&\s*status\s*\))`, text: 'The parent does not call `wait(&status)` after the child\u2019s braces, so it does not get the child\u2019s exit status. Put `wait(&status);` right after the `}` of the child, and then test `status`.'},
+      {phase: 'output', out: '^child ok\\n?$', source: String.raw`^(?<![^])(?![^]*\}\s*(?:(?:int\s+)?\w+\s*=\s*)?wait\s*\(\s*&\s*status\s*\))`, text: 'The parent does not call `wait(&status)` after the child\u2019s braces, so it does not get the child\u2019s exit status. Put `wait(&status);` right after the `}` of the child, and then test `status`.'},
       {phase: 'output', out: '^child ok\\n?$', text: 'The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.'},
       {phase: 'output', out: '^child failed\\nchild ok\\n?$|^child ok\\nchild failed\\n?$', text: 'Both lines showed. Put the `printf` of `child ok` in the `else` braces, so that only one of them runs.'},
       {phase: 'output', out: '^$', text: 'Nothing showed. After `wait(&status)`, the parent should say `child failed` or `child ok`.'},

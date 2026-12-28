@@ -22,5 +22,6 @@ export default answer => edited(answer, [
   ['printf below exit', ['  printf("%d bytes\\n", total);\n  exit(0);\n', '  exit(0);\n  printf("%d bytes\\n", total);\n']],
   ['i < 4 in the child', ['i < 3', 'i < 4']],
   ['the brace of the while on its own line', ['  while (n > 0) {\n', '  while (n > 0)\n  {\n']],
+  ['a comment after the brace of the child\'s loop', ['    for (int i = 0; i < 3; i++) {\n', '    for (int i = 0; i < 3; i++) { // three pieces\n']],
   ...COMMON,
 ]);

@@ -22,5 +22,6 @@ export default answer => edited(answer, [
   ['the braces of the for on their own line', ['  for (int i = 0; i < 20; i++) {\n', '  for (int i = 0; i < 20; i++)\n  {\n']],
   ['a comment in the loop', ['    n++;\n', '    n++; // one more\n']],
   ['printf below exit(0)', ['  printf("opened %d times\\n", n);\n  exit(0);\n', '  exit(0);\n  printf("opened %d times\\n", n);\n']],
+  ['exit(2) in the check, no close', ['      exit(1);\n    }\n    n++;\n    close(fd);\n', '      exit(2);\n    }\n    n++;\n']],
   ...COMMON,
 ]);

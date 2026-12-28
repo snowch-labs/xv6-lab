@@ -665,7 +665,7 @@ main(void)
 ```
 
 - Output: `"opened 20 times\n"`
-- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check: when an `open` fails, the program should say so and end there.
+- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check, as they were. The program still runs out of descriptors, too: no line gives one back. Add `close(fd);` inside the braces of the `for`, after the check.
 
 ### continue in the check, no close
 
@@ -690,7 +690,7 @@ main(void)
 ```
 
 - Output: `"opened 13 times\n"`
-- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check: when an `open` fails, the program should say so and end there.
+- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check, as they were. The program still runs out of descriptors, too: no line gives one back. Add `close(fd);` inside the braces of the `for`, after the check.
 
 ### no printf of open failed, no close
 
@@ -933,6 +933,32 @@ main(void)
 
 - Output: `""`
 - Hint (output): The `printf` of `opened` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.
+
+### exit(2) in the check, no close
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int fd = open("README", 0);
+    if (fd < 0) {
+      printf("open failed\n");
+      exit(2);
+    }
+    n++;
+  }
+  printf("opened %d times\n", n);
+  exit(0);
+}
+```
+
+- Output: `"open failed\n"`
+- Hint (without): Keep `printf("open failed\n");` and `exit(1);` in the braces of the check, as they were. The program still runs out of descriptors, too: no line gives one back. Add `close(fd);` inside the braces of the `for`, after the check.
 
 ### exit(1) in place of exit(0)
 

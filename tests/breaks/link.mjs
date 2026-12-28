@@ -14,5 +14,7 @@ export default answer => [['nlink + 1, link still wrong', answer.replace('link("
   ['unlink in place of link', ['  link("README", "about");\n', '  unlink("README");\n']],
   ['no stat.h', ['#include "kernel/stat.h"\n', '']],
   ['printf below exit(0)', ['  printf("%d names\\n", st.nlink);\n  exit(0);\n', '  exit(0);\n  printf("%d names\\n", st.nlink);\n']],
+  ['nlink copied to k and changed', ['  printf("%d names\\n", st.nlink);\n', '  int k = st.nlink;\n  k = 2;\n  printf("%d names\\n", k);\n']],
+  ['st . nlink = 2 with spaces', ['  printf("%d names\\n", st.nlink);\n', '  st . nlink = 2;\n  printf("%d names\\n", st.nlink);\n']],
   ...COMMON,
 ])];

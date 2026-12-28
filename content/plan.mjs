@@ -28,10 +28,12 @@ export const PLAN = [
     {folder: 'loading', title: 'Loading a program', summary: 'Read a program file and put it in memory.'},
   ]},
   // Kept small: a driver, ARP, answering a ping, then UDP. TCP is left out. It needs interrupts and
-  // locks, and a network card in the emulator, which the runtime does not have yet.
-  {title: 'The network', summary: 'What the kernel does when a program sends a packet: a network card driver, ARP, ping and UDP.', optional: true, chapters: [
+  // locks, and a network card in the emulator, which the runtime does not have yet: a virtio-net
+  // device, built like the virtio disk, is a smaller job than an E1000, which needs a PCI bus. This
+  // part also needs C Foundry's "Structs" and "Bits and bytes", as parts 3 to 5 do (issue 21).
+  {title: 'The network', summary: 'What the kernel does when a program sends data to another machine: drive the network card, answer other machines, and carry short messages.', optional: true, chapters: [
     {folder: 'network-card', title: 'A network card driver', summary: 'Send and receive frames with the card\u2019s buffers and its interrupts.'},
-    {folder: 'ping', title: 'Answering a ping', summary: 'Find a host\u2019s hardware address with ARP, and answer a ping.'},
-    {folder: 'udp', title: 'UDP', summary: 'Let programs send and receive datagrams through the kernel.'},
+    {folder: 'ping', title: 'Answering a ping', summary: 'Tell another machine this one\u2019s hardware address when it asks, and answer a ping.'},
+    {folder: 'udp', title: 'Short messages', summary: 'Let programs send and receive short messages, called UDP datagrams, through the kernel.'},
   ]},
 ];

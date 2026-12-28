@@ -18,5 +18,6 @@ export default answer => edited(answer, [
   ['write(1, ...) below exit(0)', ['  write(1, buf, n);\n  exit(0);\n', '  exit(0);\n  write(1, buf, n);\n']],
   ['no fcntl.h', ['#include "kernel/fcntl.h"\n', '']],
   ['no write(1, buf, n)', ['  write(1, buf, n);\n', '']],
+  ['int b = 4', ['int b = dup(a);', 'int b = 4;']],
   ...COMMON,
 ]);

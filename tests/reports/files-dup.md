@@ -909,7 +909,7 @@ main(void)
 ```
 
 - Output: `"one\ntwo\n"`
-- Hint (without): That gives `b` the number of a descriptor that the program has already, the one of `a`, so the program writes through one descriptor only. Let `b` be a second descriptor for the open file of `a`.
+- Hint (without): That gives `b` a number that you typed. A program does not guess descriptor numbers: let `b` be a second descriptor for the open file of `a`, the one that `dup(a)` gives back.
 
 ### both writes through a
 
@@ -1193,6 +1193,32 @@ main(void)
 
 - Output: `""`
 - Hint (without): Keep `write(1, buf, n);`: the program should show what it read from the file.
+
+### int b = 4
+
+```c
+#include "kernel/types.h"
+#include "kernel/fcntl.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int how = O_CREATE | O_WRONLY;
+  int a = open("log", how);
+  int b = 4;
+  write(a, "one\n", 4);
+  write(b, "two\n", 4);
+  char buf[20];
+  int r = open("log", 0);
+  int n = read(r, buf, 20);
+  write(1, buf, n);
+  exit(0);
+}
+```
+
+- Output: `"one\n"`
+- Hint (without): That gives `b` a number that you typed. A program does not guess descriptor numbers: let `b` be a second descriptor for the open file of `a`, the one that `dup(a)` gives back.
 
 ### exit(1) in place of exit(0)
 

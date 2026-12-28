@@ -737,6 +737,29 @@ main(void)
 - Output: `"child ended with 3\n"`
 - PASS (pass): The parent waited for the child, and then showed the exit status that `wait` gave it.
 
+### exit( 3 ) with spaces, the number typed
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) {
+    exit( 3 );
+  }
+  int status = 0;
+  wait(&status);
+  printf("child ended with 3\n");
+  exit(0);
+}
+```
+
+- Output: `"child ended with 3\n"`
+- Hint (also): Keep `exit(3)` as it was written: the check also runs your program with that text changed.
+
 ### exit(1) in place of exit(0)
 
 ```c
