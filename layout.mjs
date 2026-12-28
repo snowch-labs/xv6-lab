@@ -227,8 +227,16 @@ const runCard = (unit, {order, sentence, check}) => `<section class="lesson-card
 ${check ? '<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>\n' : ''}<div class="lesson-problem" data-problem hidden></div>
 <div data-output-box${unit.output ? '' : ' hidden'}><h3 id="output-title">Output</h3>
 <pre class="output" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
-${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}</div>
+${unit.status ? '<p>Exit status: <strong data-exit-value>none yet</strong></p>\n' : ''}${unit.processes ? PROCESSES : ''}</div>
 </section>`;
+// A lesson with `processes`: the kernel's table of processes when the program first called getpid().
+const PROCESSES = `<div data-snapshot-box hidden><h3 id="snapshot-title">Processes at <code>getpid()</code></h3>
+<p>The kernel’s table of processes, at the moment when a process of the program first called <code>getpid()</code>.</p>
+<div class="table-box"><table aria-labelledby="snapshot-title">
+<thead><tr><th scope="col">PID</th><th scope="col">Name</th><th scope="col">State</th><th scope="col">Parent</th></tr></thead>
+<tbody data-snapshot-rows></tbody>
+</table></div></div>
+`;
 
 // A kernel lab: the learner changes files of xv6 itself, builds and boots that kernel, and the
 // lab's commands run in it. `sources` maps each file of the lab to its text as the course has it.

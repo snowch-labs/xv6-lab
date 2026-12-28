@@ -149,6 +149,7 @@ These are the ones for xv6:
 | `focus` | The lines that the lesson is about, marked until the program has run or changed |
 | `program` | The example |
 | `output`, `status` | What the page shows after a run: Output, and the exit status |
+| `processes` | With `true`, the page also shows the kernel's table of processes as it was when a process of the program first called `getpid()`: the ID, name, state and parent of each, as in lesson 6.3. A run whose processes never call `getpid()` shows no table |
 | `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped the program's own process (a stopped child does not count), or with `until: 'endless'` when the page stopped a program that did not end, as in lesson 5.2, whose reader waits for ever |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `lang: 'c'`, `goal`, `program`, `expect`, `without`, `hints`, `general`, `solution`, `pass` |
@@ -207,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, and Chapter 5's writes the part of `piperead` that makes a reader wait. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, and Chapter 6's writes `kill`. A chapter is not ready without its task. The projects come with the parts
 that need them.
 
 ## A chapter task that changes the kernel

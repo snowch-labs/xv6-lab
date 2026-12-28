@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 5 are written.
+// The course's contents, in order. Chapters 1 to 6 are written.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -33,13 +33,18 @@ import byteStream from './pipes/byte-stream.mjs';
 import readerWaits from './pipes/reader-waits.mjs';
 import redirect from './pipes/redirect.mjs';
 import pipesTask from './pipes/task.mjs';
+import ticks from './turns/ticks.mjs';
+import turnsLesson from './turns/turns.mjs';
+import asleep from './turns/asleep.mjs';
+import killLesson from './turns/kill.mjs';
+import turnsTask from './turns/task.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 5 are ready.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
@@ -84,6 +89,14 @@ const course = {
     lead: 'A pipe carries bytes from one process to another. Here you write into a pipe and read from it, see when a reader waits and when it sees the end, and send a program\u2019s output into a pipe.',
     lessons: [pipeLesson, pipeEnd, byteStream, readerWaits, redirect],
     task: pipesTask,
+  }, {
+    number: 6,
+    folder: 'turns',
+    title: 'Taking turns',
+    summary: 'Let processes sleep, wake and share the one processor.',
+    lead: 'Processes share the machine\u2019s one processor. Here you see how long a sleep lasts, how busy processes take turns, what a waiting process does, and how `kill` ends a process.',
+    lessons: [ticks, turnsLesson, asleep, killLesson],
+    task: turnsTask,
   }],
 };
 
