@@ -170,7 +170,7 @@ function mount() {
   // The program that was open. Its place among the steps comes with it.
   const place = placeOf(saved);
   if (isLesson && place.step === 'fix') record.mode = 'fix';
-  bench = mountWorkbench(article, {focus, fix, on: {
+  bench = mountWorkbench(article, {focus, fix, childStops: Boolean(fix?.expect?.child), on: {
     busy() { if (!bench?.busy) wait.textContent = ''; steps?.changed(); },
     start() {
       const clear = () => { $('fix-feedback').hidden = redo.parentNode.hidden = true; };

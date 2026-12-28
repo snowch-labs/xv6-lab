@@ -1108,6 +1108,34 @@ main(void)
 - Output: `"Child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
 - Hint (output): Look at the words in Output. It should show exactly `child failed`.
 
+### int r = wait(&status), a wrong test
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int status;
+  if (fork() == 0) {
+    char *p = sbrk(4096);
+    p[5000] = 'z';
+    exit(0);
+  }
+  int r = wait(&status);
+  if (r < 0) {
+    printf("child failed\n");
+  } else {
+    printf("child ok\n");
+  }
+  exit(0);
+}
+```
+
+- Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
+- Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
+
 ### exit(1) in place of exit(0)
 
 ```c

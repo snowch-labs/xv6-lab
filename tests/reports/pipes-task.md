@@ -203,6 +203,22 @@
 - Shown: `"first: 2\nthen: 0\npanic: release\n"`
 - Hint (panic): The kernel stopped with a panic. It says `release`: `piperead` let go of a lock that it no longer held. The test of `pr->killed` lets go of the pipe’s lock but does not give back, so the loop goes on to `sleep`, which lets go of the lock again. Add `return -1;` after `release(&pi->lock);`.
 
+### killed with release, no return, no braces
+
+`kernel/pipe.c`:
+
+```diff
++     wakeup(&pi->nread);
++   while(pi->nread == pi->nwrite && pi->writeopen){
++     if(pr->killed)
++     sleep(&pi->nread, &pi->lock);
+-   // Wait here while the pipe is empty and a write end
+-   // is still open. The task's text says how.
+```
+
+- Shown: `"first: 2\nthen: 0\npanic: release\n"`
+- Hint (panic): The kernel stopped with a panic. It says `release`: `piperead` let go of a lock that it no longer held. The test of `pr->killed` lets go of the pipe’s lock but does not give back, so the loop goes on to `sleep`, which lets go of the lock again. Add `return -1;` after `release(&pi->lock);`.
+
 ### killed gives back 0
 
 `kernel/pipe.c`:
@@ -266,7 +282,7 @@
 ```
 
 - Shown: `"first: 2\nthen: 0\nkilled: -1\ntwo readers: 2\n"`
-- PASS: Done. A reader now waits for bytes, wakes when they come or when the last write end closes, and then gives back 0 at the end of the pipe.
+- Hint (require, general): Almost. Output is right, but `piperead` does not call `sleep(&pi->nread, &pi->lock)`. A reader that does not sleep keeps the processor busy while it waits, and other processes get less of it. Sleep in the loop, on `&pi->nread`. (goes to kernel/pipe.c)
 
 ### the killed test before the loop
 

@@ -88,7 +88,8 @@ export default {
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*a\s*,\s*"one\\n"\s*,\s*4\s*\))`, text: 'Keep `write(a, "one\\n", 4);`: the program should write `one` through `a`.'},
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*b\s*,\s*"two\\n"\s*,\s*4\s*\))`, text: 'Keep `write(b, "two\\n", 4);`: the program should write `two` through `b`.'},
-      {source: String.raw`\bb\s*=\s*(?:a|\d+)\s*;`, text: 'That gives `b` the number of a descriptor that the program has already, the one of `a`, so the program writes through one descriptor only. Let `b` be a second descriptor for the open file of `a`.'},
+      {source: String.raw`\bb\s*=\s*a\s*;`, text: 'That gives `b` the number of a descriptor that the program has already, the one of `a`, so the program writes through one descriptor only. Let `b` be a second descriptor for the open file of `a`.'},
+      {source: String.raw`\bb\s*=\s*\d+\s*;`, text: 'That gives `b` a number that you typed. A program does not guess descriptor numbers: let `b` be a second descriptor for the open file of `a`, the one that `dup(a)` gives back.'},
       {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"|\bprintf\s*\(|^(?<![^])(?![^]*\bwrite\s*\(\s*1\s*,\s*buf\b)`, text: 'Keep `write(1, buf, n);`: the program should show what it read from the file.'},
       {source: String.raw`^(?<![^])(?![^]*\bread\s*\(\s*r\s*,)`, text: 'Keep `read(r, buf, 20)`: the program should show what is in the file.'},
     ],

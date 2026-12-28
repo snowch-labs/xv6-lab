@@ -146,7 +146,7 @@ main(void)
 ```
 
 - Output: `""`
-- Hint (without): Keep `st.nlink` in the `printf`: the program should show the number that `fstat` gives.
+- Hint (without): Keep `printf("%d names\n", st.nlink);` as it is: the program should show the number that `fstat` gives, straight from `st.nlink`.
 
 ### line 13 deleted
 
@@ -593,7 +593,7 @@ main(void)
 ```
 
 - Output: `"2059 names\n"`
-- Hint (without): Keep `st.nlink` in the `printf`: the program should show the number that `fstat` gives.
+- Hint (without): Keep `printf("%d names\n", st.nlink);` as it is: the program should show the number that `fstat` gives, straight from `st.nlink`.
 
 ### open of about
 
@@ -681,6 +681,53 @@ main(void)
 
 - Output: `""`
 - Hint (output): The `printf` stands after `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.
+
+### nlink copied to k and changed
+
+```c
+#include "kernel/types.h"
+#include "kernel/stat.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  link("README", "about");
+  int fd = open("README", 0);
+  struct stat st;
+  fstat(fd, &st);
+  int k = st.nlink;
+  k = 2;
+  printf("%d names\n", k);
+  exit(0);
+}
+```
+
+- Output: `"2 names\n"`
+- Hint (without): Keep `printf("%d names\n", st.nlink);` as it is: the program should show the number that `fstat` gives, straight from `st.nlink`.
+
+### st . nlink = 2 with spaces
+
+```c
+#include "kernel/types.h"
+#include "kernel/stat.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  link("README", "about");
+  int fd = open("README", 0);
+  struct stat st;
+  fstat(fd, &st);
+  st . nlink = 2;
+  printf("%d names\n", st.nlink);
+  exit(0);
+}
+```
+
+- Output: `"2 names\n"`
+- Hint (without): Show `st.nlink` as `fstat` gives it, without changing it: the program should show how many names the file really has.
 
 ### exit(1) in place of exit(0)
 

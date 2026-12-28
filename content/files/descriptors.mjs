@@ -80,6 +80,7 @@ export default {
       {source: String.raw`^(?<![^])(?![^]*\bi\s*<\s*20\b)`, text: 'Keep `i < 20`: the program should open the file 20 times.'},
       {source: String.raw`^(?<![^])(?![^]*${OPEN_IN_LOOP})`, text: 'Keep `int fd = open("README", 0);` inside the braces of the `for`: the program should open the file in each round.'},
       {source: String.raw`^(?<![^])(?![^]*\bif\s*\(\s*fd\s*(?:<\s*0|==\s*-\s*1)\s*\))`, text: 'Keep the check `if (fd < 0)`: it says when `open` fails.'},
+      {source: String.raw`^(?<![^])(?![^]*\bif\s*\(\s*fd[^)]*\)\s*\{[^{}]*\bexit\s*\(\s*1\s*\))(?![^]*\bclose\s*\()`, text: 'Keep `printf("open failed\\n");` and `exit(1);` in the braces of the check, as they were. The program still runs out of descriptors, too: no line gives one back. Add `close(fd);` inside the braces of the `for`, after the check.'},
       {source: String.raw`^(?<![^])(?![^]*\bif\s*\(\s*fd[^)]*\)\s*\{[^{}]*\bexit\s*\(\s*1\s*\))`, text: 'Keep `printf("open failed\\n");` and `exit(1);` in the braces of the check: when an `open` fails, the program should say so and end there.'},
       {source: String.raw`"opened 20`, text: 'Keep `printf("opened %d times\\n", n);`: the program should show how many times it opened the file.'},
     ],

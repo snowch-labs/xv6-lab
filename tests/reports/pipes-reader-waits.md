@@ -1014,7 +1014,7 @@ main(void)
 ```
 
 - Output: `""`
-- Hint (without): Keep the child’s loop as it is, `for (int i = 0; i < 3; i++) {` with `write(fds[1], "ab", 2);` on the next line: the check also runs your program with another number there.
+- Hint (output): Output should show exactly this:
 
 ### lines 16 and 17 swapped
 
@@ -1421,7 +1421,7 @@ main(void)
 ```
 
 - Output: `"6 bytes\n"`
-- Hint (also): Output is right here, but when the child writes 5 times, with `i < 5`, the parent should count 10 bytes, and it does not. Read until `read` gives back 0, and add up what each `read` gives back.
+- Hint (without): The parent reads a fixed number of times, with a `for` loop that counts. It should read until `read` gives back 0, however many pieces come: use `while (n > 0) { ... }`.
 
 ### a for loop of 3 reads, with the child's i < 3
 
@@ -1454,7 +1454,7 @@ main(void)
 ```
 
 - Output: `"6 bytes\n"`
-- Hint (also): Output is right here, but when the child writes 5 times, with `i < 5`, the parent should count 10 bytes, and it does not. Read until `read` gives back 0, and add up what each `read` gives back.
+- Hint (without): The parent reads a fixed number of times, with a `for` loop that counts. It should read until `read` gives back 0, however many pieces come: use `while (n > 0) { ... }`.
 
 ### a loop that reads but adds once
 
@@ -1825,7 +1825,7 @@ main(void)
 ```
 
 - Output: `"8 bytes\n"`
-- Hint (without): Keep the child’s loop as it is, `for (int i = 0; i < 3; i++) {` with `write(fds[1], "ab", 2);` on the next line: the check also runs your program with another number there.
+- Hint (without): Keep the child’s loop as it is, `for (int i = 0; i < 3; i++)`, indented by 4 spaces: the check also runs your program with another number there.
 
 ### the brace of the while on its own line
 
@@ -1861,6 +1861,108 @@ main(void)
 
 - Output: `"6 bytes\n"`
 - PASS (pass): The loop read on, waiting each time for the child’s next bytes, until `read` gave back 0.
+
+### a comment after the brace of the child's loop
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  if (fork() == 0) {
+    for (int i = 0; i < 3; i++) { // three pieces
+      write(fds[1], "ab", 2);
+      sleep(1);
+    }
+    exit(0);
+  }
+  close(fds[1]);
+  int total = 0;
+  int n = read(fds[0], buf, 10);
+  while (n > 0) {
+    total = total + n;
+    n = read(fds[0], buf, 10);
+  }
+  printf("%d bytes\n", total);
+  exit(0);
+}
+```
+
+- Output: `"6 bytes\n"`
+- PASS (pass): The loop read on, waiting each time for the child’s next bytes, until `read` gave back 0.
+
+### a for loop of 3 reads at the child's indent
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  if (fork() == 0) {
+    for (int i = 0; i < 3; i++) {
+      write(fds[1], "ab", 2);
+      sleep(1);
+    }
+    exit(0);
+  }
+  close(fds[1]);
+  int total = 0;
+    for (int i = 0; i < 3; i++) {
+    int n = read(fds[0], buf, 10);
+    total = total + n;
+  }
+  printf("%d bytes\n", total);
+  exit(0);
+}
+```
+
+- Output: `"6 bytes\n"`
+- Hint (without): The parent reads a fixed number of times, with a `for` loop that counts. It should read until `read` gives back 0, however many pieces come: use `while (n > 0) { ... }`.
+
+### a for loop of 3 reads in a block
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  if (fork() == 0) {
+    for (int i = 0; i < 3; i++) {
+      write(fds[1], "ab", 2);
+      sleep(1);
+    }
+    exit(0);
+  }
+  close(fds[1]);
+  int total = 0;
+  {
+    for (int i = 0; i < 3; i++) {
+      int n = read(fds[0], buf, 10);
+      total = total + n;
+    }
+  }
+  printf("%d bytes\n", total);
+  exit(0);
+}
+```
+
+- Output: `"6 bytes\n"`
+- Hint (without): The parent reads a fixed number of times, with a `for` loop that counts. It should read until `read` gives back 0, however many pieces come: use `while (n > 0) { ... }`.
 
 ### exit(1) in place of exit(0)
 

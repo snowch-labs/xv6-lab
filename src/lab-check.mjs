@@ -12,6 +12,13 @@
 // A hint of the last two stages can also name `command`, the command it is about.
 // Each hint can also name `file` and `source`, a pattern that the learner's file must fit.
 
+// A C file as the patterns read it: without its comments, so that a comment that holds code, such as
+// `// acquire()`, does not count (issue 20). Strings stay, a comment becomes a space, as in C, and its line ends stay, so that
+// patterns that look at the start of a line still see it. Other files, such as user/usys.pl, are read as they are.
+const C_COMMENT = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)/g;
+export const readable = files => Object.fromEntries(Object.entries(files).map(([name, text]) =>
+  [name, /\.[ch]$/.test(name) && typeof text === 'string' ? text.replace(C_COMMENT, part => /^["']/.test(part) ? part : part.replace(/[^\n]/g, '') + ' ') : text]));
+
 const fits = (hint, facts, files) => (!hint.message || new RegExp(hint.message).test(facts.message ?? ''))
   && (!hint.out || new RegExp(hint.out).test(facts.out ?? ''))
   && (!hint.where || new RegExp(hint.where).test(facts.where ?? ''))
@@ -21,7 +28,8 @@ const fits = (hint, facts, files) => (!hint.message || new RegExp(hint.message).
 // The file and line that a compiler's message names, such as kernel/sysproc.c:12: error: ...
 export const place = message => { const m = /^((?:kernel|user)\/[\w.]+):(\d+):/m.exec(message ?? ''); return m ? {file: m[1], line: Number(m[2])} : {}; };
 
-export function labVerdict(lab, reply, files) {
+export function labVerdict(lab, reply, given) {
+  const files = readable(given);
   const hint = (stage, facts) => (lab.hints ?? []).find(h => h.stage === stage && fits(h, facts, files));
   const say = (stage, facts, head, text) => { const own = hint(stage, facts); return {pass: false, stage, head, text: own?.text ?? text, own: Boolean(own)}; };
   if (!reply.ok) {

@@ -518,6 +518,62 @@ main(void)
 - Output: `"got it\ngot it\n"`
 - PASS (pass): The first child’s memory came back when the parent waited for it, so the second child could have it.
 
+### the children end with exit(1)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  for (int i = 0; i < 2; i++) {
+    if (fork() == 0) {
+      char *p = sbrk(10000000);
+      if (p == (char *)-1)
+        printf("no memory\n");
+      else
+        printf("got it\n");
+      exit(1);
+    }
+    wait(0);
+  }
+  exit(0);
+}
+```
+
+- Output: `"got it\ngot it\n"`
+- Hint (without): Keep `exit(0);` as the last line of each child: a child that got its memory ends well, and says so with exit status 0.
+
+### exit(1) in the no-memory branch, exit(0) last
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  for (int i = 0; i < 2; i++) {
+    if (fork() == 0) {
+      char *p = sbrk(10000000);
+      if (p == (char *)-1) {
+        printf("no memory\n");
+        exit(1);
+      }
+      else
+        printf("got it\n");
+      exit(0);
+    }
+    wait(0);
+  }
+  exit(0);
+}
+```
+
+- Output: `"got it\ngot it\n"`
+- PASS (pass): The first child’s memory came back when the parent waited for it, so the second child could have it.
+
 ### exit(1) in place of exit(0)
 
 ```c
@@ -543,7 +599,7 @@ main(void)
 ```
 
 - Output: `"got it\ngot it\n"`
-- PASS (pass): The first child’s memory came back when the parent waited for it, so the second child could have it.
+- Hint (without): Keep `exit(0);` as the last line of each child: a child that got its memory ends well, and says so with exit status 0.
 
 ### no closing brace
 

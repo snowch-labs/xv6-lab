@@ -19,5 +19,6 @@ export default answer => edited(answer, [
   ['p[ 5000 ] with spaces', ["p[5000] = 'z'", "p[ 5000 ] = 'z'"]],
   ['p[100] in the child', ['p[5000]', 'p[100]']],
   ['child failed in capitals', ['"child failed\\n"', '"Child failed\\n"']],
+  ['int r = wait(&status), a wrong test', ['  wait(&status);\n  if (status != 0) {\n', '  int r = wait(&status);\n  if (r < 0) {\n']],
   ...COMMON,
 ]);

@@ -76,6 +76,7 @@ export default {
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bsbrk\s*\(\s*10000000\s*\))`, text: 'Keep `sbrk(10000000)`: each child should get its 10 MB.'},
       {source: String.raw`^(?<![^])(?![^]*\bfork\s*\(\s*\))`, text: 'Keep `fork()`: two children should each ask for the memory.'},
+      {source: String.raw`\bexit\s*\(\s*(?!0\s*\))[^)]*\)\s*;\s*\n    \}`, text: 'Keep `exit(0);` as the last line of each child: a child that got its memory ends well, and says so with exit status 0.'},
       {source: String.raw`\bsbrk\s*\(\s*-`, text: 'Keep the children as they are: each takes its 10 MB and ends. Change when the parent makes the second child.'},
       {source: String.raw`^( *)if\s*\(\s*fork\s*\(\s*\)\s*==\s*0\s*\)\s*\{(?:(?!\n\1\}|\bexit\s*\()[^])*\n\1\}`, text: 'Keep `exit(0);` as the last line of the child: without it, the child goes on with the loop after its `printf`, and calls `fork` and `wait` itself, as the parent does.'},
     ],

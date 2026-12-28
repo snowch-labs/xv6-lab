@@ -86,14 +86,15 @@ export default {
     expect: {out: '6 bytes'},
     // The child writes another number of times: a fixed number of reads does not fit both.
     // The old text is the child's loop only, with its write: a parent loop that copies `i < 3` keeps its count.
-    also: [{change: ['i < 3; i++) {\n      write(fds[1]', 'i < 5; i++) {\n      write(fds[1]'], expect: {out: '10 bytes'},
+    also: [{change: ['\n    for (int i = 0; i < 3; i++)', '\n    for (int i = 0; i < 5; i++)'], expect: {out: '10 bytes'},
       general: 'Output is right here, but when the child writes 5 times, with `i < 5`, the parent should count 10 bytes, and it does not. Read until `read` gives back 0, and add up what each `read` gives back.'},
       // Writes of another size: a loop that stops when a read gets other than 2 bytes does not fit both.
       {change: ['"ab", 2', '"abc", 3'], expect: {out: '9 bytes'},
         general: 'Output is right here, but when the child writes 3 bytes each time, with `"abc", 3`, the parent should count 9 bytes, and it does not. Let the loop stop only when `read` gives back 0, whatever the size of each piece.'}],
     without: [
-      {source: String.raw`^(?<![^])(?![^]*\bi < 3; i\+\+\) \{\n      write\(fds\[1\])`, text: 'Keep the child\u2019s loop as it is, `for (int i = 0; i < 3; i++) {` with `write(fds[1], "ab", 2);` on the next line: the check also runs your program with another number there.'},
+      {source: String.raw`^(?<![^])(?![^]*\n    for \(int i = 0; i < 3; i\+\+\))`, text: 'Keep the child\u2019s loop as it is, `for (int i = 0; i < 3; i++)`, indented by 4 spaces: the check also runs your program with another number there.'},
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*fds\s*\[\s*1\s*\]\s*,\s*"ab", 2\s*\))`, text: 'Keep `write(fds[1], "ab", 2);` in the child: the check also runs your program with other bytes there.'},
+      {source: String.raw`\bexit\s*\(\s*0\s*\)\s*;\s*\}[^]*\bfor\s*\([^;]*;\s*\w+\s*<`, text: 'The parent reads a fixed number of times, with a `for` loop that counts. It should read until `read` gives back 0, however many pieces come: use `while (n > 0) { ... }`.'},
       {source: String.raw`\b6 bytes`, text: 'Let the program count the bytes that `read` gives back, and not show a number that you typed.'},
     ],
     hints: [

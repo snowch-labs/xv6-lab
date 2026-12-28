@@ -102,9 +102,11 @@ The main README says more.
 - **Lines inside a block are not broken by the script.** `tests/break-answer.mjs` deletes, doubles
   and swaps only the lines indented by two spaces. Add the lines of a child's or a loop's block to
   the lesson's own breaks.
-- **An `also` run needs its old text exactly.** The page skips an `also` item when the program does
-  not contain its old text, such as `exit(3)` written as `exit( 3 )`. So a rule in `without` that
-  keeps that line must ask for exactly that text, or a program that skips the run can pass (issue 19).
+- **An `also` run needs its old text exactly.** When the program does not contain an `also` item's
+  old text, such as `exit(3)` written as `exit( 3 )`, the check refuses it and asks to keep that text
+  as it was written (issue 19). A rule in `without` that keeps the line can say why in the lesson's
+  own words; it should ask for exactly that text. An old text that a learner may copy into another
+  line, such as `i < 3`, changes that line too: make the old text one that only the intended line has.
 - **The first hint that fits is shown.** Put a hint for one case above a wider hint that also fits it.
   The first version of lesson 3.3 (giving memory back, now part of 3.2) once showed a false hint,
   because two of its hints stood in the wrong order.
@@ -128,10 +130,10 @@ These are the ones for xv6:
   each file, for this.
 - **A stopped child is a crash, unless the fix says otherwise.** Set `expect.child` only where a
   lesson means xv6 to stop a child, as lesson 3.3 does.
-- **A lab's patterns read the file as it is, comments too.** Lesson checks remove comments first;
-  lab checks do not. Match the shape of code, such as `for (` and not the word "for", and start at the
-  function's own `{` (see `UNLOCKED` in `memory/task.mjs`). A comment that holds code, such as
-  `// acquire()`, can still fool a pattern (issue 20).
+- **A lab's patterns read C files without their comments.** As lesson checks do, lab checks remove
+  `//` and `/* */` comments from `.c` and `.h` files first, and keep their line ends (issue 20). Other
+  files, such as `user/usys.pl`, are read as they are. Match the shape of code, such as `for (` and not
+  the word "for", and start at the function's own `{` (see `UNLOCKED` in `memory/task.mjs`).
 - **A change to `kernel/defs.h` builds almost every kernel file again.** Almost every kernel file
   includes it. In Chapter 3's task a check took about 12 seconds with a change to `defs.h`, and about
   8 with the declaration in `sysproc.c` instead. The task still uses `defs.h`, where xv6 declares

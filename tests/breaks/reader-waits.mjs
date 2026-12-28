@@ -22,5 +22,8 @@ export default answer => edited(answer, [
   ['printf below exit', ['  printf("%d bytes\\n", total);\n  exit(0);\n', '  exit(0);\n  printf("%d bytes\\n", total);\n']],
   ['i < 4 in the child', ['i < 3', 'i < 4']],
   ['the brace of the while on its own line', ['  while (n > 0) {\n', '  while (n > 0)\n  {\n']],
+  ['a comment after the brace of the child\'s loop', ['    for (int i = 0; i < 3; i++) {\n', '    for (int i = 0; i < 3; i++) { // three pieces\n']],
+  ['a for loop of 3 reads at the child\'s indent', ['  int n = read(fds[0], buf, 10);\n' + LOOP, '    for (int i = 0; i < 3; i++) {\n    int n = read(fds[0], buf, 10);\n    total = total + n;\n  }\n']],
+  ['a for loop of 3 reads in a block', ['  int n = read(fds[0], buf, 10);\n' + LOOP, '  {\n    for (int i = 0; i < 3; i++) {\n      int n = read(fds[0], buf, 10);\n      total = total + n;\n    }\n  }\n']],
   ...COMMON,
 ]);

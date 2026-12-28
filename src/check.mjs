@@ -30,6 +30,8 @@ const code = source => source.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\
 // What to ask the runtime for: a C program runs on xv6 once.
 export const trials = () => ({trials: [{}]});
 
+const CHILD_RAN_ON = 'A child process came to the end of `main` without calling `exit(0)`, so it ran on where there is no program, and xv6 stopped it. On xv6 each process must end with `exit(0)`.';
+const CHILD_CRASH = 'xv6 stopped a child process, because it used memory that it may not use. Put back the lines that you did not mean to change.';
 // What to say when the fix has no hint of its own for how the program ended.
 const USUAL = {
   endless: 'The program did not end. Does a loop go round for ever, or does a process wait for something that never comes?',
@@ -66,7 +68,10 @@ export function advice(told, {text, more}) {
 export function verdict(fix, source, [first]) {
   const fail = (phase, facts = {}) => {
     const own = hint(fix, phase, {source, ...facts});
-    const usual = phase === 'crash' && (first.end.signal ?? first.child?.signal) === 4 ? RAN_ON : USUAL[phase];
+    // A crash of a child only, while the program's own process ended: the words speak of the child, as Run does.
+    const childOnly = phase === 'crash' && !first.end.signal && first.child;
+    const usual = childOnly ? (first.child.signal === 4 ? CHILD_RAN_ON : CHILD_CRASH)
+      : phase === 'crash' && first.end.signal === 4 ? RAN_ON : USUAL[phase];
     return {pass: false, phase, text: own?.text ?? usual ?? fix.general, usual: !own, more: own?.more,
       output: phase === 'output' && !own ? fix.expect.out : undefined};
   };
@@ -99,7 +104,11 @@ export async function check(fix, source, ask) {
   const results = await ask('trials', trials(fix));
   let outcome = verdict(fix, source, results), rebuilt = false;
   for (const {change: [from, to], expect, hints = [], general} of outcome.pass ? fix.also ?? [] : []) {
-    if (!source.includes(from)) continue;
+    // Without its old text the run would check nothing, and a typed answer could pass (issue 19).
+    if (!source.includes(from)) {
+      outcome = {pass: false, phase: 'also', text: `Keep \`${from.trim().split('\n')[0]}\` as it was written: the check also runs your program with that text changed.`, usual: true};
+      break;
+    }
     rebuilt = true;
     const built = await ask('build', {source: source.replaceAll(from, to)});
     const [result] = built.ok ? await ask('trials', trials(fix)) : [null];

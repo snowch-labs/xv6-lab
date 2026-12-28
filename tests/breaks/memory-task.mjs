@@ -45,4 +45,7 @@ export default (answer, given) => [
   ['number 21, the number of close', edit(answer, 'kernel/syscall.h', '#define SYS_freemem 22', '#define SYS_freemem 21')],
   ['entry in usys.pl twice', edit(answer, 'user/usys.pl', 'entry("freemem");\n', 'entry("freemem");\nentry("freemem");\n')],
   ['int freemem(); in user.h', edit(answer, 'user/user.h', 'int freemem(void);', 'int freemem();')],
+  ['unsigned long kfreemem(void); in defs.h', edit(answer, 'kernel/defs.h', 'uint64          kfreemem(void);', 'unsigned long   kfreemem(void);')],
+  ['no lock, a comment with acquire( above the loop', edit(answer, 'kernel/kalloc.c', LOOP, '  // acquire(&kmem.lock);\n  for(r = kmem.freelist; r; r = r->next)\n    n += PGSIZE;\n')],
+  ['uint64/* bytes */kfreemem(void); in defs.h', edit(answer, 'kernel/defs.h', 'uint64          kfreemem(void);', 'uint64/* bytes */kfreemem(void);')],
 ];
