@@ -85,13 +85,14 @@ export default {
 `),
     expect: {out: '6 bytes'},
     // The child writes another number of times: a fixed number of reads does not fit both.
-    also: [{change: ['i < 3', 'i < 5'], expect: {out: '10 bytes'},
+    // The old text is the child's loop only, with its write: a parent loop that copies `i < 3` keeps its count.
+    also: [{change: ['i < 3; i++) {\n      write(fds[1]', 'i < 5; i++) {\n      write(fds[1]'], expect: {out: '10 bytes'},
       general: 'Output is right here, but when the child writes 5 times, with `i < 5`, the parent should count 10 bytes, and it does not. Read until `read` gives back 0, and add up what each `read` gives back.'},
       // Writes of another size: a loop that stops when a read gets other than 2 bytes does not fit both.
       {change: ['"ab", 2', '"abc", 3'], expect: {out: '9 bytes'},
         general: 'Output is right here, but when the child writes 3 bytes each time, with `"abc", 3`, the parent should count 9 bytes, and it does not. Let the loop stop only when `read` gives back 0, whatever the size of each piece.'}],
     without: [
-      {source: String.raw`^(?<![^])(?![^]*\bi < 3;)`, text: 'Keep `i < 3` in the child\u2019s loop: the check also runs your program with another number there.'},
+      {source: String.raw`^(?<![^])(?![^]*\bi < 3; i\+\+\) \{\n      write\(fds\[1\])`, text: 'Keep the child\u2019s loop as it is, `for (int i = 0; i < 3; i++) {` with `write(fds[1], "ab", 2);` on the next line: the check also runs your program with another number there.'},
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*fds\s*\[\s*1\s*\]\s*,\s*"ab", 2\s*\))`, text: 'Keep `write(fds[1], "ab", 2);` in the child: the check also runs your program with other bytes there.'},
       {source: String.raw`\b6 bytes`, text: 'Let the program count the bytes that `read` gives back, and not show a number that you typed.'},
     ],
@@ -100,7 +101,7 @@ export default {
       {phase: 'endless', source: String.raw`^(?<![^])(?![^]*\bpipe\s*\(\s*fds\s*\)[^]*\bfork\s*\()`, text: 'The program did not end. It does not call `pipe(fds);` before `fork()`, so parent and child do not share one pipe. Call `pipe(fds);` first: `fork` copies its two ends into the child.'},
       {phase: 'endless', source: String.raw`^(?<![^])(?![^]*\bexit\s*\(\s*0\s*\)\s*;\s*\}(?:(?!\bread\s*\()[^])*\bclose\s*\(\s*fds\s*\[\s*1\s*\]\s*\))`, text: 'The program did not end. The parent no longer closes its own write end before it reads, so its last `read` waits for ever. Keep `close(fds[1]);` above the parent\u2019s first `read`.'},
       {phase: 'endless', source: String.raw`\bwhile\b`, text: 'The program did not end: the loop goes round for ever. Does it read again in each round, `n = read(fds[0], buf, 10);`, and does its test stop it when `read` gives back 0, as `n > 0` does?'},
-      {phase: 'output', out: '^2 bytes$', text: 'Output shows 2 bytes: the parent read once, and got only the 2 bytes that were in the pipe then. The child writes the rest later. Read again, until `read` gives back 0.',
+      {phase: 'output', out: '^2 bytes$', source: String.raw`^(?<![^])(?![^]*\bwhile\b)(?![^]*\bread\s*\([^]*\bread\s*\()`, text: 'Output shows 2 bytes: the parent read once, and got only the 2 bytes that were in the pipe then. The child writes the rest later. Read again, until `read` gives back 0.',
         more: 'Put line 20 in a loop that reads again: `while (n > 0) {`, then `total = total + n;` and `n = read(fds[0], buf, 10);`, then `}`.'},
       {phase: 'output', out: '^0 bytes$', text: 'Output shows 0 bytes. Does `total = total + n;` stand inside the braces of the loop, so that each round adds what `read` gave back?'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;\s*\}[^]*\bexit\s*\(\s*0\s*\)\s*;[^]*\bprintf\s*\(`, text: 'The `printf` stands after the parent\u2019s `exit(0);`. Nothing after `exit` runs, because the process ends there. Put `exit(0);` back as the last line.'},

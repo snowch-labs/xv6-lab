@@ -88,9 +88,10 @@ const CLOSE_WAKE = '    pi->writeopen = 0;\n    wakeup(&pi->nread);\n';
 const body = name => String.raw`\b${name}\s*\([^)]*\)\s*\{(?:(?!\n\})[^])*?`;
 const WAKES = body('pipeclose') + String.raw`\bwakeup\s*\(\s*&\s*pi\s*->\s*nread\s*\)`;
 const TESTS_OPEN = body('piperead') + String.raw`\bwriteopen\b`;
-const SLEEPS = body('piperead') + String.raw`\bsleep\s*\(\s*&\s*pi\s*->\s*nread\s*,\s*&\s*pi\s*->\s*lock\s*\)`;
+// `&pi->nread` may also be written `&(pi->nread)`.
+const SLEEPS = body('piperead') + String.raw`\bsleep\s*\(\s*&\s*\(?\s*pi\s*->\s*nread\s*\)?\s*,\s*&\s*\(?\s*pi\s*->\s*lock\s*\)?\s*\)`;
 const KILLED = body('piperead') + String.raw`->\s*killed\b`;
-const KILLED_FAILS = body('piperead') + String.raw`->\s*killed\b[^}]*\breturn\s+-1\s*;`;
+const KILLED_FAILS = body('piperead') + String.raw`->\s*killed\b[^}]*\breturn\s*\(?\s*-\s*1\s*\)?\s*;`;
 const SLEEPS_AT_ALL = body('piperead') + String.raw`\bsleep\s*\(`;
 
 export default {
@@ -137,12 +138,14 @@ export default {
       {stage: 'endless', command: 'pipewait', out: '^$', file: 'kernel/pipe.c', source: String.raw`^(?<![^])(?![^]*${SLEEPS_AT_ALL})`, text: 'Its first `read` never ended, though the child wrote 2 bytes. The loop in `piperead` does not call `sleep`: it goes round while it holds the pipe\u2019s lock, so the child can never take the lock to write. Sleep in the loop.'},
       {stage: 'endless', command: 'pipewait', out: '^$', text: 'Its first `read` never ended, though the child wrote 2 bytes. Does the loop in `piperead` stop when the pipe holds bytes, and does it sleep on `&pi->nread`, the address that `pipewrite` wakes?'},
       {stage: 'endless', command: 'pipekill', file: 'kernel/pipe.c', source: String.raw`^(?<![^])(?![^]*${KILLED})`, text: '`kill` woke the child in its `read`, but your loop put it to sleep again, so it never ended. In the loop, give back -1 when `pr->killed` is set, after `release(&pi->lock);`.'},
+      {stage: 'endless', command: 'pipekill', text: '`kill` woke the child in its `read`, but it went back to sleep, so it never ended. The test of `pr->killed` must stand inside the loop, so that the child tests it each time it wakes. Give back -1 there, after `release(&pi->lock);`.'},
       {stage: 'panic', message: '^sched locks$', file: 'kernel/pipe.c', source: body('piperead') + String.raw`->\s*killed\s*\)\s*\{?\s*return\b`, text: 'It says `sched locks`: a process gave up the processor while it still held a lock. In `piperead`, the test of `pr->killed` gives back -1 without `release(&pi->lock);`, so the killed child ended while it held the pipe\u2019s lock. Release it before `return -1;`.'},
       {stage: 'panic', message: '^release$', file: 'kernel/pipe.c', source: body('piperead') + String.raw`\bwhile\s*\([^]*\bacquire\s*\(\s*&\s*pi\s*->\s*lock`, text: 'It says `release`: `piperead` let go of a lock that it did not hold. Your loop stands before `acquire(&pi->lock);`, and `sleep` lets go of the lock that it gets. Put the loop after the `acquire`.'},
       {stage: 'panic', file: 'kernel/pipe.c', source: body('piperead') + String.raw`\bsleep\s*\(\s*&\s*pi\s*->\s*nread\s*,\s*(?!&\s*pi\s*->\s*lock\s*\))`, text: 'The `sleep` in `piperead` does not get the pipe\u2019s lock: its second argument should be `&pi->lock`, the lock that `piperead` holds. `sleep` lets go of that lock while the process sleeps, and takes it back when it wakes.'},
       {stage: 'run', command: 'pipekill', out: '^killed: 0\\n', text: 'The child in `pipekill` ended with `exit(0)`: its `read` gave back before the parent killed it. Does the loop in `piperead` wait while the pipe is empty and a write end is open?'},
       {stage: 'run', command: 'pipetwo', out: '^two readers: 1\\n', file: 'kernel/pipe.c', source: body('piperead') + String.raw`\bif\s*\(\s*pi\s*->\s*nread\s*==`, text: 'In `pipetwo` one reader got 0. The `write` of `a` woke both readers. The first took the byte, and the second went on without testing again: the pipe was empty, and it gave back 0. Make the `if` a `while`, so that a reader that wakes tests again.'},
       {stage: 'run', command: 'pipetwo', out: '^two readers: 1\\n', text: 'In `pipetwo` one reader got 0, though `b` came later. The `write` of `a` woke both readers, and only one could have the byte. Does the other one test again after it wakes, as a `while` does, and sleep on?'},
+      {stage: 'endless', text: 'A `read` in it waits for ever. Does the loop in `piperead` stop when the pipe holds bytes, or when no write end is open, and does it sleep on `&pi->nread`, the address that `pipewrite` wakes, and that `pipeclose` should wake?'},
     ],
     solution: {
       why: 'The loop waits while the pipe is empty and a write end is open, and tests again each time it wakes. `pipeclose` wakes the reader when the last write end closes, so that the reader sees the end of the pipe and gives back 0.',

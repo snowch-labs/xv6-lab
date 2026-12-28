@@ -14,5 +14,6 @@ export default answer => edited(answer, [
   ['a line end written into the pipe', ['"ab", 2', '"ab\\n", 3']],
   ['the second write of buf below exit', ['  n = read(fds[0], buf, 2);\n  write(1, buf, n);\n  write(1, "\\n", 1);\n  exit(0);\n', '  n = read(fds[0], buf, 2);\n  write(1, "\\n", 1);\n  exit(0);\n  write(1, buf, n);\n']],
   ['other spaces in the reads', ['read(fds[0], buf, 2)', 'read( fds[0], buf, 2 )']],
+  ['printf of the last line end', ['  write(1, buf, n);\n  write(1, "\\n", 1);\n  exit(0);\n', '  write(1, buf, n);\n  printf("\\n");\n  exit(0);\n']],
   ...COMMON,
 ]);

@@ -12,8 +12,9 @@ ${body}  exit(0);
 `;
 
 const CLOSE = n => String.raw`\bclose\s*\(\s*${n}\s*\)`;
-// The child's block, `if (fork() == 0) {` up to its first `}`, holds this pattern.
-const IN_CHILD = pattern => String.raw`\bfork\s*\(\s*\)\s*==\s*0\s*\)\s*\{[^}]*` + pattern;
+// The child's block, from `if (fork() == 0) {` to its `exec` (or its first `}`), holds this pattern:
+// a line after `exec` never runs when `exec` works.
+const IN_CHILD = pattern => String.raw`\bfork\s*\(\s*\)\s*==\s*0\s*\)\s*\{(?:(?!\bexec\s*\()[^}])*` + pattern;
 
 export default {
   id: 'redirect',
@@ -94,7 +95,7 @@ export default {
       general: 'Output is right here, but with `"three\\n", 6` in the parent\u2019s `write` the program should show `three`, and it does not. Let `cat` show what came through the pipe.'}],
     without: [
       {source: String.raw`^(?<![^])(?![^]*"one two\\n", 8)`, text: 'Keep `"one two\\n", 8` in the parent\u2019s `write`: the check also runs your program with other words there.'},
-      {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"(?!\\n")|\bprintf\s*\(\s*"[^"%]*[a-z]`, text: 'Let `cat` show the words: they should come out of the pipe, and not from a text that you write to Output.'},
+      {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"(?!\\n")|\bprintf\s*\(\s*"(?:\\.|[^"%\\])*?[a-z]`, text: 'Let `cat` show the words: they should come out of the pipe, and not from a text that you write to Output.'},
       {source: String.raw`^(?<![^])(?![^]*\bexec\s*\(\s*"cat"\s*,\s*argv\s*\))`, text: 'Keep `exec("cat", argv);` in the child: `cat` should show what comes through the pipe.'},
     ],
     hints: [
@@ -104,7 +105,7 @@ export default {
         more: 'Change `close(1);` to `close(0);`, so that `dup(fds[0])` gets the number 0.'},
       {phase: 'endless', source: String.raw`^(?<![^])(?![^]*${IN_CHILD(CLOSE(0))})`, text: 'The program did not end: `cat` waits for input from the keyboard, because its descriptor 0 is still the console. `dup(fds[0])` gives the read end the lowest number that is free. Close 0 first, so that this number is 0.'},
       {phase: 'endless', source: String.raw`^(?<![^])(?![^]*${IN_CHILD(String.raw`\bclose\s*\(\s*fds\s*\[\s*1\s*\]\s*\)`)})`, text: 'The program did not end: `cat` reads until `read` gives back 0, and that needs every write end closed. The child no longer closes its own `fds[1]` before `exec`, so `cat` holds a write end itself. Keep `close(fds[1]);` in the child.'},
-      {phase: 'endless', source: String.raw`^(?<![^])(?![^]*\bexec\s*\(\s*"cat"\s*,\s*argv\s*\)\s*;\s*\}(?:(?!\bwait\s*\()[^])*\bclose\s*\(\s*fds\s*\[\s*1\s*\]\s*\))`, text: 'The program did not end. `cat` reads until `read` gives back 0, and that needs every write end closed. The parent still holds its `fds[1]` while it waits for the child, so `cat` waits for more bytes, and the parent waits for `cat`. Close `fds[1]` in the parent before `wait(0);`.'},
+      {phase: 'endless', source: String.raw`^(?<![^])(?![^]*\bexec\s*\(\s*"cat"\s*,\s*argv\s*\)\s*;[^}]*\}(?:(?!\bwait\s*\()[^])*\bclose\s*\(\s*fds\s*\[\s*1\s*\]\s*\))`, text: 'The program did not end. `cat` reads until `read` gives back 0, and that needs every write end closed. The parent still holds its `fds[1]` while it waits for the child, so `cat` waits for more bytes, and the parent waits for `cat`. Close `fds[1]` in the parent before `wait(0);`.'},
       {phase: 'output', out: '^cat: write error$', source: IN_CHILD(CLOSE(1)), text: '`cat` says `write error`: the child closes descriptor 1, so `cat` has no output. Close only 0, the input, and keep 1, the screen.'},
       {phase: 'output', out: '^cat: read error$', source: IN_CHILD(String.raw`\bdup\s*\(\s*fds\s*\[\s*1\s*\]`), text: '`cat` says `read error`. `dup(fds[1])` gave `cat` the write end of the pipe as its input, and a `read` from the write end gives back -1. Its input should be the read end, `fds[0]`.'},
       {phase: 'output', out: '^cat: read error$', source: IN_CHILD(String.raw`\bdup\s*\([^;]*;[^}]*` + CLOSE(0)), text: '`cat` says `read error`: its descriptor 0 is closed. `dup` comes before `close(0)`, so `dup` gave the read end another number, and then `close(0)` left `cat` with no input. Close 0 first, and then `dup(fds[0])` gets the number 0.'},

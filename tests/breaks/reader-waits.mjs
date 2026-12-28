@@ -9,6 +9,8 @@ export default answer => edited(answer, [
   ['the add after the loop', [LOOP, '  while (n > 0) {\n    n = read(fds[0], buf, 10);\n  }\n  total = total + n;\n']],
   ['three reads, no loop', [LOOP, '  total = total + n;\n  n = read(fds[0], buf, 10);\n  total = total + n;\n  n = read(fds[0], buf, 10);\n  total = total + n;\n']],
   ['a for loop of 3 reads', ['  int n = read(fds[0], buf, 10);\n' + LOOP, '  for (int j = 0; j < 3; j++) {\n    int n = read(fds[0], buf, 10);\n    total = total + n;\n  }\n']],
+  ['a for loop of 3 reads, with the child\'s i < 3', ['  int n = read(fds[0], buf, 10);\n' + LOOP, '  for (int i = 0; i < 3; i++) {\n    int n = read(fds[0], buf, 10);\n    total = total + n;\n  }\n']],
+  ['a loop that reads but adds once', [LOOP, '  total = total + n;\n  while (n > 0) {\n    n = read(fds[0], buf, 10);\n  }\n']],
   ['while (n >= 0)', ['while (n > 0)', 'while (n >= 0)']],
   ['while (n == 2)', ['while (n > 0)', 'while (n == 2)']],
   ['no close of the write end', ['  close(fds[1]);\n', '']],

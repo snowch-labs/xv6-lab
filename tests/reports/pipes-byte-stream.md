@@ -129,7 +129,7 @@ main(void)
 ```
 
 - Output: `"abcd"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the writes and the `read`s went to other descriptors, and a `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.
+- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.
 
 ### line 10 deleted
 
@@ -780,7 +780,7 @@ main(void)
 ```
 
 - Output: `"abcd\n"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the writes and the `read`s went to other descriptors, and a `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.
+- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.
 
 ### lines 10 and 11 swapped
 
@@ -1284,6 +1284,33 @@ main(void)
   n = read(fds[0], buf, 2);
   write(1, buf, n);
   write(1, "\n", 1);
+  exit(0);
+}
+```
+
+- Output: `"ab\ncd\n"`
+- PASS (pass): Each `read` asked for one word, 2 bytes, so each line shows one word.
+
+### printf of the last line end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  write(fds[1], "ab", 2);
+  write(fds[1], "cd", 2);
+  int n = read(fds[0], buf, 2);
+  write(1, buf, n);
+  write(1, "\n", 1);
+  n = read(fds[0], buf, 2);
+  write(1, buf, n);
+  printf("\n");
   exit(0);
 }
 ```

@@ -252,6 +252,40 @@
 - Shown: `"first: 2\nthen: 0\nkilled: -1\ntwo readers: 2\n"`
 - PASS: Done. A reader now waits for bytes, wakes when they come or when the last write end closes, and then gives back 0 at the end of the pipe.
 
+### the killed test before the loop
+
+`kernel/pipe.c`:
+
+```diff
++     wakeup(&pi->nread);
++   if(pr->killed){
++     return -1;
++   while(pi->nread == pi->nwrite && pi->writeopen){
++     sleep(&pi->nread, &pi->lock);
+-   // Wait here while the pipe is empty and a write end
+-   // is still open. The task's text says how.
+```
+
+- Shown: `"first: 2\nthen: 0\n"`
+- Hint (run): `pipekill` did not end. `kill` woke the child in its `read`, but it went back to sleep, so it never ended. The test of `pr->killed` must stand inside the loop, so that the child tests it each time it wakes. Give back -1 there, after `release(&pi->lock);`.
+
+### return (-1) and &(pi->nread)
+
+`kernel/pipe.c`:
+
+```diff
++     wakeup(&pi->nread);
++   while(pi->nread == pi->nwrite && pi->writeopen){
++     if(pr->killed){
++       return (-1);
++     sleep(&(pi->nread), &(pi->lock));
+-   // Wait here while the pipe is empty and a write end
+-   // is still open. The task's text says how.
+```
+
+- Shown: `"first: 2\nthen: 0\nkilled: -1\ntwo readers: 2\n"`
+- PASS: Done. A reader now waits for bytes, wakes when they come or when the last write end closes, and then gives back 0 at the end of the pipe.
+
 ### sleep on &pi->nwrite
 
 `kernel/pipe.c`:

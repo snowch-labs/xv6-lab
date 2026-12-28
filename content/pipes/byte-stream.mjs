@@ -54,7 +54,7 @@ export default {
     'So a reader cannot tell from the pipe where one `write` ended. The writer and the reader must agree on that themselves: for example on a size, or on a line end.',
   ],
   tries: ['Change the 10 on line 12 to 4. Guess what Output shows now, and then run the program.'],
-  takeaway: 'A pipe carries bytes in a row, not messages. A `read` gets the bytes that are there, up to the count that it asks for, wherever one `write` ended.',
+  takeaway: 'A pipe carries bytes in a row, not messages. When the pipe holds bytes, a `read` gets them, up to the count that it asks for, wherever one `write` ended.',
   fix: {
     lang: 'c',
     focus: [12],
@@ -83,10 +83,10 @@ export default {
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*fds\s*\[\s*1\s*\]\s*,\s*"ab", 2\s*\))`, text: 'Keep `write(fds[1], "ab", 2);`: the check also runs your program with other words there.'},
       {source: String.raw`^(?<![^])(?![^]*\bwrite\s*\(\s*fds\s*\[\s*1\s*\]\s*,\s*"cd", 2\s*\))`, text: 'Keep `write(fds[1], "cd", 2);`: the check also runs your program with other words there.'},
-      {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"(?!\\n")|\bprintf\s*\(\s*"[^"%]*[a-z]`, text: 'Let the words come out of the pipe: write `buf`, what a `read` got, and not a text that you typed.'},
+      {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"(?!\\n")|\bprintf\s*\(\s*"(?:\\.|[^"%\\])*?[a-z]`, text: 'Let the words come out of the pipe: write `buf`, what a `read` got, and not a text that you typed.'},
     ],
     hints: [
-      {phase: 'endless', source: String.raw`^(?<![^])(?=(?:(?!\bpipe\s*\(\s*fds\s*\))[^])*\b(?:write|read)\s*\(\s*fds)`, text: 'The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the writes and the `read`s went to other descriptors, and a `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.'},
+      {phase: 'endless', source: String.raw`^(?<![^])(?=(?:(?!\bpipe\s*\(\s*fds\s*\))[^])*\b(?:write|read)\s*\(\s*fds)`, text: 'The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.'},
       {phase: 'endless', out: '^abcd$', text: 'The program did not end. The first `read` took both words, `abcd`, because it asks for more than the 2 bytes of one word. Then the pipe was empty, and the second `read` waits for more.',
         more: 'Each word is 2 bytes. Let the first `read` ask for 2: `read(fds[0], buf, 2)`.'},
       {phase: 'endless', text: 'The program did not end: a `read` waits, because the pipe is empty and its write end is open. The two writes put 4 bytes in, so two `read`s of 2 bytes take them all. Is there a `read` too many, or does one ask for more than 2?'},

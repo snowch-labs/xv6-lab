@@ -14,5 +14,8 @@ export default answer => edited(answer, [
   ['echo in place of cat', ['exec("cat", argv)', 'exec("echo", argv)']],
   ['close( 0 ) with spaces', ['    close(0);\n', '    close( 0 );\n']],
   ['the write after wait', ['  write(fds[1], "one two\\n", 8);\n  close(fds[1]);\n  wait(0);\n', '  close(fds[1]);\n  wait(0);\n  write(fds[1], "one two\\n", 8);\n']],
+  ['close(1) kept, close(0) after exec', ['    close(0);\n    dup(fds[0]);\n    close(fds[0]);\n    close(fds[1]);\n    exec("cat", argv);\n', '    close(1);\n    dup(fds[0]);\n    close(fds[0]);\n    close(fds[1]);\n    exec("cat", argv);\n    close(0);\n']],
+  ['close(1) kept, exit(1) after exec', ['    close(0);\n    dup(fds[0]);\n    close(fds[0]);\n    close(fds[1]);\n    exec("cat", argv);\n', '    close(1);\n    dup(fds[0]);\n    close(fds[0]);\n    close(fds[1]);\n    exec("cat", argv);\n    exit(1);\n']],
+  ['printf of a line end in the parent', ['  wait(0);\n', '  wait(0);\n  printf("\\n");\n']],
   ...COMMON,
 ]);

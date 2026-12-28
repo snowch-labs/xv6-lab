@@ -104,7 +104,7 @@ main(void)
 ```
 
 - Output: `"ok\n"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the `write` and the `read` went to other descriptors, and the `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.
+- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.
 
 ### line 10 deleted
 
@@ -415,7 +415,7 @@ main(void)
 ```
 
 - Output: `"ok\n"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the `write` and the `read` went to other descriptors, and the `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.
+- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.
 
 ### lines 10 and 11 swapped
 
@@ -703,7 +703,7 @@ main(void)
 ```
 
 - Output: `"ok\n"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
-- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the `write` and the `read` went to other descriptors, and the `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.
+- Hint (endless): The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.
 
 ### exit(1) in place of exit(0)
 

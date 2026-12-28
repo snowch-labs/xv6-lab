@@ -26,6 +26,8 @@ export default (answer, given) => [
   ['no sleep', loop(answer, LOOP.replace('    sleep(&pi->nread, &pi->lock);\n', ''))],
   ['release and acquire in place of sleep', loop(answer, LOOP.replace('    sleep(&pi->nread, &pi->lock);\n', '    release(&pi->lock);\n    acquire(&pi->lock);\n'))],
   ['release and acquire, a comment with sleep', loop(answer, LOOP.replace('    sleep(&pi->nread, &pi->lock);\n', '    // not sleep(&pi->nread, &pi->lock);\n    release(&pi->lock);\n    acquire(&pi->lock);\n'))],
+  ['the killed test before the loop', loop(answer, '  if(pr->killed){\n    release(&pi->lock);\n    return -1;\n  }\n  while(pi->nread == pi->nwrite && pi->writeopen){\n    sleep(&pi->nread, &pi->lock);\n  }\n')],
+  ['return (-1) and &(pi->nread)', loop(answer, LOOP.replace('return -1;', 'return (-1);').replace('sleep(&pi->nread, &pi->lock)', 'sleep(&(pi->nread), &(pi->lock))'))],
   ['sleep on &pi->nwrite', loop(answer, LOOP.replace('sleep(&pi->nread', 'sleep(&pi->nwrite'))],
   ['sleep without the lock', loop(answer, LOOP.replace('sleep(&pi->nread, &pi->lock)', 'sleep(&pi->nread, 0)'))],
   ['the loop before acquire', edit(answer, P, '  acquire(&pi->lock);\n' + LOOP, LOOP + '  acquire(&pi->lock);\n')],

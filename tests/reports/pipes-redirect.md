@@ -1257,6 +1257,101 @@ main(void)
 - Output: `""`
 - Hint (output): Output is empty. The parent writes into the pipe only after `wait(0)`, but `cat` had ended by then: the pipe was empty, and no write end was open. Write into the pipe first, then close `fds[1]`, and then wait.
 
+### close(1) kept, close(0) after exec
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char *argv[] = {"cat", 0};
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec("cat", argv);
+    close(0);
+  }
+  close(fds[0]);
+  write(fds[1], "one two\n", 8);
+  close(fds[1]);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
+- Hint (endless): The program did not end: `cat` waits for input from the keyboard, because its descriptor 0 is still the console. `close(1)` freed the number 1, so `dup(fds[0])` gave the read end the number 1. Which number is a program’s input?
+- Again: Change `close(1);` to `close(0);`, so that `dup(fds[0])` gets the number 0.
+
+### close(1) kept, exit(1) after exec
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char *argv[] = {"cat", 0};
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec("cat", argv);
+    exit(1);
+  }
+  close(fds[0]);
+  write(fds[1], "one two\n", 8);
+  close(fds[1]);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
+- Hint (endless): The program did not end: `cat` waits for input from the keyboard, because its descriptor 0 is still the console. `close(1)` freed the number 1, so `dup(fds[0])` gave the read end the number 1. Which number is a program’s input?
+- Again: Change `close(1);` to `close(0);`, so that `dup(fds[0])` gets the number 0.
+
+### printf of a line end in the parent
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char *argv[] = {"cat", 0};
+  pipe(fds);
+  if (fork() == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec("cat", argv);
+  }
+  close(fds[0]);
+  write(fds[1], "one two\n", 8);
+  close(fds[1]);
+  wait(0);
+  printf("\n");
+  exit(0);
+}
+```
+
+- Output: `"one two\n\n"`
+- Hint (output): Output should show exactly this:
+
 ### exit(1) in place of exit(0)
 
 ```c

@@ -1014,7 +1014,7 @@ main(void)
 ```
 
 - Output: `""`
-- Hint (output): Output should show exactly this:
+- Hint (without): Keep the child’s loop as it is, `for (int i = 0; i < 3; i++) {` with `write(fds[1], "ab", 2);` on the next line: the check also runs your program with another number there.
 
 ### lines 16 and 17 swapped
 
@@ -1184,8 +1184,7 @@ main(void)
 ```
 
 - Output: `"2 bytes\n"`
-- Hint (output): Output shows 2 bytes: the parent read once, and got only the 2 bytes that were in the pipe then. The child writes the rest later. Read again, until `read` gives back 0.
-- Again: Put line 20 in a loop that reads again: `while (n > 0) {`, then `total = total + n;` and `n = read(fds[0], buf, 10);`, then `}`.
+- Hint (output): The count is not 6. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.
 
 ### lines 23 and 24 swapped
 
@@ -1423,6 +1422,73 @@ main(void)
 
 - Output: `"6 bytes\n"`
 - Hint (also): Output is right here, but when the child writes 5 times, with `i < 5`, the parent should count 10 bytes, and it does not. Read until `read` gives back 0, and add up what each `read` gives back.
+
+### a for loop of 3 reads, with the child's i < 3
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  if (fork() == 0) {
+    for (int i = 0; i < 3; i++) {
+      write(fds[1], "ab", 2);
+      sleep(1);
+    }
+    exit(0);
+  }
+  close(fds[1]);
+  int total = 0;
+  for (int i = 0; i < 3; i++) {
+    int n = read(fds[0], buf, 10);
+    total = total + n;
+  }
+  printf("%d bytes\n", total);
+  exit(0);
+}
+```
+
+- Output: `"6 bytes\n"`
+- Hint (also): Output is right here, but when the child writes 5 times, with `i < 5`, the parent should count 10 bytes, and it does not. Read until `read` gives back 0, and add up what each `read` gives back.
+
+### a loop that reads but adds once
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  if (fork() == 0) {
+    for (int i = 0; i < 3; i++) {
+      write(fds[1], "ab", 2);
+      sleep(1);
+    }
+    exit(0);
+  }
+  close(fds[1]);
+  int total = 0;
+  int n = read(fds[0], buf, 10);
+  total = total + n;
+  while (n > 0) {
+    n = read(fds[0], buf, 10);
+  }
+  printf("%d bytes\n", total);
+  exit(0);
+}
+```
+
+- Output: `"2 bytes\n"`
+- Hint (output): The count is not 6. Add what each `read` gives back to `total` once, read again until `read` gives back 0, and then show `total`.
 
 ### while (n >= 0)
 
@@ -1759,7 +1825,7 @@ main(void)
 ```
 
 - Output: `"8 bytes\n"`
-- Hint (without): Keep `i < 3` in the child’s loop: the check also runs your program with another number there.
+- Hint (without): Keep the child’s loop as it is, `for (int i = 0; i < 3; i++) {` with `write(fds[1], "ab", 2);` on the next line: the check also runs your program with another number there.
 
 ### the brace of the while on its own line
 

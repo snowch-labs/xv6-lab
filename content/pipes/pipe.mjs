@@ -80,7 +80,7 @@ export default {
       {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"(?!\\n")|\bprintf\s*\(\s*"[^"]*ok`, text: 'Let the words come out of the pipe: write `buf`, what the `read` got, and not a text that you typed.'},
     ],
     hints: [
-      {phase: 'endless', source: String.raw`^(?<![^])(?=(?:(?!\bpipe\s*\(\s*fds\s*\))[^])*\b(?:write|read)\s*\(\s*fds)`, text: 'The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, so the `write` and the `read` went to other descriptors, and the `read` waits for ever. Call `pipe(fds);` before the program uses `fds`.'},
+      {phase: 'endless', source: String.raw`^(?<![^])(?=(?:(?!\bpipe\s*\(\s*fds\s*\))[^])*\b(?:write|read)\s*\(\s*fds)`, text: 'The program did not end. It uses `fds` before `pipe(fds)` has put the two ends there, and a call on `fds` before `pipe(fds)` goes to another descriptor, not to the pipe. So the bytes that the `read` waits for never come. Call `pipe(fds);` before the program uses `fds`.'},
       {phase: 'endless', source: String.raw`^(?<![^])(?=[^]*\bwrite\s*\(\s*fds\s*\[\s*0\s*\])(?=[^]*\bread\s*\(\s*fds\s*\[\s*0\s*\])`, text: 'The program did not end. The `read` from `fds[0]` waits, because the pipe is empty: the `write` into `fds[0]`, the read end, put nothing in, and gave back -1. Which end takes bytes in?',
         more: 'Write into `fds[1]`, and read from `fds[0]`.'},
       {phase: 'endless', text: 'The program did not end. Is a `read` from the pipe waiting for bytes that no `write` put in? Write `ok` into `fds[1]`, the write end, before you read from `fds[0]`.'},
