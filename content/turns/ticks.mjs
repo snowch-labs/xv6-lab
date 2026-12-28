@@ -13,7 +13,7 @@ ${body}  exit(0);
 
 export default {
   id: 'ticks',
-  title: '`sleep` waits at least n ticks',
+  title: 'sleep waits at least n ticks',
   objective: 'Say how long `sleep(n)` waits when other processes are busy.',
   intro: [
     'Here three children keep busy until the machine\u2019s clock reaches tick 12. Meanwhile the parent sleeps 10 ticks on line 15, and then shows how many ticks have passed.',

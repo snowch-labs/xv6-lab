@@ -13,7 +13,7 @@ ${body}  exit(0);
 
 export default {
   id: 'kill',
-  title: '`kill` marks a process',
+  title: 'kill marks a process',
   objective: 'Say when a process that `kill` names ends, and with what exit status.',
   intro: [
     'Here the child sleeps 20 ticks, and then prints. The parent does not wait that long: after 2 ticks it kills the child on line 14, and shows the child\u2019s exit status.',
