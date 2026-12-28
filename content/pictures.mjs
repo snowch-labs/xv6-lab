@@ -18,3 +18,10 @@ export const FORK = picture(176, 'Before line 8 there is one process. Line 8 mak
 export const BYTES = picture(80, 'The text hello with a line end is six bytes in a row: h, e, l, l, o and the line end. Each byte has its number above it, from 1 to 6. Bytes 1 to 3, h, e and l, are marked.',
   'The six bytes of `"hello\\n"`. A count of 3 writes the first three.',
   ...['h', 'e', 'l', 'l', 'o', '\\n'].flatMap((letter, i) => [text('note', 30 + i * 52, 18, String(i + 1)), box(5 + i * 52, 28, 50, 46, letter, i < 3)]));
+
+// pipe(): the two ends of a pipe, the write end fds[1] on the left and the read end fds[0] on the right.
+const end = (x, name, what) => text('head', x, 42, name) + text('note', x, 62, what);
+export const PIPE = picture(84, 'A pipe drawn as a tube between its two ends. On the left is the write end, fds[1]: a write puts bytes in there. On the right is the read end, fds[0]: a read takes bytes out there.',
+  'The two ends of the pipe that `pipe(fds)` makes.',
+  end(45, 'fds[1]', 'write end'), '<path class="pic-line" d="M86 40 H110 M210 40 H234 M104 34 L110 40 L104 46 M228 34 L234 40 L228 46"/>',
+  '<rect class="part" x="110" y="18" width="100" height="44" rx="8"/>', text('note', 160, 45, 'pipe'), end(275, 'fds[0]', 'read end'));

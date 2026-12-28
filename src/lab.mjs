@@ -112,11 +112,12 @@ async function build() {
   if (busy) return;
   busy = true; $('run').disabled = true; booted = false; $('terminal').hidden = true; $('inspect').hidden = true;
   status.textContent = 'Building your kernel\u2026'; hint.hidden = true;
-  const files = Object.fromEntries(lab.files.filter(changed).map(name => [name, text(name)]));
+  // What the runtime builds: every file that differs from xv6's own, also one that the task started.
+  const files = Object.fromEntries(lab.files.filter(name => text(name) !== (lab.original?.[name] ?? lab.given[name])).map(name => [name, text(name)]));
   try {
     let reply;
     await work(async (ask, stage) => {
-      reply = await ask('lab', {files, programs: lab.programs, commands: lab.commands});
+      reply = await ask('lab', {files, programs: lab.programs, commands: lab.commands, ...lab.limit && {limit: lab.limit}});
       // In the code runner's words: how the build and the run ended.
       const last = reply.transcript?.at(-1)?.end ?? reply.boot?.end;
       return !reply.ok ? 'build-failed' : last?.prompt ? 'done' : last?.timeout ? 'timed-out' : last?.stopped ? 'stopped' : 'program-failed';

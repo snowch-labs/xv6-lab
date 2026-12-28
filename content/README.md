@@ -147,7 +147,7 @@ These are the ones for xv6:
 | `focus` | The lines that the lesson is about, marked until the program has run or changed |
 | `program` | The example |
 | `output`, `status` | What the page shows after a run: Output, and the exit status |
-| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped the program's own process (a stopped child does not count) |
+| `question` | `line` it is about, `choices` with one `right`, and `none` for a learner who did not guess. The answer comes when the program has ended, or with `until: 'crash'` when xv6 stopped the program's own process (a stopped child does not count), or with `until: 'endless'` when the page stopped a program that did not end, as in lesson 5.2, whose reader waits for ever |
 | `run`, `why`, `tries`, `takeaway` | The rest of the steps. An item of `why` is a paragraph, a `list`, a `table`, or a `head`, a small heading above what follows it |
 | `fix` | A program to mend: `lang: 'c'`, `goal`, `program`, `expect`, `without`, `hints`, `general`, `solution`, `pass` |
 
@@ -182,7 +182,7 @@ and stops at the first that is not right:
 | `phase` | When | What it can also name |
 | --- | --- | --- |
 | `build` | The compiler or the linker stopped | `message`, a pattern for their words |
-| `endless` | The program did not end | |
+| `endless` | The program did not end | `out`, a pattern for what it showed until the page stopped it |
 | `crash` | xv6 stopped the program, or a child of it: it used memory that it may not use, or ran on past the end of `main`. A stopped child counts only when the fix has no `expect.child` | |
 | `status` | It ended, but not with the exit status of `expect` | `status`, the number it ended with, and `out` |
 | `output` | Output is not what `expect` says | `out`, a pattern for what it shows |
@@ -205,7 +205,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, and Chapter 4's moves the position of an open file. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, and Chapter 5's writes the part of `piperead` that makes a reader wait. A chapter is not ready without its task. The projects come with the parts
 that need them.
 
 ## A chapter task that changes the kernel
@@ -220,6 +220,8 @@ more commands. `src/lab-check.mjs` says what a build shows.
 | --- | --- |
 | `goal` | What to do, as blocks (text, `code`, `strong`) |
 | `files` | The files the learner may change, as tabs, in order: `kernel/...` or `user/...` |
+| `start` | Optional: for a file, `[old text, new text]` pairs that take lines out of xv6's own text for the learner to write. The tab starts with the result, and the page sends that file to the runtime even when the learner has not changed it. Each old text must be in the file once, or the build stops (Chapter 5's task) |
+| `limit` | Optional: how long a command may run, in millions of the machine's cycles (600, about a minute, when not given). A task whose mistakes make a command wait for ever sets less, so that the learner waits less (Chapter 5's task: 100) |
 | `programs` | `{name, source}`: C programs that the page builds with the learner's `user/` files and puts on the disk. New system calls in `user/usys.pl` get their stubs, with the numbers of `kernel/syscall.h` |
 | `commands` | What the page types at the shell, in order |
 | `expect` | A list: what each command should show, in order, to the last line (one last `\n` does not count) |
@@ -232,8 +234,10 @@ A hint names its `stage` and, to fit, what it may name: `kernel` (the kernel did
 `message`, a pattern for the compiler's or linker's words), `program` (a lab program did not
 build or link; `message`), `panic` (the kernel stopped; `where`, a pattern for the function and
 offset, such as `^sys_getppid`), `boot` (the kernel did not reach the shell), `run` (a command's
-output is not what `expect` says for it; `out`, a pattern for that output). A command that does
-not end gets the page's own words, as what it showed is not all that it would show. Any hint can name
+output is not what `expect` says for it; `out`, a pattern for that output), `endless` (a command did
+not end; `out`, a pattern for what it showed until then). A `run` or `endless` hint can name `command`,
+the command it is about. A command that does not end gets the page's own words when no `endless` hint
+fits. Any hint can name
 `file` and `source` too: a pattern that the learner's file must fit. The first hint that fits
 says what it says; otherwise the page's own words do. A build error names its file and line, and
 the page opens that file there.

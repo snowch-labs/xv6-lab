@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Every chapter of the course in order, by part, also the ones that are not written yet. Chapters 1
-// to 4 are written. The rest is the plan of the course.
+// to 5 are written. The rest is the plan of the course.
 export const PLAN = [
   {title: 'Programs and processes', summary: 'Ask the kernel for work, make processes, and run other programs.', chapters: [
     {folder: 'calls', title: 'Programs ask the kernel', summary: 'Write with a system call, end a program, and check what a call gives back.'},
@@ -9,7 +9,7 @@ export const PLAN = [
   ]},
   {title: 'Files and processes together', summary: 'Open files, join processes with pipes, and let them take turns.', chapters: [
     {folder: 'files'},
-    {folder: 'pipes', title: 'Pipes', summary: 'Send bytes from one process to another, and close the ends in time.'},
+    {folder: 'pipes'},
     {folder: 'turns', title: 'Taking turns', summary: 'Let processes sleep, wake and share the one processor.'},
   ]},
   {title: 'How a system call works', summary: 'Follow a call into the kernel and back, and read a page table.', optional: true, chapters: [

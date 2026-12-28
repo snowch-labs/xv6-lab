@@ -237,7 +237,14 @@ function labPage(course, chapter, unit, sources) {
   const next = following ? {href: `../../${following.folder}/`, text: `Next: Chapter ${following.number}: ${following.title}`} : {href: '../', text: `Back to Chapter ${chapter.number}`};
   const {lab, key} = unit, first = lab.files[0];
   for (const file of lab.files) if (sources[file] === undefined) throw Error(`${key}: the course has no ${file}`);
-  const data = {key, lab: {...lab, given: Object.fromEntries(lab.files.map(file => [file, sources[file]]))}};
+  // `start` takes some lines out of a file, for the learner to write. Each old text is there once.
+  const given = Object.fromEntries(lab.files.map(file => [file, (lab.start?.[file] ?? []).reduce((text, [old, put]) => {
+    if (text.split(old).length !== 2) throw Error(`${key}: ${file} does not have this text once: ${old}`);
+    return text.replace(old, () => put);
+  }, sources[file])]));
+  // The runtime builds a file only when it differs from xv6's own, so a started file goes as it is.
+  const original = Object.fromEntries(Object.keys(lab.start ?? {}).map(file => [file, sources[file]]));
+  const data = {key, lab: {...lab, given, original}};
   const tabs = lab.files.map((file, i) => `<button type="button" role="tab" class="lab-tab" id="tab-${i}" data-file="${esc(file)}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}" aria-controls="lab-file">${esc(file)}<span class="visually-hidden" data-changed></span></button>`).join('');
   return page(course, {title: `${name(unit)} · ${course.name}`, up: '../../', script: 'lab.mjs', body: `<p class="place" id="place"><a href="../">Chapter ${chapter.number}: ${esc(chapter.title)}</a> <span>Chapter task</span></p>
 <article data-lesson="${key}" data-lab data-parts="${all.map(part => part.key).join(' ')}">
@@ -256,7 +263,7 @@ ${LOOK_UP}
 <div class="lab-tabs" role="tablist" aria-label="Files">${tabs}</div>
 <div id="lab-file" role="tabpanel" aria-labelledby="tab-0">
 <div class="bar"><label for="program" data-file-name>${esc(first)}</label><span class="lab-file-buttons"><button type="button" class="lesson-quiet" data-diff aria-pressed="false">Show my changes</button><button type="button" class="reset-button" data-reset hidden>Reset this file</button></span></div>
-${editor(sources[first])}
+${editor(given[first])}
 <pre class="lab-diff" data-diff-view tabindex="0" hidden></pre>
 </div>
 <p class="edit-note" data-storage role="status"></p>
