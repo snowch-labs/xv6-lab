@@ -85,6 +85,42 @@ Make the runtime's files (`sh tools/runtime-assets.sh`), start `node serve.mjs`,
 `node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/CHAPTER/LESSON/` for each lesson.
 The main README says more.
 
+- **The runtime's files without the toolchain.** If you do not change the runtime, download the
+  files of the live version into `runtime/` (they are not in git) instead of building them:
+  `fs.bin headers.json kernel-objects.tar kernel-sources.json kernel.bin tcc.wasm user-base.bin
+  riscv_emu_rust_wasm.js riscv_emu_rust_wasm_bg.wasm`, the three source archives and the licence
+  files, from `https://snowch-labs.github.io/xv6-lab/runtime/vX/`.
+- **Restart the server after a change.** `node serve.mjs` builds the site once, when it starts. A
+  report run after a change without a restart tests the old pages.
+- **A change to `src/` or `runtime/` reruns every report.** Run the reports of every lesson into a
+  scratch folder and compare them with the committed ones. Add breaks for what the change does to
+  the older lessons: the reports show only the cases that their breaks try.
+- **Lines inside a block are not broken by the script.** `tests/break-answer.mjs` deletes, doubles
+  and swaps only the lines indented by two spaces. Add the lines of a child's or a loop's block to
+  the lesson's own breaks.
+
+## What the reviews of Chapter 3 found
+
+The general lessons are in the shared guide, under
+[Checks and hints that stay true](https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/course-design-guide.md#checks-and-hints-that-stay-true).
+These are the ones for xv6:
+
+- **xv6 guards whole pages.** A process can use the rest of a page past the bytes that `sbrk` gave
+  it, so say "an address in none of its pages", not "past the end of its memory". The guard page
+  below the stack is in its memory, and xv6 still stops a write there.
+- **Not every page holds zeros.** A page that `sbrk` gives holds zeros. The pages of a child are
+  copies of its parent's, and `exec` fills pages from the program's file.
+- **A crash hint fits only a program that still ends with `exit(0)`.** Otherwise it hides the page's
+  own words for a program that runs past the end of `main`. The lessons of `memory/` start each
+  crash hint's `source` with `ENDS` for this.
+- **A stopped child is a crash, unless the fix says otherwise.** Set `expect.child` only where a
+  lesson means xv6 to stop a child, as lesson 3.3 does.
+- **A lab's patterns read the file as it is, comments too.** Match the shape of code, such as
+  `for (` and not the word "for", and start at the function's own `{` (see `UNLOCKED` in
+  `memory/task.mjs`).
+- **A change to `kernel/defs.h` builds almost every kernel file again.** A check then takes about
+  12 seconds, and about 8 when the files that change do not include it.
+
 ## Fields
 
 | Field | What it holds |
