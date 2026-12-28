@@ -85,13 +85,14 @@ export default {
     also: [
       // No busy children: the sleep takes exactly 5 ticks. A test for more than 5 does not fit.
       {change: ['k < 3', 'k < 0'], expect: {out: 'waited enough'},
-        general: 'Output is right here, but with no busy children, `k < 0`, the sleep takes exactly 5 ticks, and the program should still show `waited enough`. It does not. Let the test be true for 5 ticks too.'},
+        general: 'Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.'},
       // A shorter sleep: about 3 ticks pass. A test that is always true does not fit.
       {change: ['sleep(5)', 'sleep(2)'], expect: {out: 'too soon'},
-        general: 'Output is right here, but with `sleep(2)` only about 3 ticks pass, and the program should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.'},
+        general: 'Output is right here, but the check also runs your program with `sleep(2)` in place of `sleep(5)`, and then the parent waits less than 5 ticks, so it should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.'},
     ],
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bsleep\(5\))`, text: 'Keep `sleep(5);` as it is: the check also runs your program with another number there.'},
+      {source: String.raw`\bsleep\s*\([^]*\bsleep\s*\(`, text: 'Keep one `sleep(5);`, after the `for` loop: the check also runs your program with another number there.'},
       {source: String.raw`^(?<![^])(?![^]*\bk < 3;)`, text: 'Keep `k < 3` in the `for` loop: the check also runs your program with no busy children.'},
     ],
     hints: [
