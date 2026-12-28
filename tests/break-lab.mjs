@@ -21,7 +21,7 @@ const report = await page.evaluate(async ({list, lab}) => {
   const root = new URL('../../app/', location.href);
   const {openRuntimeFrame} = await import(new URL('shell/runtime-frame.mjs', root));
   const {labVerdict} = await import(new URL('lab-check.mjs', root));
-  const frame = openRuntimeFrame(new URL('runtime/v0.0.7/', new URL('../../', location.href)).href, {title: 'runtime'});
+  const frame = openRuntimeFrame(new URL('runtime/v0.0.8/', new URL('../../', location.href)).href, {title: 'runtime'});
   await frame.ready;
   await frame.call('start');
   const out = [];

@@ -79,14 +79,15 @@ const element = (name, className, text = '') => {
 export function mountWorkbench(root, {focus, fix, on = {}, childStops = false} = {}) {
   const part = name => root.querySelector(`[data-${name}]`);
   const ui = {code: part('code'), numbers: part('numbers'), marker: part('marker'), run: part('run'), stop: part('stop'),
-    status: part('status'), problem: part('problem'), box: part('output-box'), output: part('output'), exit: part('exit-value')};
+    status: part('status'), problem: part('problem'), box: part('output-box'), output: part('output'), exit: part('exit-value'),
+    snapshot: part('snapshot-box'), rows: part('snapshot-rows')};
   const outputStays = !ui.box.hidden;
   let busy = false, chosen = null, built = null;
   // What belongs to the program in the editor. `ran` is the source that ran last.
   let shown = false, error = 0, ran, failed = false;
   // The program whose last run was stopped, or did not end by itself.
   let missed = null, here = '', reported = false;
-  const kept = new Map(), views = [ui.status, ui.problem, ui.output, ui.exit].filter(Boolean);
+  const kept = new Map(), views = [ui.status, ui.problem, ui.output, ui.exit, ui.snapshot, ui.rows].filter(Boolean);
   const say = text => rich(ui.status, text);
   const text = () => ui.code.value;
 
@@ -123,6 +124,16 @@ export function mountWorkbench(root, {focus, fix, on = {}, childStops = false} =
     ui.box.hidden = !outputStays && !result?.out;
     ui.output.textContent = (result?.out ?? '') + (result?.cut ? '\n(Only the first part is shown.)' : '');
     ui.output.dataset.empty = !result ? 'Nothing yet.' : 'The program showed nothing.';
+    // A lesson with `processes` shows the table of processes that the run kept, when it kept one.
+    if (ui.snapshot) {
+      const list = result?.processes;
+      ui.snapshot.hidden = !list;
+      ui.rows.replaceChildren(...(list ?? []).map(p => {
+        const tr = document.createElement('tr');
+        for (const value of [p.pid, p.name, p.state, p.parent ?? 'none']) tr.append(Object.assign(document.createElement('td'), {textContent: String(value)}));
+        return tr;
+      }));
+    }
   }
   function drawExit(result) { if (ui.exit) ui.exit.textContent = result?.end ? result.end.status ?? 'none' : 'none yet'; }
   const stale = is => root.classList.toggle('is-stale', is);

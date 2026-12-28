@@ -104,11 +104,14 @@ function prepare() {
 // What the kernel knows about processes, read while the machine is in the kernel, where its
 // page table maps the kernel's memory. struct proc: state at byte 24, pid at byte 56.
 const PROC = {size: 360, count: 64, state: 24, pid: 56};
+// The same for the process table that a lesson's run shows (kernel-lab.mjs reads it): the
+// layout of struct proc in the course's own kernel, as kernel-lab.mjs's LAYOUT finds it.
+const TABLE = {size: 360, state: 24, parent: 32, pid: 56, sz: 72, pagetable: 80, name: 344, nproc: 64};
 const LIVE = new Set([1, 2, 3]), ZOMBIE = 4;  // SLEEPING, RUNNABLE, RUNNING; and ZOMBIE
 function kernel(vm) {
   // The emulator finds only functions by name, so the kernel's own symbol table gives the rest.
   const at = name => { const found = symbols.get(name); if (!found) throw refused('start', `The kernel has no ${name}`); return BigInt(found.value); };
-  const where = {exit: at('exit'), proc: at('proc'), cpus: at('cpus')};
+  const where = {exit: at('exit'), proc: at('proc'), cpus: at('cpus'), getpid: at('sys_getpid')};
   const word = address => { const flag = new Uint8Array(1), value = vm.load_doubleword(BigInt(address), flag); if (flag[0]) throw refused('failed', 'Kernel memory could not be read'); return Number(value & 0xffffffffn); };
   const current = () => vm.load_doubleword(where.cpus, new Uint8Array(1));
   // Where exit() calls sched(): the ending process is a zombie there, and it never comes back.
@@ -130,7 +133,9 @@ function kernel(vm) {
     throw refused('start', 'exit() of the kernel does not call sched()');
   })();
   return {
-    exit: where.exit, zombie: zombieCall,
+    exit: where.exit, zombie: zombieCall, getpid: where.getpid,
+    // Every process in the table, as the inspector of a lab shows them.
+    table: () => processes(address => vm.load_doubleword(BigInt(address), new Uint8Array(1)), Number(where.proc), TABLE),
     pid: () => word(current() + BigInt(PROC.pid)),
     state: () => word(current() + BigInt(PROC.state)),
     // Processes of the program: every live one but init (1) and the shell (2).
@@ -153,8 +158,10 @@ async function run(limit = 60) {
   // The program's own process: the machine stands in its exec(). Its exit status is the run's.
   // A child may end with another status, which only the parent's wait() sees.
   const own = k.pid();
-  let out = '', end, done = false, status = 0, spent = 0;
-  const stops = new BigUint64Array([k.exit, k.zombie]);
+  let out = '', end, done = false, status = 0, spent = 0, table;
+  // getpid(): the first time that a process of the program calls it, the run keeps a snapshot of
+  // the process table, so that a lesson can show the state of each process at that moment.
+  const stops = new BigUint64Array([k.exit, k.zombie, k.getpid]);
   try {
     while (!end) {
       try {
@@ -163,7 +170,8 @@ async function run(limit = 60) {
         // of it is a zombie there and no other process of it is alive. (At the entry of
         // exit() that is too early: another process may still be inside its own exit().)
         if (vm.run_until_breakpoints(stops, RUN) && k.pid() > 2) {
-          if (vm.read_pc() === k.exit) {
+          if (vm.read_pc() === k.getpid) table ??= k.table();
+          else if (vm.read_pc() === k.exit) {
             if (k.pid() === own) status = Number(BigInt.asIntN(32, vm.read_register(10)));
           } else if (k.state() === ZOMBIE && k.live() === 0) done = true;
         }
@@ -201,7 +209,7 @@ async function run(limit = 60) {
   if (trap) end = {signal: signal(trap), scause: trap[1]};
   // A zero byte shows nowhere on a screen, so Output shows it as a sign.
   out = out.replaceAll('\0', '\u2400');
-  const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[3])} : null, ...(child && {child: {signal: signal(child), scause: child[1], address: Number(child[3])}}), ms: Math.round(performance.now() - start)};
+  const result = {out, end, regs: [], crash: trap ? {line: 0, address: Number(trap[3])} : null, ...(child && {child: {signal: signal(child), scause: child[1], address: Number(child[3])}}), ...(table && {processes: table}), ms: Math.round(performance.now() - start)};
   last = {build: built, result};
   if (!poisoned) prepare();
   return result;
