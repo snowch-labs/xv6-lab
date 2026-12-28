@@ -61,7 +61,7 @@ export default {
     'Every program gets more memory this way. On xv6, `malloc` asks for its memory with `sbrk` too.',
   ],
   tries: ['Change 4096 to 100 on line 8. Guess what Output shows now, and then run the program.'],
-  takeaway: '`sbrk(n)` asks the kernel for `n` bytes more. When it gets them, it gives back the address where they start.',
+  takeaway: '`sbrk(n)` with a positive `n` asks the kernel for `n` bytes more. When it gets them, it gives back the address where they start.',
   fix: {
     lang: 'c',
     focus: [7, 8],

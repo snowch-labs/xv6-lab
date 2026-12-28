@@ -82,7 +82,7 @@ export default {
     hints: [
       {phase: 'output', out: 'no memory', source: String.raw`\}\s*\}\s*${WAIT}`, text: '`no memory` showed. The parent makes both children before it waits, so both are alive at the same time, and two of 10 MB do not fit in 16 MB. Let the parent wait for the first child before it makes the second.',
         more: 'Move one `wait(0);` into the loop, right under the `}` of the `if`, and delete the other.'},
-      {phase: 'output', out: 'no memory', text: '`no memory` showed: two children of 10 MB were alive at the same time. The memory of a child comes back once it has ended and the parent has waited for it. Wait for the first child before the second is made.'},
+      {phase: 'output', out: 'no memory', text: '`no memory` showed: the first child\u2019s 10 MB were not back yet when the second child asked. The memory of a child comes back once it has ended and the parent has waited for it. Wait for the first child before the second is made.'},
       {phase: 'output', out: '^got it\\n?$', text: 'Only one child said `got it`. Two should: does the loop still run twice, and does each child still reach its `printf`?'},
       {phase: 'output', out: '^$', text: 'Nothing showed. Do the children still reach their `printf` before `exit(0)`?'},
       {phase: 'output', text: 'Output should show `got it` twice, once from each child. Put back the lines of the children as they were.'},

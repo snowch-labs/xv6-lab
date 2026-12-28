@@ -157,7 +157,7 @@ main(void)
 ```
 
 - Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
-- Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
+- Hint (output): The parent does not call `wait(&status)` after the child’s braces, so it does not get the child’s exit status. Put `wait(&status);` right after the `}` of the child, and then test `status`.
 
 ### line 14 deleted
 
@@ -581,7 +581,7 @@ main(void)
 ```
 
 - Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
-- Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
+- Hint (output): The parent does not call `wait(&status)` after the child’s braces, so it does not get the child’s exit status. Put `wait(&status);` right after the `}` of the child, and then test `status`.
 
 ### lines 13 and 14 swapped
 
@@ -609,7 +609,7 @@ main(void)
 ```
 
 - Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
-- Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
+- Hint (output): The parent does not call `wait(&status)` after the child’s braces, so it does not get the child’s exit status. Put `wait(&status);` right after the `}` of the child, and then test `status`.
 
 ### lines 14 and 15 swapped
 
@@ -750,6 +750,32 @@ main(void)
 
 - Output: `"child failed\nchild ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
 - Hint (output): Both lines showed. Put the `printf` of `child ok` in the `else` braces, so that only one of them runs.
+
+### while in place of if: the parent never ends
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int status;
+  if (fork() == 0) {
+    char *p = sbrk(4096);
+    p[5000] = 'z';
+    exit(0);
+  }
+  wait(&status);
+  while (status != 0) {
+    printf("child failed\n");
+  }
+  exit(0);
+}
+```
+
+- Output: `"child failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild failed\nchild"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
+- Hint (endless): The program did not end. Does a loop go round for ever, or does a process wait for something that never comes?
 
 ### always child failed
 

@@ -79,7 +79,7 @@ export default {
         {out: 'no memory', text: 'Output is right here, but with `sbrk(4096)`, which works, the program still says `no memory`. Say it only when `p` is -1: is the test `p == (char *)-1`, and is the `printf` of `no memory` in the braces of the `if`?'},
         {ended: 'other', out: '^$', text: 'Output is right here, but with `sbrk(4096)`, which works, the program ends with exit status 1 and shows nothing. Let only the lines of the check run when `p` is -1: put them in the braces of the `if`.'},
         {ended: 'other', text: 'Output is right here, but with `sbrk(4096)`, which works, the program should show `done` and end with exit status 0. Keep `exit(0);` as its last line.'},
-        {ended: 'exit', out: '^$', text: 'Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Does `exit(0);` stand above the `printf` of `done`? Keep it as the last line.'},
+        {ended: 'exit', out: '^$', text: 'Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Is the `printf` of `done` still there, and does `exit(0);` stand below it, as the last line?'},
       ],
       general: 'Output is right here, but with `sbrk(4096)`, which works, the program should go on, use `p`, and show `done` once, as it did before. Keep `p[0] = \'a\';` and the `printf` of `done` after the check.'}],
     without: [
@@ -91,7 +91,7 @@ export default {
       {phase: 'crash', source: ENDS + String.raw`[^]*(?<!\)\s*)\bp\s*<\s*0\b`, text: 'xv6 stopped the program at `p[0] = \'a\';`. An address is never less than 0, so the check did not see -1. Compare `p == (char *)-1`.'},
       {phase: 'crash', source: ENDS + String.raw`[^]*(?:\bp\s*==\s*0\b|\bp\s*==\s*\(\s*char\s*\*\s*\)\s*0\b|!\s*p\b)`, text: 'xv6 stopped the program at `p[0] = \'a\';`. `sbrk` gives back -1 when it fails, not 0. Compare `p == (char *)-1`.'},
       {phase: 'crash', source: ENDS + String.raw`[^]*\bp\s*\[\s*0\s*\][^]*(?:${CHECK})`, text: 'xv6 stopped the program at `p[0] = \'a\';`, before it came to the check. Put the check right under the line of `sbrk`.'},
-      {phase: 'crash', source: ENDS + `[^]*(?:${CHECK})`, text: 'xv6 stopped the program at `p[0] = \'a\';`. The check saw -1, but the program went on to use `p`. In the braces of the `if`, end the program with `exit(1);`.'},
+      {phase: 'crash', source: ENDS + `[^]*(?:${CHECK})`, text: 'xv6 stopped the program at `p[0] = \'a\';`. The check saw -1, but the program went on to use `p`. When `p` is -1, end the program with `exit(1);` after the `printf`: put the two lines in braces under the `if`.'},
       {phase: 'crash', source: ENDS, text: 'xv6 stopped the program at `p[0] = \'a\';`: `sbrk` failed and gave back -1, which is not an address of the process. Check `p` before you use it.',
         more: 'Under the line of `sbrk`, add `if (p == (char *)-1) {`, then `printf("no memory\\n");` and `exit(1);`, and then `}`.'},
       {phase: 'status', out: '^no memory\\n?$', text: 'Output is right, but the program ends with the wrong exit status. After the line, end it with `exit(1);`.'},

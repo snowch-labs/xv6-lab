@@ -118,8 +118,9 @@ with `text`. An item with `out` as well refuses only when Output fits that patte
 `also` checks a way that the program did not take in its own run. Each item is
 `{change: [old text, new text], expect: {out, status}, hints, general}`: once everything else has
 passed, the page runs the learner's program with every place of the old text changed, and it must
-show `out` and end with exit status `status`, 0 when it is not given. A hint there can name `out`, a pattern for what it showed, or `ended`: `'crash'` or
-`'other'`. Lesson 1.4 changes the missing file `notes` to `README`, which xv6 has.
+show `out` and end with exit status `status`, 0 when it is not given. A hint there can name `out`, a pattern for what it showed, or `ended`: `'exit'`, `'crash'` or
+`'other'`. An `also` item has its own `expect`, so `expect.child` there says whether a stopped
+child is allowed in that run. Lesson 1.4 changes the missing file `notes` to `README`, which xv6 has.
 
 ## The kinds of hint
 

@@ -36,7 +36,7 @@ export default {
       {value: 'A', output: '97',
         mistake: 'Memory that comes back from the kernel still holds what was in it before',
         head: 'You chose A, but Output shows 0.',
-        text: '97 is the number of the letter `a`. But the kernel fills every page that it hands out with zeros, so the `a` is gone.'},
+        text: '97 is the number of the letter `a`. But the kernel fills every page that `sbrk` gives a process with zeros, so the `a` is gone.'},
       {value: 'B', label: 'Nothing: xv6 stops the program',
         mistake: 'Memory that was given back can never be asked for again',
         head: 'You chose B, but the program goes on.',

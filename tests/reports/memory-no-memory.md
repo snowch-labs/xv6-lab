@@ -149,7 +149,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"`
-- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Does `exit(0);` stand above the `printf` of `done`? Keep it as the last line.
+- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Is the `printf` of `done` still there, and does `exit(0);` stand below it, as the last line?
 
 ### line 14 deleted
 
@@ -430,7 +430,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"`
-- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Does `exit(0);` stand above the `printf` of `done`? Keep it as the last line.
+- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Is the `printf` of `done` still there, and does `exit(0);` stand below it, as the last line?
 
 ### the check against 0
 
@@ -520,7 +520,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"` · End: An instruction used a part of memory that the program may not use, so the system stopped the program.
-- Hint (crash): xv6 stopped the program at `p[0] = 'a';`. The check saw -1, but the program went on to use `p`. In the braces of the `if`, end the program with `exit(1);`.
+- Hint (crash): xv6 stopped the program at `p[0] = 'a';`. The check saw -1, but the program went on to use `p`. When `p` is -1, end the program with `exit(1);` after the `printf`: put the two lines in braces under the `if`.
 
 ### the check p <= -1
 
@@ -588,7 +588,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"` · End: An instruction used a part of memory that the program may not use, so the system stopped the program.
-- Hint (crash): xv6 stopped the program at `p[0] = 'a';`. The check saw -1, but the program went on to use `p`. In the braces of the `if`, end the program with `exit(1);`.
+- Hint (crash): xv6 stopped the program at `p[0] = 'a';`. The check saw -1, but the program went on to use `p`. When `p` is -1, end the program with `exit(1);` after the `printf`: put the two lines in braces under the `if`.
 
 ### exit(0) in the check
 
