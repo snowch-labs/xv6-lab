@@ -26,6 +26,7 @@ export default (answer, given) => [
   ['a comment with "while" above acquire', edit(answer, 'kernel/kalloc.c', '  acquire(&kmem.lock);\n  for(', '  // hold the lock while counting\n  acquire(&kmem.lock);\n  for(')],
   ['a comment with "for" on the line of n', edit(answer, 'kernel/kalloc.c', '  uint64 n = 0;\n', '  uint64 n = 0;  // 4096 bytes for each free page\n')],
   ['no lock, the brace on the line of kfreemem', edit(edit(edit(answer, 'kernel/kalloc.c', 'kfreemem(void)\n{\n', 'kfreemem(void) {\n'), 'kernel/kalloc.c', '  acquire(&kmem.lock);\n  for(', '  for('), 'kernel/kalloc.c', '    n += PGSIZE;\n  release(&kmem.lock);\n', '    n += PGSIZE;\n')],
+  ['int kfreemem(void); in defs.h', edit(answer, 'kernel/defs.h', 'uint64          kfreemem(void);', 'int             kfreemem(void);')],
   ['uint64 freemem(void); in user.h', edit(answer, 'user/user.h', 'int freemem(void);', 'uint64 freemem(void);')],
   ['locked, a while loop in an if block', edit(answer, 'kernel/kalloc.c', '  for(r = kmem.freelist; r; r = r->next)\n    n += PGSIZE;\n', '  if(kmem.freelist) {\n    r = kmem.freelist;\n    while(r) {\n      n += PGSIZE;\n      r = r->next;\n    }\n  }\n')],
   ['no release', edit(answer, 'kernel/kalloc.c', '    n += PGSIZE;\n  release(&kmem.lock);\n', '    n += PGSIZE;\n')],

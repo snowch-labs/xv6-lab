@@ -191,7 +191,7 @@ async function run(limit = 60) {
   // Each process that breaks one says so. The program's own process decides how the run ended:
   // when it broke a rule, or when the run did not end by itself, the first process that broke one
   // does. When only a child broke one and the program's own process ended by itself, the run keeps
-  // that exit status (the parent's wait() saw the child's -1), and `child` says how the first such
+  // that exit status (the child ended with exit status -1, as with exit(-1)), and `child` says how the first such
   // child was stopped, so that the page can still call it a crash. An instruction that the
   // processor does not have (scause 2) is SIGILL, and a fault on memory is SIGSEGV.
   const TRAP = /usertrap\(\): unexpected scause (0x[0-9a-f]+) pid=(\d+)\s+sepc=(0x[0-9a-f]+) stval=(0x[0-9a-f]+)\n?/g, traps = [...out.matchAll(TRAP)];

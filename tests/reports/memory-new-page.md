@@ -482,7 +482,7 @@ main(void)
 ```
 
 - Output: `"ok\n"`
-- PASS (pass): The program used its bytes before it gave the page back. A new page would have held only zeros.
+- Hint (without): `sbrk(-4096);` stands after `exit(0);`, so it never runs, and the page is never given back. Put `exit(0);` back as the last line.
 
 ### given back and asked for again, as given
 

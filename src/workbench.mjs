@@ -242,7 +242,7 @@ export function mountWorkbench(root, {focus, fix, on = {}} = {}) {
     drawEditor();
   }
   // How the program ended, for the code runner.
-  // A child that xv6 stopped makes it a failed program, as on runtime v0.0.6.
+  // A child that xv6 stopped makes it a failed program, as it was before runtime v0.0.7.
   const outcome = ({end, child}) => !end ? undefined : end.stopped ? 'stopped' : end.timeout ? 'timed-out' : end.status === 0 && !child ? 'done' : 'program-failed';
   const run = () => work(async (ask, stage) => {
     const wrong = await build(ask, stage);

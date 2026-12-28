@@ -18,7 +18,7 @@ main(void)
 ```
 
 - Output: `""` · End: An instruction used a part of memory that the program may not use, so the system stopped the program.
-- Hint (crash): xv6 stopped the program at `p[0] = 'h';`. `sbrk(0)` comes after `sbrk(4096)`, so it gives back the new end, and `p[0]` is the byte after the end. Which call gives back where the new bytes start?
+- Hint (crash): xv6 stopped the program at `p[0] = 'h';`. `sbrk(0)` comes after `sbrk(4096)`, so it gives back the new end, and `p[0]` is the first byte past the end. Which call gives back where the new bytes start?
 - Again: Delete `sbrk(4096);`, and change `sbrk(0)` to `sbrk(4096)`: then `p` holds the address that `sbrk(4096)` gives back.
 
 ### the answer

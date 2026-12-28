@@ -83,7 +83,7 @@ export default {
       {source: String.raw`\bprintf\s*\(`, text: 'Keep `write(1, p, 3)`: the program should show what it put into its new memory.'},
     ],
     hints: [
-      {phase: 'crash', source: ENDS + '[^]*' + P_FROM_SBRK0_BELOW, text: 'xv6 stopped the program at `p[0] = \'h\';`. `sbrk(0)` comes after `sbrk(4096)`, so it gives back the new end, and `p[0]` is the byte after the end. Which call gives back where the new bytes start?',
+      {phase: 'crash', source: ENDS + '[^]*' + P_FROM_SBRK0_BELOW, text: 'xv6 stopped the program at `p[0] = \'h\';`. `sbrk(0)` comes after `sbrk(4096)`, so it gives back the new end, and `p[0]` is the first byte past the end. Which call gives back where the new bytes start?',
         more: 'Delete `sbrk(4096);`, and change `sbrk(0)` to `sbrk(4096)`: then `p` holds the address that `sbrk(4096)` gives back.'},
       {phase: 'crash', source: ENDS + String.raw`(?![^]*\bsbrk\s*\(\s*[1-9])`, text: 'xv6 stopped the program at `p[0] = \'h\';`. The program asks for no bytes now, so `p[0]` is past the end of its memory. Keep `sbrk(4096)`, and let `p` hold what it gives back.'},
       {phase: 'crash', source: ENDS, text: 'xv6 stopped the program: it wrote to an address past the end of its memory. `p` should hold the address that `sbrk(4096)` gives back.'},

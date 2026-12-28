@@ -16,7 +16,7 @@ ${body}  exit(0);
 const ENDS = String.raw`(?<![^])(?=[^]*\bexit\s*\(\s*0\s*\)\s*;\s*\}\s*(?![^]))`;
 
 // A check of p against -1, in any of the ways that C allows.
-const CHECK = String.raw`\bp\s*==\s*\(\s*char\s*\*\s*\)\s*-\s*1|\(\s*char\s*\*\s*\)\s*-\s*1\s*==\s*p\b|\bp\s*==\s*-\s*1|\(\s*(?:int|uint64|long)\s*\)\s*p\s*==\s*-\s*1`;
+const CHECK = String.raw`\bp\s*==\s*\(\s*char\s*\*\s*\)\s*-\s*1|\(\s*char\s*\*\s*\)\s*-\s*1\s*==\s*p\b|\bp\s*==\s*-\s*1|\(\s*(?:int|uint64|long)\s*\)\s*p\s*==\s*-\s*1|\(\s*(?:int|long)\s*\)\s*p\s*<\s*0`;
 
 export default {
   id: 'no-memory',
@@ -76,17 +76,19 @@ export default {
     also: [{change: ['100000000', '4096'], expect: {out: 'done'},
       hints: [
         {ended: 'crash', text: 'Output is right here, but with `sbrk(4096)`, which works, the program shows `done` and then runs on past the end of `main`, and xv6 stops it. Keep `exit(0);` as its last line.'},
+        {out: 'no memory', text: 'Output is right here, but with `sbrk(4096)`, which works, the program still says `no memory`. Say it only when `p` is -1: is the test `p == (char *)-1`, and is the `printf` of `no memory` in the braces of the `if`?'},
         {ended: 'other', out: '^$', text: 'Output is right here, but with `sbrk(4096)`, which works, the program ends with exit status 1 and shows nothing. Let only the lines of the check run when `p` is -1: put them in the braces of the `if`.'},
         {ended: 'other', text: 'Output is right here, but with `sbrk(4096)`, which works, the program should show `done` and end with exit status 0. Keep `exit(0);` as its last line.'},
-        {out: 'no memory', text: 'Output is right here, but with `sbrk(4096)`, which works, the program still says `no memory`. Let the `printf` of `no memory` run only in the braces of the `if`.'},
+        {ended: 'exit', out: '^$', text: 'Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Does `exit(0);` stand above the `printf` of `done`? Keep it as the last line.'},
       ],
       general: 'Output is right here, but with `sbrk(4096)`, which works, the program should go on, use `p`, and show `done` once, as it did before. Keep `p[0] = \'a\';` and the `printf` of `done` after the check.'}],
     without: [
       {source: String.raw`^(?<![^])(?![^]*\bsbrk\s*\(\s*100000000\s*\))`, text: 'Keep `sbrk(100000000)`: the check also runs your program with a size that fits.'},
+      {source: String.raw`\)[ \t]*\{(?:(?!\})[^])*\bexit\s*\(\s*1\s*\)\s*;(?:(?!\})[^])*\bp\s*\[\s*0\s*\]\s*=`, text: '`p[0] = \'a\';` stands after `exit(1);` in the braces of the `if`, so it never runs. Put it after the `}`, where the program goes on when `sbrk` works.'},
       {source: String.raw`^(?<![^])(?![^]*\bp\s*\[\s*0\s*\]\s*=\s*'a'\s*;)`, text: 'Keep `p[0] = \'a\';`: when `sbrk` works, the program should use its memory.'},
     ],
     hints: [
-      {phase: 'crash', source: ENDS + String.raw`[^]*(?:\bp\s*<\s*0|\bp\s*<=\s*-)`, text: 'xv6 stopped the program at `p[0] = \'a\';`. An address is never less than 0, so the check did not see -1. Compare `p == (char *)-1`.'},
+      {phase: 'crash', source: ENDS + String.raw`[^]*(?<!\)\s*)\bp\s*<\s*0\b`, text: 'xv6 stopped the program at `p[0] = \'a\';`. An address is never less than 0, so the check did not see -1. Compare `p == (char *)-1`.'},
       {phase: 'crash', source: ENDS + String.raw`[^]*(?:\bp\s*==\s*0\b|\bp\s*==\s*\(\s*char\s*\*\s*\)\s*0\b|!\s*p\b)`, text: 'xv6 stopped the program at `p[0] = \'a\';`. `sbrk` gives back -1 when it fails, not 0. Compare `p == (char *)-1`.'},
       {phase: 'crash', source: ENDS + String.raw`[^]*\bp\s*\[\s*0\s*\][^]*(?:${CHECK})`, text: 'xv6 stopped the program at `p[0] = \'a\';`, before it came to the check. Put the check right under the line of `sbrk`.'},
       {phase: 'crash', source: ENDS + `[^]*(?:${CHECK})`, text: 'xv6 stopped the program at `p[0] = \'a\';`. The check saw -1, but the program went on to use `p`. In the braces of the `if`, end the program with `exit(1);`.'},

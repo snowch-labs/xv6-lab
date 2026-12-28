@@ -54,7 +54,7 @@ export default {
   title: 'Count free memory',
   objective: 'Let the kernel say how much memory it has left, and watch `sbrk`, `fork` and `wait` change it.',
   intro: [
-    'In this chapter a process asked the kernel for memory with `sbrk`, gave it back, and got none when the kernel had none left. The kernel keeps the memory that no process has as a list of free pages, in `kernel/kalloc.c`: `kalloc()` takes a page off the list, and `kfree()` puts one back.',
+    'In this chapter a process asked the kernel for memory with `sbrk`, gave it back, and got none when the kernel had none left. The kernel keeps the memory that is not in use as a list of free pages, in `kernel/kalloc.c`: `kalloc()` takes a page off the list, and `kfree()` puts one back.',
     'Here you add a system call, `freemem()`, that gives back how many bytes are free: 4096 for each page in the list. Then two programs watch the free memory change.',
   ],
   lab: {
@@ -67,7 +67,7 @@ export default {
       {code: '$ memtest\nsbrk took 10 pages\ngave back 10 pages\n$ memchild\nchild: 100 pages\nmissing: 0 pages'},
       '`memtest` asks for 10 pages and gives them back. In `memchild`, the child takes 100 pages and ends without giving them back. When the parent has waited for it, the kernel has them all again, so none are missing, as lesson {fork-copies} said.',
       {strong: 'What to change:', text: 'in `kernel/kalloc.c`, write a function `uint64 kfreemem(void)` that goes through `kmem.freelist` and gives back 4096 bytes for each page in it. Hold `kmem.lock` while you go through the list, as `kalloc()` does: the kernel can switch to another process in the middle of your loop, and that process may take a page off the list. Declare the function in `kernel/defs.h`, under `// kalloc.c`. Then add the call as in Chapter 1\u2019s task (`kernel/syscall.h`, `kernel/syscall.c`, `kernel/sysproc.c`, `user/user.h`, `user/usys.pl`): `sys_freemem` gives back what `kfreemem()` gives.'},
-      {strong: 'The C here:', text: '`struct run *r;` is a pointer to a free page, and each free page holds `next`, the address of the next one. `for(r = kmem.freelist; r; r = r->next)` runs its line once for each page of the list: it ends when `r` is 0, after the last page. `PGSIZE` is 4096. `acquire(&kmem.lock)` takes the lock, and `release(&kmem.lock)` lets it go again.'},
+      {strong: 'The C here:', text: '`struct run *r;` is a pointer to a free page, and each free page holds `next`, the address of the next one. `for(r = kmem.freelist; r; r = r->next)` runs its line once for each page of the list: it ends when `r` is 0, after the last page. `kmem.freelist` is the field `freelist` of the struct `kmem`: `.` reads a field of a struct, as `->` does through a pointer. `PGSIZE` is 4096. `acquire(&kmem.lock)` takes the lock, and `release(&kmem.lock)` lets it go again.'},
     ],
     files: ['kernel/kalloc.c', 'kernel/defs.h', 'kernel/syscall.h', 'kernel/syscall.c', 'kernel/sysproc.c', 'user/user.h', 'user/usys.pl'],
     programs: [{name: 'memtest', source: memtest}, {name: 'memchild', source: memchild}],
@@ -76,7 +76,8 @@ export default {
     require: [
       {file: 'kernel/syscall.h', distinct: String.raw`^\s*#\s*define\s+SYS_\w+\s+(\d+)`, text: 'Two calls in `kernel/syscall.h` have the same number now, so the table in `kernel/syscall.c` has one function for both, and the other call is lost. Give `SYS_freemem` a number that no other call has, such as 22.'},
       {file: 'user/user.h', source: String.raw`\b(?:int|uint|uint64|long)\s+freemem\s*\(\s*(?:void)?\s*\)\s*;`, text: 'Output is right, but `user/user.h` does not declare `freemem`. Programs know the calls from `user/user.h`: add `int freemem(void);` with the others.'},
-      {file: 'kernel/defs.h', source: String.raw`\buint64\s+kfreemem\s*\(\s*(?:void)?\s*\)\s*;`, text: 'Output is right, but `kernel/defs.h` does not declare `kfreemem`. The kernel\u2019s files know its functions from `kernel/defs.h`, and a file that calls a function without a declaration guesses that it gives back an `int`, which has room for only 32 of the 64 bits of a `uint64`. Add `uint64 kfreemem(void);` under `// kalloc.c`.'},
+      {file: 'kernel/defs.h', source: String.raw`\bkfreemem\s*\([^)]*\)\s*;`, text: 'Output is right, but `kernel/defs.h` does not declare `kfreemem`. The kernel\u2019s files know its functions from `kernel/defs.h`, and a file that calls a function without a declaration guesses that it gives back an `int`, which has room for only 32 of the 64 bits of a `uint64`. Add `uint64 kfreemem(void);` under `// kalloc.c`.'},
+      {file: 'kernel/defs.h', source: String.raw`\buint64\s+kfreemem\s*\(\s*(?:void)?\s*\)\s*;`, text: 'Output is right, but `kernel/defs.h` declares `kfreemem` with another type. It gives back a `uint64`: declare it as `uint64 kfreemem(void);`.'},
       {file: 'kernel/kalloc.c', source: String.raw`^(?<![^])(?![^]*${UNLOCKED})`, text: 'Output is right, but the loop goes through `kmem.freelist` without holding `kmem.lock`. The kernel can switch to another process in the middle of the loop, and that process can take a page off the list, so the loop may follow a page that is no longer free. Call `acquire(&kmem.lock);` before the loop and `release(&kmem.lock);` after it.'},
     ],
     hints: [

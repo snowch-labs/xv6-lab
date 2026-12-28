@@ -887,6 +887,33 @@ main(void)
 - Output: `"child ok\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
 - Hint (output): The parent says `child ok`, but xv6 ended the child with status -1. After `wait(&status)`, say `child failed` when `status` is not 0.
 
+### no exit in the child
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int status;
+  if (fork() == 0) {
+    char *p = sbrk(4096);
+    p[5000] = 'z';
+  }
+  wait(&status);
+  if (status != 0) {
+    printf("child failed\n");
+  } else {
+    printf("child ok\n");
+  }
+  exit(0);
+}
+```
+
+- Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
+- Hint (without): Keep `exit(0);` as the last line of the child: a child must end with `exit`, or it goes on where it should not.
+
 ### return 0 in the child
 
 ```c
@@ -913,7 +940,7 @@ main(void)
 ```
 
 - Output: `"child failed\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
-- Hint (also): Output is right here, but when the child writes to `p[100]`, which is in its memory, xv6 still stops the child, because it does not end with `exit(0)`. Keep `exit(0);` as the last line of the child.
+- Hint (without): Keep `exit(0);` as the last line of the child: a child must end with `exit`, or it goes on where it should not.
 
 ### sbrk(8192) in the child
 

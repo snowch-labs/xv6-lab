@@ -149,7 +149,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"`
-- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program should go on, use `p`, and show `done` once, as it did before. Keep `p[0] = 'a';` and the `printf` of `done` after the check.
+- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Does `exit(0);` stand above the `printf` of `done`? Keep it as the last line.
 
 ### line 14 deleted
 
@@ -361,7 +361,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"`
-- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program still says `no memory`. Let the `printf` of `no memory` run only in the braces of the `if`.
+- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program still says `no memory`. Say it only when `p` is -1: is the test `p == (char *)-1`, and is the `printf` of `no memory` in the braces of the `if`?
 
 ### lines 11 and 12 swapped
 
@@ -384,7 +384,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"`
-- PASS (pass): The program checks what `sbrk` gave back before it uses the memory.
+- Hint (without): `p[0] = 'a';` stands after `exit(1);` in the braces of the `if`, so it never runs. Put it after the `}`, where the program goes on when `sbrk` works.
 
 ### lines 12 and 13 swapped
 
@@ -430,7 +430,7 @@ main(void)
 ```
 
 - Output: `"no memory\n"`
-- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program should go on, use `p`, and show `done` once, as it did before. Keep `p[0] = 'a';` and the `printf` of `done` after the check.
+- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program shows nothing. Does `exit(0);` stand above the `printf` of `done`? Keep it as the last line.
 
 ### the check against 0
 
@@ -500,6 +500,50 @@ main(void)
 
 - Output: `"no memory\n"`
 - PASS (pass): The program checks what `sbrk` gave back before it uses the memory.
+
+### the check (int)p < 0, no exit(1)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *p = sbrk(100000000);
+  if ((int)p < 0)
+    printf("no memory\n");
+  p[0] = 'a';
+  printf("done\n");
+  exit(0);
+}
+```
+
+- Output: `"no memory\n"` · End: An instruction used a part of memory that the program may not use, so the system stopped the program.
+- Hint (crash): xv6 stopped the program at `p[0] = 'a';`. The check saw -1, but the program went on to use `p`. In the braces of the `if`, end the program with `exit(1);`.
+
+### the check p <= -1
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *p = sbrk(100000000);
+  if (p <= -1) {
+    printf("no memory\n");
+    exit(1);
+  }
+  p[0] = 'a';
+  printf("done\n");
+  exit(0);
+}
+```
+
+- Output: `"no memory\n"`
+- Hint (also): Output is right here, but with `sbrk(4096)`, which works, the program still says `no memory`. Say it only when `p` is -1: is the test `p == (char *)-1`, and is the `printf` of `no memory` in the braces of the `if`?
 
 ### the check (int)p == -1
 

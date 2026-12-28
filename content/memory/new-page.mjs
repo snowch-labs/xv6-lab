@@ -71,6 +71,7 @@ export default {
 `),
     expect: {out: 'ok'},
     without: [
+      {source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*${GIVE_BACK}`, text: '`sbrk(-4096);` stands after `exit(0);`, so it never runs, and the page is never given back. Put `exit(0);` back as the last line.'},
       {source: String.raw`^(?<![^])(?![^]*${GIVE_BACK})`, text: 'Keep `sbrk(-4096);`: the program should give the page back when it no longer needs it.'},
       {source: String.raw`^(?<![^])(?![^]*\bp\s*\[\s*0\s*\]\s*=\s*'o'\s*;)`, text: 'Keep `p[0] = \'o\';` and the lines under it: the program should write the letters into its page.'},
       {source: String.raw`\bwrite\s*\(\s*1\s*,\s*"|\bprintf\s*\(`, text: 'Keep `write(1, p, 3)`: the program should show the bytes that it put into its page.'},

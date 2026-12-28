@@ -11,6 +11,7 @@ export default answer => edited(answer, [
   ['the test status < 0', ['status != 0', 'status < 0']],
   ['the test status == 0, the lines swapped', ['status != 0', 'status == 0']],
   ['the test before wait', [`  wait(&status);\n${TEST}`, `${TEST}  wait(&status);\n`]],
+  ['no exit in the child', ['    exit(0);\n  }\n  wait(&status);', '  }\n  wait(&status);']],
   ['return 0 in the child', ['    exit(0);\n  }\n  wait(&status);', '    return 0;\n  }\n  wait(&status);']],
   ['sbrk(8192) in the child', ['sbrk(4096)', 'sbrk(8192)']],
   ['sbrk(2 * 4096) in the child', ['sbrk(4096)', 'sbrk(2 * 4096)']],

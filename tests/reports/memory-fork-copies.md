@@ -24,7 +24,7 @@ main(void)
 ```
 
 - Output: `"no memory\nno memory\n"`
-- Hint (output): A child said `no memory`. The parent makes both children before it waits, so both are alive at the same time, and two of 10 MB do not fit in 16 MB. Let the parent wait for the first child before it makes the second.
+- Hint (output): `no memory` showed. The parent makes both children before it waits, so both are alive at the same time, and two of 10 MB do not fit in 16 MB. Let the parent wait for the first child before it makes the second.
 - Again: Move one `wait(0);` into the loop, right under the `}` of the `if`, and delete the other.
 
 ### the answer
@@ -380,7 +380,7 @@ main(void)
 ```
 
 - Output: `"got it\nno memory\n"`
-- Hint (output): A child said `no memory`: two children of 10 MB were alive at the same time. The memory of a child comes back once it has ended and the parent has waited for it. Wait for the first child before the second is made.
+- Hint (output): `no memory` showed: two children of 10 MB were alive at the same time. The memory of a child comes back once it has ended and the parent has waited for it. Wait for the first child before the second is made.
 
 ### sbrk(5000000)
 

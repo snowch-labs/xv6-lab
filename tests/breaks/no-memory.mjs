@@ -7,6 +7,8 @@ export default answer => edited(answer, [
   ['the check against 0', ['p == (char *)-1', 'p == 0']],
   ['the check p < 0', ['p == (char *)-1', 'p < 0']],
   ['the check p == -1', ['p == (char *)-1', 'p == -1']],
+  ['the check (int)p < 0, no exit(1)', [`${CHECK}`, '  if ((int)p < 0)\n    printf("no memory\\n");\n']],
+  ['the check p <= -1', ['p == (char *)-1', 'p <= -1']],
   ['the check (int)p == -1', ['p == (char *)-1', '(int)p == -1']],
   ['no exit(1) in the check', ['    exit(1);\n', '']],
   ['exit(0) in the check', ['    exit(1);\n', '    exit(0);\n']],

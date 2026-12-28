@@ -82,6 +82,7 @@ export default {
     without: [
       {source: String.raw`^(?<![^])(?![^]*p\[5000\] = 'z';)`, text: 'Keep the line `p[5000] = \'z\';` in the child as it is: the parent should find out that the child failed, and the check also runs your program with another address there.'},
       {source: String.raw`^(?<![^])(?![^]*\bfork\s*\(\s*\))`, text: 'Keep `fork()`: the child should fail, and the parent should say so.'},
+      {source: String.raw`^( *)if\s*\(\s*fork\s*\(\s*\)\s*==\s*0\s*\)\s*\{(?:(?!\n\1\}|\bexit\s*\()[^])*\n\1\}`, text: 'Keep `exit(0);` as the last line of the child: a child must end with `exit`, or it goes on where it should not.'},
       {source: String.raw`\bexit\s*\(\s*(?!0\s*\))[^)]*\)\s*;\s*\}\s*wait`, text: 'Keep `exit(0);` as the last line of the child: a child that ends well says so with exit status 0, and the parent tells the two cases apart by it.'},
       {source: String.raw`\bsbrk\s*\(\s*(?!4096\s*\))[^)]*\)`, text: 'Keep `sbrk(4096)` in the child: the child should fail, and the parent should find that out from its exit status.'},
     ],
