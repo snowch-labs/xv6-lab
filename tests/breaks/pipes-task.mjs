@@ -22,6 +22,7 @@ export default (answer, given) => [
   ['if in place of while, with spaces', loop(answer, LOOP.replace('while(pi->nread == pi->nwrite', 'if (pi->nread==pi->nwrite'))],
   ['no test of killed', loop(answer, LOOP.replace(/    if\(pr->killed\)\{\n.*\n.*\n    \}\n/, ''))],
   ['killed without release', loop(answer, LOOP.replace('      release(&pi->lock);\n', ''))],
+  ['killed with release, no return', loop(answer, LOOP.replace('      return -1;\n', ''))],
   ['killed gives back 0', loop(answer, LOOP.replace('return -1;', 'return 0;'))],
   ['no sleep', loop(answer, LOOP.replace('    sleep(&pi->nread, &pi->lock);\n', ''))],
   ['release and acquire in place of sleep', loop(answer, LOOP.replace('    sleep(&pi->nread, &pi->lock);\n', '    release(&pi->lock);\n    acquire(&pi->lock);\n'))],

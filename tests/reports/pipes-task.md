@@ -187,6 +187,22 @@
 - Shown: `"first: 2\nthen: 0\npanic: sched locks\n"`
 - Hint (panic): The kernel stopped with a panic. It says `sched locks`: a process gave up the processor while it still held a lock. In `piperead`, the test of `pr->killed` gives back -1 without `release(&pi->lock);`, so the killed child ended while it held the pipe’s lock. Release it before `return -1;`.
 
+### killed with release, no return
+
+`kernel/pipe.c`:
+
+```diff
++     wakeup(&pi->nread);
++   while(pi->nread == pi->nwrite && pi->writeopen){
++     if(pr->killed){
++     sleep(&pi->nread, &pi->lock);
+-   // Wait here while the pipe is empty and a write end
+-   // is still open. The task's text says how.
+```
+
+- Shown: `"first: 2\nthen: 0\npanic: release\n"`
+- Hint (panic): The kernel stopped with a panic. It says `release`: `piperead` let go of a lock that it no longer held. The test of `pr->killed` lets go of the pipe’s lock but does not give back, so the loop goes on to `sleep`, which lets go of the lock again. Add `return -1;` after `release(&pi->lock);`.
+
 ### killed gives back 0
 
 `kernel/pipe.c`:
