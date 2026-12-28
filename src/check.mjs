@@ -76,7 +76,8 @@ export function verdict(fix, source, [first]) {
   const refused = [fix.without].flat().find(item => item && new RegExp(item.source, 'm').test(code(source)) && (item.out === undefined || new RegExp(item.out).test(first.out)));
   if (refused) return {pass: false, phase: 'without', text: refused.text};
   if (first.end.broke) return fail('broke');
-  if (first.end.timeout) return fail('endless');
+  // What a program showed before it waited for ever can tell why it waited.
+  if (first.end.timeout) return fail('endless', {out: shown(first.out)});
   if (first.end.signal) return fail('crash');
   // A child that xv6 stopped, while the program's own process ended by itself, is a crash too,
   // unless the fix expects one (`expect.child`), as a lesson about a bad address does. A run of

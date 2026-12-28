@@ -13,7 +13,7 @@ const own = (await import(`./breaks/${chapter}-${id}.mjs`)).default;
 const browser = await chromium.launch(), page = await browser.newPage();
 await page.goto(url);
 await page.waitForSelector('article[data-ready]');
-const given = await page.evaluate(() => JSON.parse(document.querySelector('[data-lesson-data]').textContent).lab.given);
+const {given, original} = await page.evaluate(() => JSON.parse(document.querySelector('[data-lesson-data]').textContent).lab);
 const apply = (files, changes) => Object.fromEntries(Object.entries(files).map(([file, text]) => [file, (changes[file] ?? []).reduce((t, [a, b]) => { if (!t.includes(a)) throw Error(`${file}: no ${JSON.stringify(a)}`); return t.replace(a, b); }, text)]));
 const answer = apply(given, lab.solution.changes);
 const list = [['the files as given', given], ['the answer', answer], ...own(answer, given)];
@@ -26,17 +26,19 @@ const report = await page.evaluate(async ({list, lab}) => {
   await frame.call('start');
   const out = [];
   for (const [name, files] of list) {
+    // As the page does: it sends every file that differs from xv6's own, also one that the task started.
+    const sent = Object.fromEntries(Object.entries(files).filter(([file, text]) => text !== (lab.original?.[file] ?? lab.given[file])));
     const changed = Object.fromEntries(Object.entries(files).filter(([file, text]) => text !== lab.given[file]));
     let said, shown;
     try {
-      const reply = await frame.call('lab', {files: changed, programs: lab.programs, commands: lab.commands});
+      const reply = await frame.call('lab', {files: sent, programs: lab.programs, commands: lab.commands, ...lab.limit && {limit: lab.limit}});
       said = labVerdict(lab, reply, files);
       shown = reply.ok ? (reply.transcript ?? []).map(run => run.out).join('') || reply.boot.out.slice(-200) : reply.out;
     } catch (error) { said = {stage: 'error', text: `${error.code}: ${error.message}`}; await frame.call('start').catch(() => {}); }
     out.push({name, changed: Object.keys(changed), said, shown});
   }
   return out;
-}, {list, lab: {...lab, given}});
+}, {list, lab: {...lab, given, original}});
 await browser.close();
 const diff = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return y.filter(line => !x.includes(line)).map(l => `+ ${l}`).concat(x.filter(line => !y.includes(line)).map(l => `- ${l}`)).join('\n'); };
 for (const {name, changed, said, shown} of report) {

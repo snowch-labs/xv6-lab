@@ -8,11 +8,14 @@
 //   stage 'panic'   the kernel stopped with a panic: a hint can name `where`, a pattern for the function
 //   stage 'run'     a command ran, and its output is not what `expect` says for it: a hint can name `out`.
 //                   `expect` is a list, one text for each command.
+//   stage 'endless' a command did not end: a hint can name `out`, what it showed until then
+// A hint of the last two stages can also name `command`, the command it is about.
 // Each hint can also name `file` and `source`, a pattern that the learner's file must fit.
 
 const fits = (hint, facts, files) => (!hint.message || new RegExp(hint.message).test(facts.message ?? ''))
   && (!hint.out || new RegExp(hint.out).test(facts.out ?? ''))
   && (!hint.where || new RegExp(hint.where).test(facts.where ?? ''))
+  && (!hint.command || hint.command === facts.command)
   && (!hint.source || new RegExp(hint.source, 'm').test(files[hint.file] ?? ''));
 
 // The file and line that a compiler's message names, such as kernel/sysproc.c:12: error: ...
@@ -46,13 +49,14 @@ export function labVerdict(lab, reply, files) {
   if (twice) return {pass: false, stage: 'require', head: 'Not right yet.', text: twice.text, file: twice.file};
   for (const [i, run] of (reply.transcript ?? []).entries()) {
     if (run.end.panic) return panicOf(run.end);
-    // A run that did not end gets no hint about its output: what it showed is not all it would show.
-    if (!run.end.prompt) return {pass: false, stage: 'run', head: `\`${run.command}\` did not end.`, text: 'The shell did not come back. Does your system call wait for something, or loop?', own: false};
+    // A run that did not end gets no hint about its output, as what it showed is not all it would show,
+    // but a lab's hint for a command that did not end can name what it showed until then.
+    if (!run.end.prompt) return {...say('endless', {out: run.out, command: run.command}, `\`${run.command}\` did not end.`, 'The shell did not come back. Does your system call wait for something, or loop?'), stage: 'run'};
     const want = lab.expect[i] ?? '';
     // The how-manyth run of this command it was, as a learner counts them.
     const nth = reply.transcript.slice(0, i).filter(r => r.command === run.command).length;
     const time = nth ? `, the ${['', 'second', 'third', 'fourth', 'fifth'][nth] ?? `${nth + 1}th`} time` : '';
-    if (run.out.replace(/\n$/, '') !== want) return {...say('run', {out: run.out}, 'Not right yet.', `Look at what \`${run.command}\` showed${time}. It should show exactly this:`), expect: want};
+    if (run.out.replace(/\n$/, '') !== want) return {...say('run', {out: run.out, command: run.command}, 'Not right yet.', `Look at what \`${run.command}\` showed${time}. It should show exactly this:`), expect: want};
   }
   if ((reply.transcript ?? []).length < (lab.commands ?? []).length) return say('run', {}, 'Not every command ran.', 'Build and check again.');
   // A rule with `source` is a pattern the file must fit, also when the output is right.

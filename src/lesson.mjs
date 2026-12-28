@@ -199,6 +199,8 @@ function mount() {
         else if (outcome.phase !== 'stopped') miss(code.value);
         draw();
       } else if (asGiven() && question.until === 'crash') { if (result.end.signal) answered('The system stopped the program'); }
+      // A program that waits for ever: the answer comes when the page stops it.
+      else if (asGiven() && question.until === 'endless') { if (result.end.timeout) answered('It was still waiting, so it was stopped'); }
       else if (asGiven() && result.end.status === 0) answered(result.out ? 'Output: ' + result.out.trimEnd().split('\n').at(-1).slice(0, 60) : 'Ran to its end');
     },
   }});
