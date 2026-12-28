@@ -55,17 +55,17 @@ export default {
   run: 'Choose Run. Then read Output.',
   why: [
     '`kill` on line 14 did not end the child itself. It marked the child as killed, and, because the child was asleep, it woke it up. Then it gave back to the parent.',
-    'This machine has one processor, so the child could run only when its turn came: here, while the parent waited on line 16.',
+    'The child could run only when its turn came: here, while the parent waited on line 16.',
     'When the child ran again, it was still in the kernel. The kernel saw the mark before it let the child go back to its own lines, and ended it as if it had called `exit(-1)`. So line 10 never ran, and `wait` gave the parent -1.',
     'A process ends at its next chance, the next time it is in the kernel. A busy process that never calls the kernel is there at least at each tick of the clock.',
   ],
   tries: ['Change `kill(pid);` to `kill(pid + 1);`, an ID that no process has here. Guess what Output shows now, and then run the program.'],
-  takeaway: '`kill` marks a process and wakes it if it sleeps. The process ends at its next chance, as if it had called `exit(-1)`.',
+  takeaway: '`kill` marks a process and wakes it if it sleeps. A process that has not ended yet then ends at its next chance, as if it had called `exit(-1)`.',
   fix: {
     lang: 'c',
     focus: [13, 14],
     goal: ['Output should show this line:', {code: 'ended with -1'},
-      'This child never ends by itself. The parent should end it, and then show its exit status. But the program does not end. Change the order of two lines.',
+      'This child never ends by itself. The parent should end it, and then show its exit status. But the program does not end.',
       {strong: 'The C here:', text: '`for (;;)` with only `;` below it goes round for ever, doing nothing.'}],
     program: c(`  int pid = fork();
   if (pid == 0) {
@@ -79,8 +79,8 @@ export default {
 `),
     expect: {out: 'ended with -1'},
     without: [
-      {source: String.raw`^(?<![^])(?![^]*\bfor\s*\(\s*;\s*;\s*\)\s*;)`, text: 'Keep the child\u2019s `for (;;)` loop, with `;` below it: the parent should end the child with `kill`.'},
-      {source: String.raw`\bpid\s*==\s*0\s*\)\s*\{(?:(?!\n  \})[^])*\bexit\s*\(`, text: 'Let the child go round its loop, with no `exit` in it: the parent should end it with `kill`.'},
+      {source: String.raw`^(?<![^])(?![^]*\bfor\s*\(\s*;\s*;\s*\)\s*(?:;|\{\s*\}))`, text: 'Keep the child\u2019s `for (;;)` loop, with `;` below it: the parent should end the child with `kill`.'},
+      {source: String.raw`\bexit\s*\([^)]*\)\s*;\s*for\s*\(\s*;\s*;\s*\)`, text: 'The child ends with `exit` before its loop. Let it go round its loop: the parent should end it with `kill`.'},
       {source: String.raw`\bended with -1`, text: 'Let the program show the exit status that `wait` gives, and not a number that you typed.'},
     ],
     hints: [

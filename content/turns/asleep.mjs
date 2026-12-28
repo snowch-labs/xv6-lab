@@ -16,14 +16,15 @@ export default {
   title: 'A waiting process sleeps',
   objective: 'Say what state a process is in while it waits, and what wakes it.',
   intro: [
-    'Here the parent waits for its child on line 13. The child sleeps 2 ticks, and then calls `getpid()` on line 10.',
+    'Here the parent waits for its child on line 14. The child sleeps 2 ticks, and then calls `getpid()` on line 10.',
     {strong: 'What the page shows:', text: 'After the run, below Output, the page shows the kernel\u2019s table of processes as it was when the child called `getpid()`: each process\u2019s ID, its name, its state and its parent. The parent is process 3, the child process 4.'},
   ],
-  focus: [13],
+  focus: [14],
   program: c(`  int pid = fork();
   if (pid == 0) {
     sleep(2);
-    printf("child: %d\\n", getpid());
+    int me = getpid();
+    printf("child: %d\\n", me);
     exit(0);
   }
   wait(0);
@@ -32,7 +33,7 @@ export default {
   output: true,
   processes: true,
   question: {
-    line: 13,
+    line: 14,
     text: 'While the child calls `getpid()`, the parent is in `wait`. What state is the parent in?',
     choices: [
       {value: 'A', label: 'Running: it tests again and again whether the child has ended',
@@ -52,8 +53,8 @@ export default {
   },
   run: 'Choose Run. Then read Output, and the table of processes below it.',
   why: [
-    'On line 13, `wait` found no child that had ended. So the kernel put the parent to sleep: it does not run, and it takes no turns, until it is woken.',
-    'When the child ended on line 11, the kernel woke the parent. The parent could run again. Its `wait` found the ended child, and gave back. Then line 14 ran.',
+    'On line 14, `wait` found no child that had ended. So the kernel put the parent to sleep: it does not run, and it takes no turns, until it is woken.',
+    'When the child ended on line 12, the kernel woke the parent. The parent could run again. Its `wait` found the ended child, and gave back. Then line 15 ran.',
     'Processes 1 and 2 are xv6\u2019s own: `init`, and the shell `sh`, which started the program. Each of them was asleep in its own `wait`. The program\u2019s processes are named `workbench`, after the program\u2019s file.',
     {head: 'The states in the table'},
     {table: {head: ['State', 'The process'], rows: [
@@ -63,8 +64,8 @@ export default {
       ['`zombie`', 'has ended, and waits for its parent\u2019s `wait`'],
     ]}},
   ],
-  tries: ['Put `printf("parent: %d\\n", getpid());` above `wait(0);`, so that the parent calls `getpid()` first. Guess what the table shows for the parent and the child now, and then run the program.'],
-  takeaway: 'A process that waits for something sleeps, and takes no turns on the processor. The kernel wakes it when that thing happens.',
+  tries: ['Put `getpid();` above `wait(0);`, so that the parent calls `getpid()` first. Guess what the table shows for the parent and the child now, and then run the program.'],
+  takeaway: 'A process that waits in the kernel, in `wait`, `sleep` or a pipe\u2019s `read`, sleeps, and takes no turns on the processor. The kernel wakes it when what it waits for happens.',
   fix: {
     lang: 'c',
     focus: [15],
@@ -97,7 +98,7 @@ export default {
       {source: String.raw`"a: 1`, text: 'Let the program show the exit status that `wait` gives, and not a number that you typed.'},
     ],
     hints: [
-      {phase: 'endless', source: String.raw`\bwhile\b`, text: 'The program did not end: the loop goes round for ever. When no child is left, `wait` gives back -1 at once. Does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?'},
+      {phase: 'endless', source: String.raw`\bwhile\b`, text: 'The program did not end. When a process has no child left, `wait` gives back -1 at once, so a loop that waits for `a` goes round for ever in any process that is not `a`\u2019s parent. Does only the parent run the loop, and does the loop stop when `wait` gives back `a`, as `while (wait(&s) != a)` does?'},
       {phase: 'output', out: '^a: 2$', source: String.raw`^(?<![^])(?![^]*[!=]=\s*a\b)(?![^]*\ba\s*[!=]=(?!\s*0\b))`, text: 'Output shows `a: 2`: `wait` gave back the other child, which ended first, while `a` was still asleep. Look at the ID that `wait` gives back, and wait again until it is `a`.',
         more: 'In place of `wait(&s);`, write `while (wait(&s) != a)` and, below it, `;`.'},
       {phase: 'output', out: '^a: 2$', text: 'Output shows the other child\u2019s exit status. Does the parent wait again until `wait` gives back `a`, and show `s` after that?'},

@@ -23,6 +23,7 @@ export default answer => edited(answer, [
   ['no empty body in the child', ['        ;\n', '']],
   ['no exit in the child', ['      exit(0);\n    }\n  }\n', '    }\n  }\n']],
   ['the test above the sleep', ['  sleep(5);\n  int t1 = uptime();\n', '  int t1 = uptime();\n  sleep(5);\n']],
+  ['two sleeps', ['  sleep(5);\n', '  sleep(5);\n  sleep(5);\n']],
   ['printf below exit', [TEST + '  exit(0);\n', '  exit(0);\n' + TEST]],
   ...COMMON,
 ]);

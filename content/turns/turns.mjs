@@ -94,8 +94,8 @@ export default {
     ],
     hints: [
       {phase: 'output', out: '^got 2$', source: String.raw`^(?<![^])(?![^]*\bwait\s*\([^]*\bwait\s*\()`, text: 'Output shows `got 2`: the parent waited once, and got the child that ended first, the one with `exit(2)`. The other child was still asleep. Wait for each child, and add the two exit statuses.',
-        more: 'In place of `int s;` and `wait(&s);`, write `int s, t;`, then `wait(&s);` and `wait(&t);`, and show `s + t`.'},
-      {phase: 'output', out: '^got [124]$', source: String.raw`\bwait\s*\([^]*\bwait\s*\(`, text: 'The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` show the two added?'},
+        more: 'Wait twice, `wait(&s);` and then `wait(&t);`, with `int s, t;` above them, and then show `s + t`.'},
+      {phase: 'output', out: '^got [124]$', source: String.raw`\bwait\s*\([^]*\bwait\s*\(`, text: 'The parent waits more than once, but Output does not show the two exit statuses added. Does each `wait` put its status into its own variable, and does the `printf` come after both waits, and show the two added?'},
       {phase: 'output', out: '^got -?\\d+$', text: 'The sum is not 3. Does the parent wait twice, keep each exit status in its own variable, and show the two added?'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;[^]*\bprintf\s*\(`, text: 'Output is empty: the `printf` stands after the parent\u2019s `exit(0);`. Nothing after `exit` runs. Put `exit(0);` back as the last line.'},
     ],

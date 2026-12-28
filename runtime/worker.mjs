@@ -161,7 +161,9 @@ async function run(limit = 60) {
   let out = '', end, done = false, status = 0, spent = 0, table;
   // getpid(): the first time that a process of the program calls it, the run keeps a snapshot of
   // the process table, so that a lesson can show the state of each process at that moment.
-  const stops = new BigUint64Array([k.exit, k.zombie, k.getpid]);
+  // After the snapshot the machine no longer stops there, so that a program that calls getpid()
+  // often runs as fast as before.
+  let stops = new BigUint64Array([k.exit, k.zombie, k.getpid]);
   try {
     while (!end) {
       try {
@@ -170,7 +172,7 @@ async function run(limit = 60) {
         // of it is a zombie there and no other process of it is alive. (At the entry of
         // exit() that is too early: another process may still be inside its own exit().)
         if (vm.run_until_breakpoints(stops, RUN) && k.pid() > 2) {
-          if (vm.read_pc() === k.getpid) table ??= k.table();
+          if (vm.read_pc() === k.getpid) { table ??= k.table(); stops = new BigUint64Array([k.exit, k.zombie]); }
           else if (vm.read_pc() === k.exit) {
             if (k.pid() === own) status = Number(BigInt.asIntN(32, vm.read_register(10)));
           } else if (k.state() === ZOMBIE && k.live() === 0) done = true;

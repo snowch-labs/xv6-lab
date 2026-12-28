@@ -16,8 +16,8 @@ export default {
   title: 'sleep waits at least n ticks',
   objective: 'Say how long `sleep(n)` waits when other processes are busy.',
   intro: [
-    'Here three children keep busy until the machine\u2019s clock reaches tick 12. Meanwhile the parent sleeps 10 ticks on line 15, and then shows how many ticks have passed.',
-    {strong: 'The C here:', text: '`uptime()` gives back how many ticks the machine\u2019s clock has made since xv6 started. Time here is counted in the machine\u2019s own ticks, not in real seconds. `sleep(10)` waits 10 ticks. `while (uptime() - t0 < 12)` with only `;` below it does nothing but test again and again: it keeps the child busy until tick 12. The `for` loop runs `fork()` 3 times, and each child ends inside the braces with `exit(0)`, so only the parent goes round the loop.'},
+    'Here three children keep busy for 12 ticks, counted from `t0`. Meanwhile the parent asks to sleep 10 ticks on line 15, and then shows how many ticks have passed since `t0`.',
+    {strong: 'The C here:', text: '`uptime()` gives back how many ticks the machine\u2019s clock has made since xv6 started. Time here is counted in the machine\u2019s own ticks, not in real seconds. `sleep(10)` asks to wait 10 ticks. `while (uptime() - t0 < 12)` with only `;` below it does nothing but test again and again: it keeps the child busy until 12 ticks have passed since `t0`. The `for` loop runs `fork()` 3 times, and each child ends inside the braces with `exit(0)`, so only the parent goes round the loop.'},
   ],
   focus: [15],
   program: c(`  int t0 = uptime();
@@ -55,7 +55,7 @@ export default {
   run: 'Choose Run. Then read Output.',
   why: [
     'Line 15 put the parent to sleep, and it left the processor to the others. The three children wanted it: each was busy on line 10.',
-    'When 10 ticks had passed, the parent could run again, but it had to wait for its turn, because the busy children wanted the processor too. Its turn came at tick 12.',
+    'When 10 ticks had passed, the parent could run again, but it had to wait for its turn, because the busy children wanted the processor too. Its turn came 12 ticks after `t0`.',
     '`sleep(10)` promises at least 10 ticks, never fewer. How many more depends on the other processes that want the processor.',
   ],
   tries: ['Change `k < 3` to `k < 0`, so that no child is made. Guess what Output shows now, and then run the program.'],
@@ -85,7 +85,7 @@ export default {
     also: [
       // No busy children: the sleep takes exactly 5 ticks. A test for more than 5 does not fit.
       {change: ['k < 3', 'k < 0'], expect: {out: 'waited enough'},
-        general: 'Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks: let the test be true for 5 ticks too.'},
+        general: 'Output is right here, but the check also runs your program with no busy children, `k < 0`, and then it should still show `waited enough`. It does not. With no busy children, `sleep(5)` after the loop waits exactly 5 ticks. Is the test true for 5 ticks too, and does `sleep(5);` stand after the loop, where it runs once?'},
       // A shorter sleep: about 3 ticks pass. A test that is always true does not fit.
       {change: ['sleep(5)', 'sleep(2)'], expect: {out: 'too soon'},
         general: 'Output is right here, but the check also runs your program with `sleep(2)` in place of `sleep(5)`, and then the parent waits less than 5 ticks, so it should show `too soon`. It does not. Let the test compare `t1 - t0` with 5, the ticks that the parent must wait at least.'},
@@ -98,7 +98,8 @@ export default {
     hints: [
       {phase: 'output', out: '^too soon$', source: String.raw`\bt1\s*-\s*t0\s*==\s*5\b`, text: 'Output shows `too soon`: line 17 tests for exactly 5 ticks. The busy children made the sleep a little longer, so more than 5 ticks passed. `sleep(5)` promises at least 5. Test for that.',
         more: 'Make `==` on line 17 `>=`: `t1 - t0 >= 5` is true for 5 ticks and for more.'},
-      {phase: 'output', out: '^too soon$', text: 'Output shows `too soon`, though the parent slept 5 ticks. Does line 17 test whether at least 5 ticks have passed, as `t1 - t0 >= 5` does?'},
+      {phase: 'output', out: '^too soon$', source: String.raw`\bt1\s*=\s*uptime\s*\(\s*\)\s*;[^]*\bsleep\s*\(`, text: 'Output shows `too soon`: `int t1 = uptime();` stands above `sleep(5);`, so it reads the clock before the sleep. Read `t1` after `sleep(5);`, when the parent has slept.'},
+      {phase: 'output', out: '^too soon$', text: 'Output shows `too soon`. Is `t1` read after `sleep(5);`, does the test ask for at least 5 ticks, as `t1 - t0 >= 5` does, and does `waited enough` stand on the line after the `if`?'},
       {phase: 'output', out: '^$', source: String.raw`\bexit\s*\(\s*0\s*\)\s*;\s*\}\s*\}[^]*\bexit\s*\(\s*0\s*\)\s*;[^]*\bprintf\s*\(`, text: 'Output is empty: the `printf` lines stand after the parent\u2019s `exit(0);`. Nothing after `exit` runs. Put `exit(0);` back as the last line.'},
       {phase: 'output', out: '^waited enough\\n(waited enough|too soon)$', text: 'Output shows two lines. Only one of the two `printf` lines should run: keep `else` above the second.'},
     ],

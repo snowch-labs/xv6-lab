@@ -43,6 +43,23 @@ const killwait = H + `  int pid = fork();
 }
 `;
 
+const killread = H + `  int fds[2];
+  char b[1];
+  pipe(fds);
+  int pid = fork();
+  if (pid == 0) {
+    read(fds[0], b, 1);
+    exit(0);
+  }
+  sleep(2);
+  kill(pid);
+  int status;
+  wait(&status);
+  printf("read: %d\\n", status);
+  exit(0);
+}
+`;
+
 const killnone = H + `  int pid = fork();
   if (pid == 0)
     exit(3);
@@ -102,20 +119,22 @@ export default {
   title: 'Mark it and wake it',
   objective: 'Write xv6\u2019s `kill`: find a process by its ID, mark it, and wake it if it sleeps.',
   intro: [
-    'In this chapter `kill` marked a process, and woke it if it slept. The process then ended at its next chance, as if it had called `exit(-1)`. The kernel does the first part in `kill`, in `kernel/proc.c`.',
+    'In this chapter `kill` marked a process, and woke it if it slept. A process that had not ended yet then ended at its next chance, as if it had called `exit(-1)`. The kernel does the first part in `kill`, in `kernel/proc.c`.',
     'Here the course has taken out the body of `kill`, and you write it again. Without it, `kill` gives back -1 and does nothing.',
   ],
   lab: {
     goal: [
-      'Write the body of `kill`. The page builds your kernel and runs three programs in it. First `killspin`:',
+      'Write the body of `kill`. The page builds your kernel and runs four programs in it. First `killspin`:',
       {code: killspin},
       'Then `killwait`:',
       {code: killwait},
+      'Then `killread`:',
+      {code: killread},
       'Then `killnone`:',
       {code: killnone},
       'They should show this:',
-      {code: '$ killspin\nspin: 0 -1\n$ killwait\nwait: -1\n$ killnone\nzombie: 0 3\nnone: -1'},
-      'In `killspin` the child is busy and never calls the kernel. In `killwait` the child sleeps in `wait`, for a grandchild that sleeps 1000 ticks. Each of them should end soon after `kill`, with exit status -1. In `killnone` the child has ended, but its parent has not waited for it yet, so it is still in the table of processes: `kill` gives back 0 for it. After the `wait` it is gone, and `kill` gives back -1.',
+      {code: '$ killspin\nspin: 0 -1\n$ killwait\nwait: -1\n$ killread\nread: -1\n$ killnone\nzombie: 0 3\nnone: -1'},
+      'In `killspin` the child is busy and never calls the kernel. In `killwait` the child sleeps in `wait`, for a grandchild that sleeps 1000 ticks, and in `killread` it sleeps in a `read` from an empty pipe whose write end the parent keeps open. Each of them should end soon after `kill`, with exit status -1. In `killnone` the child has ended, but its parent has not waited for it yet, so it is still in the table of processes: `kill` gives back 0 for it. After the `wait` it is gone, and `kill` gives back -1.',
       {strong: 'What to change:', text: 'the body of `kill` in `kernel/proc.c`, where the comment stands.'},
       {strong: 'Find the process:', text: 'The kernel keeps every process in the table `proc[]`. Go through it with `for(p = proc; p < &proc[NPROC]; p++){ ... }`. Take each one\u2019s lock with `acquire(&p->lock);` before you look at it, and give it back with `release(&p->lock);` when you are done with it. When `p->pid == pid`, that is the process.'},
       {strong: 'Mark it and wake it:', text: 'Set `p->killed = 1;`. The kernel tests that mark each time the process is about to go back to its program, and ends it there. If `p->state == SLEEPING`, set `p->state = RUNNABLE;`, so that it runs again and sees the mark. Change no other state: a process that is RUNNABLE or RUNNING already runs again, and one that is a ZOMBIE has ended. Then release the lock and give back 0. If no process has the pid, give back -1.'},
@@ -125,9 +144,9 @@ export default {
     start: {'kernel/proc.c': [[NAME + BODY, NAME + GAP]]},
     // A command that waits for ever is stopped after 100 million cycles, about ten seconds, and not sixty.
     limit: 100,
-    programs: [{name: 'killspin', source: killspin}, {name: 'killwait', source: killwait}, {name: 'killnone', source: killnone}],
-    commands: ['killspin', 'killwait', 'killnone'],
-    expect: ['spin: 0 -1', 'wait: -1', 'zombie: 0 3\nnone: -1'],
+    programs: [{name: 'killspin', source: killspin}, {name: 'killwait', source: killwait}, {name: 'killread', source: killread}, {name: 'killnone', source: killnone}],
+    commands: ['killspin', 'killwait', 'killread', 'killnone'],
+    expect: ['spin: 0 -1', 'wait: -1', 'read: -1', 'zombie: 0 3\nnone: -1'],
     require: [
       {file: 'kernel/proc.c', source: LOCKS, text: 'Output is right, but `kill` does not take each process\u2019s lock. The scheduler and `sleep` change `p->state` while they hold `p->lock`. Take it with `acquire(&p->lock);` before you look at the process, so that its state cannot change between your test and your change.'},
     ],
@@ -135,7 +154,7 @@ export default {
       {stage: 'panic', message: '^acquire$', file: 'kernel/proc.c', source: HELD, text: 'It says `acquire`: the kernel took a lock that it already held. In `kill`, `return 0;` comes before `release(&p->lock);`, so the process\u2019s lock stayed held. Release it before you give back.'},
       {stage: 'panic', message: '^acquire$', file: 'kernel/proc.c', source: KILL + String.raw`\bwakeup\s*\(`, text: 'It says `acquire`: the kernel took a lock that it already held. `wakeup` takes the lock of each process that it looks at, and `kill` already holds `p->lock`. Wake the process yourself, while you hold its lock: if `p->state == SLEEPING`, set `p->state = RUNNABLE;`.'},
       {stage: 'panic', message: '^acquire$', text: 'It says `acquire`: the kernel took a lock that it already held. Does `kill` release each process\u2019s lock, also the one of the process it marks, before it gives back?'},
-      {stage: 'panic', message: '^init exiting$', file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*(?:${TESTS_PID}))`, text: 'It says `init exiting`: the kernel ended process 1, init, which must never end. Your `kill` marks the first process that it looks at, whatever its ID. Test `p->pid == pid` first.'},
+      {stage: 'panic', message: '^init exiting$', file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*(?:${TESTS_PID}))`, text: 'It says `init exiting`: the kernel ended process 1, init, which must never end. Your `kill` does not test the ID, so it marks processes whatever their ID, init too. Mark only the process with `p->pid == pid`.'},
       {stage: 'panic', message: '^init exiting$', text: 'It says `init exiting`: `kill` marked process 1, init, which must never end. Does `kill` mark only the process whose `p->pid` equals `pid`?'},
       {stage: 'panic', message: '^zombie exit$', file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*${TESTS_SLEEPING})`, text: 'It says `zombie exit`: a process that had already ended ran again. In `killnone`, `kill` made the ended child, a ZOMBIE, RUNNABLE. Make a process RUNNABLE only when `p->state == SLEEPING`.'},
       {stage: 'panic', message: '^zombie exit$', text: 'It says `zombie exit`: a process that had already ended ran again. Does `kill` change `p->state` only when it is SLEEPING?'},
@@ -143,6 +162,8 @@ export default {
       {stage: 'endless', command: 'killspin', text: 'Its busy child went on and on. Does `kill` set `p->killed = 1;` for the process whose `p->pid` equals `pid`?'},
       {stage: 'endless', command: 'killwait', file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*${WAKES})`, text: 'Its child slept in `wait`, and your `kill` marked it but did not wake it, so it never ran to see the mark. If `p->state == SLEEPING`, set `p->state = RUNNABLE;`.'},
       {stage: 'endless', command: 'killwait', text: 'Its child slept in `wait`, and nothing woke it to see its mark. Does `kill` make a SLEEPING process RUNNABLE?'},
+      {stage: 'endless', command: 'killread', file: 'kernel/proc.c', source: KILL + String.raw`\bwakeup\s*\(`, text: 'Its child slept in a pipe\u2019s `read`, and your `kill` did not wake it. `wakeup(p)` wakes only the processes that sleep on the address `p`: a process in `wait` sleeps there, but one in a pipe\u2019s `read` sleeps on the pipe. Wake it yourself: if `p->state == SLEEPING`, set `p->state = RUNNABLE;`.'},
+      {stage: 'endless', command: 'killread', text: 'Its child slept in a pipe\u2019s `read`, and nothing woke it to see its mark. Does `kill` make every SLEEPING process RUNNABLE, whatever it sleeps on?'},
       {stage: 'run', command: 'killspin', out: '^spin: -1 ', text: '`kill` gave back -1, though the child exists. Give back 0 when you have found and marked the process.'},
       {stage: 'run', command: 'killnone', out: '^zombie: -1 ', text: '`kill` gave back -1 for the child that had ended. Its parent had not waited for it yet, so it was still in `proc[]`, with its pid, as a ZOMBIE. Find it as any other process, mark it, and give back 0. Do not make it RUNNABLE.'},
       {stage: 'run', command: 'killnone', out: '\\nnone: 0', text: '`kill` gave back 0 for a pid that no process has any more. Give back 0 only when the loop finds the process, and -1 after the loop.'},

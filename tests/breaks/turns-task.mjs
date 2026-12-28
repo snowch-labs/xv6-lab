@@ -29,6 +29,8 @@ export default answer => [
   ['a zombie skipped', edit(answer, F, ['    if(p->pid == pid){', '    if(p->pid == pid && p->state != ZOMBIE){'])],
   ['a while loop (right)', edit(answer, F, ['  for(p = proc; p < &proc[NPROC]; p++){\n', '  p = proc;\n  while(p < &proc[NPROC]){\n'], ['    release(&p->lock);\n  }\n  return -1;', '    release(&p->lock);\n    p++;\n  }\n  return -1;'])],
   ['wake with wakeup on the process', edit(answer, F, [WAKE, '      wakeup(p);\n'])],
+  ['wakeup after the release, no RUNNABLE', edit(answer, F, [WAKE, ''], [FOUND, '      release(&p->lock);\n      wakeup(p);\n      return 0;\n'])],
+  ['no pid test, every process marked', edit(answer, F, ['    if(p->pid == pid){', '    if(1){'], [FOUND, '      release(&p->lock);\n      continue;\n'], ['  }\n  return -1;\n}', '  }\n  return 0;\n}'])],
   ['the state test with = in place of ==', edit(answer, F, ['p->state == SLEEPING', 'p->state = SLEEPING'])],
   ['braces of if on their own lines (right)', edit(answer, F, ['    if(p->pid == pid){\n', '    if(p->pid == pid)\n    {\n'])],
 ];
