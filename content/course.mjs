@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 3 are written.
+// The course's contents, in order. Chapters 1 to 4 are written.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -22,13 +22,18 @@ import kernelChecks from './memory/kernel-checks.mjs';
 import noMemory from './memory/no-memory.mjs';
 import forkCopies from './memory/fork-copies.mjs';
 import memoryTask from './memory/task.mjs';
+import descriptors from './files/descriptors.mjs';
+import readOn from './files/read-on.mjs';
+import dupLesson from './files/dup.mjs';
+import linkLesson from './files/link.mjs';
+import filesTask from './files/task.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 3 are ready.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 4 are ready.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
@@ -57,6 +62,14 @@ const course = {
     lead: 'Each process has memory of its own, from address 0 up to an end. Here you ask the kernel for more and give it back, and see what the kernel does with a bad address and when there is no memory left.',
     lessons: [sbrkLesson, newPage, badAddress, kernelChecks, noMemory, forkCopies],
     task: memoryTask,
+  }, {
+    number: 4,
+    folder: 'files',
+    title: 'Files',
+    summary: 'Open, read and write files, and see what a descriptor is.',
+    lead: 'A program reaches a file through a small number, a descriptor. Here you open and close files, read on through them, share one open file between two descriptors, and give a file a second name.',
+    lessons: [descriptors, readOn, dupLesson, linkLesson],
+    task: filesTask,
   }],
 };
 

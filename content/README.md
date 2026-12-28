@@ -205,7 +205,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, and Chapter 3's counts the kernel's free memory. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, and Chapter 4's moves the position of an open file. A chapter is not ready without its task. The projects come with the parts
 that need them.
 
 ## A chapter task that changes the kernel
