@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 // The breaks of the Chapter 6 task's answer (tests/break-lab.mjs): each is the answer's files with
 // one or more changes, as [name, files].
+// Each change is made in the body of kill only: proc.c has the same lines in other functions.
 const edit = (files, file, ...pairs) => pairs.reduce((all, [from, to]) => {
-  if (!all[file].includes(from)) throw Error(`${file}: no ${JSON.stringify(from)}`);
-  return {...all, [file]: all[file].replace(from, to)};
+  const text = all[file], start = text.indexOf('\nkill(int pid)\n{'), end = text.indexOf('\n}\n', start) + 3;
+  const body = text.slice(start, end);
+  if (start < 0 || !body.includes(from)) throw Error(`${file}: no ${JSON.stringify(from)} in kill`);
+  return {...all, [file]: text.slice(0, start) + body.replace(from, to) + text.slice(end)};
 }, files);
 const F = 'kernel/proc.c';
 const WAKE = '      if(p->state == SLEEPING){\n        p->state = RUNNABLE;\n      }\n';
