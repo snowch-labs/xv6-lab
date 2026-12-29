@@ -3,7 +3,7 @@
 :root{--code-fit:21.65}
 html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!important}
 /* The two groups of parts on the home page: the main course, and the optional parts inside the kernel. */
-.home-group{font-size:1.25rem;font-weight:700;color:var(--ink);margin:1.8rem 0 .5rem}
+.home-group{font-size:1.1rem;font-weight:700;color:var(--ink);margin:1.8rem 0 .5rem}
 .home-group-first{margin-top:.6rem}
 .home-group-note{margin:-.3rem 0 .6rem}
 .home-part:has(+ .home-group){border-bottom:1px solid var(--soft)}
