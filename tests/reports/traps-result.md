@@ -74,7 +74,7 @@ sys_getpid(void)
 }
 ```
 
-- Output: `"-2147325560\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"-2147321448\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The program gets what `sys_getpid` gives back, through the saved `a0`. Give back `p->pid`. [expects "3"]
 
 ### line 4 twice

@@ -74,8 +74,8 @@
   x |= SSTATUS_SPIE;
 ```
 
-- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line. (general)
+- Output: `"panic: usertrap: not from user mode\n"` · End: The kernel stopped with a panic: `usertrap: not from user mode`.
+- Hint (panic): The kernel stopped with a panic. It happened as xv6 started. Does line 2 clear SPP (`x &= ~SSTATUS_SPP;`), and do the other lines still stand?
 
 ### line 1 twice
 
@@ -207,8 +207,8 @@
   x |= SSTATUS_SPIE;
 ```
 
-- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but `x` is not written back to `sstatus`, so what lines 2 and 3 set does not count. Keep `w_sstatus(x);` as the last line. (general)
+- Output: `"panic: usertrap: not from user mode\n"` · End: The kernel stopped with a panic: `usertrap: not from user mode`.
+- Hint (panic): The kernel stopped with a panic. It happened as xv6 started. Does line 2 clear SPP (`x &= ~SSTATUS_SPP;`), and do the other lines still stand?
 
 ### = in place of &=
 

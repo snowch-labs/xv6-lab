@@ -2365,7 +2365,7 @@ main(void)
 }
 ```
 
-- Output: `"8 byte0 0 0 \ns\n"`
+- Output: `"8 byt0 0 0 \nes\n"`
 - Hint (output): The parent still reads from the pipe, so it takes bytes that `wc` should get. Take out the parent’s lines that read and count.
 
 ### the parent waits for a before it starts b

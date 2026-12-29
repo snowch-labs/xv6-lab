@@ -22,7 +22,7 @@
 [SYS_uptime]  sys_getpid,
 ```
 
-- Output: `"pid 10\nticks 0\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"pid 11\nticks 0\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The two calls are swapped: `getpid()` gave the ticks, and `uptime()` gave the process ID, 3, which is not more than 5. The table sends each number to a function. Look at lines 3 and 6. [expects "pid 3\nticks 1"]
 
 ### the answer
@@ -64,7 +64,7 @@
 [SYS_uptime]  sys_uptime,
 ```
 
-- Output: `"pid 10\nticks 1\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"pid 11\nticks 1\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. Both places of the table have the same function, so both calls give back the same thing. Which function belongs at `SYS_uptime`? [expects "pid 3\nticks 1"]
 
 ### getpid twice

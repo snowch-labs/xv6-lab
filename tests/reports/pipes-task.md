@@ -347,7 +347,7 @@
 -   // is still open. The task's text says how.
 ```
 
-- Shown: `"scause 0x000000000000000d\nsepc=0x0000000080000e66 stval=0x0000000000000000\npanic: kerneltrap\n"`
+- Shown: `"scause 0x000000000000000d\nsepc=0x0000000080000e6c stval=0x0000000000000000\npanic: kerneltrap\n"`
 - Hint (panic): The kernel stopped with a panic. The `sleep` in `piperead` does not get the pipe’s lock: its second argument should be `&pi->lock`, the lock that `piperead` holds. `sleep` lets go of that lock while the process sleeps, and takes it back when it wakes.
 
 ### the loop before acquire

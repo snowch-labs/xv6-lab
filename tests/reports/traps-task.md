@@ -1009,7 +1009,7 @@
 + entry("trapcount");
 ```
 
-- Shown: `"scause 0x000000000000000f\nsepc=0x0000000080005498 stval=0x0000000000000000\npanic: kerneltrap\n"`
+- Shown: `"scause 0x000000000000000f\nsepc=0x0000000080005520 stval=0x0000000000000000\npanic: kerneltrap\n"`
 - Hint (panic): The kernel stopped with a panic, at line 60 of `kernel/syscall.c`. The kernel stopped inside `argint`, which `sys_trapcount` called: `argint` writes the argument to the address that it gets. Give it the address of an `int` of your own: `argint(0, &which)`. (goes to kernel/syscall.c:60)
 
 ### no #define SYS_trapcount
