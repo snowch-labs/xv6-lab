@@ -24,6 +24,7 @@ export default (answer, given) => [
   ['the entry itself', edit(answer, F, RET, '  return pte;\n')],
   ['the entry plus the offset', edit(answer, F, RET, '  return pte + (va & 0xfff);\n')],
   ['the offset not masked', edit(answer, F, RET, '  return PTE2PA(pte) + va;\n')],
+  ['the offset without brackets', edit(answer, F, RET, '  return PTE2PA(pte) + va & 0xfff;\n')],
   ['the offset joined with |', edit(answer, F, RET, '  return PTE2PA(pte) | va;\n')],
   ['the offset of 16 bits', edit(answer, F, RET, '  return PTE2PA(pte) + (va & 0xffff);\n')],
   ['no PTE2PA on the way', edit(answer, F, '    pt = (pagetable_t)\n      PTE2PA(pte);\n', '    pt = (pagetable_t)pte;\n')],

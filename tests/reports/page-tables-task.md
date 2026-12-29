@@ -119,7 +119,7 @@
 ```
 
 - Shown: `"ram 0\noffset 0\npages 0\nstack 0\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 0\n"`
-- Hint (run): Not right yet. `phys` gives back 0 for every address: the walk never reaches a page that the program may use. Does it go down from levels 2 and 1, and then take the entry that `PX(0, va)` picks? Test U only in that last entry: the entries on the way have no U. [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
+- Hint (run): Not right yet. No address that `phys` gave was in RAM. Does the walk go down from levels 2 and 1, and then take the entry that `PX(0, va)` picks? Test U only in that last entry: the entries on the way have no U. And is the result `PTE2PA` of that entry plus `(va & 0xfff)`? [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
 
 ### four levels
 
@@ -149,7 +149,7 @@
 ```
 
 - Shown: `"ram 0\noffset 0\npages 0\nstack 0\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 0\n"`
-- Hint (run): Not right yet. `phys` gives back 0 for every address: the walk never reaches a page that the program may use. Does it go down from levels 2 and 1, and then take the entry that `PX(0, va)` picks? Test U only in that last entry: the entries on the way have no U. [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
+- Hint (run): Not right yet. No address that `phys` gave was in RAM. Does the walk go down from levels 2 and 1, and then take the entry that `PX(0, va)` picks? Test U only in that last entry: the entries on the way have no U. And is the result `PTE2PA` of that entry plus `(va & 0xfff)`? [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
 
 ### the levels upward
 
@@ -354,6 +354,35 @@
 
 - Shown: `"ram 1\noffset 0\npages 1\nstack 0\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1\n"`
 - Hint (run): Not right yet. `offset 0`: the byte at the address that `phys` gave for `p + 100` is not the program’s byte there. To the address of the page, add only the offset of `va` in its page: its lowest 12 bits, `va & 0xfff`. [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
+
+### the offset without brackets
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++     return 0;
++   pagetable_t pt =
++     myproc()->pagetable;
++   for(int level = 2; level > 0;
++       level--){
++     pte_t pte =
++       pt[PX(level, va)];
++     if((pte & PTE_V) == 0)
++       return 0;
++     pt = (pagetable_t)
++       PTE2PA(pte);
++   pte_t pte = pt[PX(0, va)];
++   if((pte & PTE_V) == 0 ||
++      (pte & PTE_U) == 0)
++     return 0;
++   return PTE2PA(pte) + va & 0xfff;
+-   // Follow the page table of
+-   // myproc() here.
+```
+
+- Shown: `"ram 0\noffset 0\npages 0\nstack 0\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 0\n"`
+- Hint (run): Not right yet. In `PTE2PA(pte) + va & 0xfff`, C adds first and then keeps 12 bits of the sum, so `phys` gives back only a small number. Put brackets round the offset: `PTE2PA(pte) + (va & 0xfff)`. [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
 
 ### the offset joined with |
 
@@ -576,7 +605,7 @@
 ```
 
 - Shown: `"ram 0\noffset 0\npages 0\nstack 0\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 0\n"`
-- Hint (run): Not right yet. `phys` gives back 0 for every address: the walk never reaches a page that the program may use. Does it go down from levels 2 and 1, and then take the entry that `PX(0, va)` picks? Test U only in that last entry: the entries on the way have no U. [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
+- Hint (run): Not right yet. No address that `phys` gave was in RAM. Does the walk go down from levels 2 and 1, and then take the entry that `PX(0, va)` picks? Test U only in that last entry: the entries on the way have no U. And is the result `PTE2PA` of that entry plus `(va & 0xfff)`? [expects "ram 1\noffset 1\npages 1\nstack 1\nnone 1\nguard 1\ntop 1\nhigh 1\nchild 1"]
 
 ### -1 in place of 0
 
