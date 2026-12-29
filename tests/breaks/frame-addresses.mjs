@@ -12,5 +12,6 @@ export default answer => edited(answer, [
   ['the two memmoves swapped', [TO + '  // from: this card\n' + FROM, '  // from: this card\n' + FROM + TO]],
   ['"to" kept in a copy first', [TO + '  // from: this card\n' + FROM, '  uint8 to[ETHADDR_LEN];\n  memmove(to, eth->shost, 6);\n' + FROM + '  memmove(eth->dhost, to, 6);\n']],
   ['6 for ETHADDR_LEN', [TO, '  memmove(eth->dhost, eth->shost, 6);\n']],
+  ['swapped, and no e1000_transmit', [TO + '  // from: this card\n' + FROM + '  e1000_transmit((char *)eth,\n                 len);\n', '  // from: this card\n' + FROM + TO]],
   ['no e1000_transmit', ['  e1000_transmit((char *)eth,\n                 len);\n', '']],
 ]);

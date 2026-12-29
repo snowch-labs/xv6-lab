@@ -8,7 +8,7 @@ import {IP_BACK, ASK, TELL, PING, PONG} from './parts.mjs';
 const given = `  uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -59,7 +59,7 @@ export default {
   why: [
     'The checksum is the ones\u2019 complement of the sum of the header\u2019s 2-byte words, with a carry out of the top added back in. Lines 2 to 4 swap the two addresses, of two words each, and the sum stays the same. So the old checksum still fits.',
     {table: {head: ['Field', 'Bytes', 'In the host\u2019s ping'], rows: [
-      ['`ip_vhl`', '1', '0x45: version 4, 5 words of header'],
+      ['`ip_vhl`', '1', '0x45: version 4, a header of 5 \u00d7 4 bytes'],
       ['`ip_len`', '2', 'the whole packet\u2019s length'],
       ['`ip_ttl`', '1', '128: hops that it may still make'],
       ['`ip_p`', '1', '1: an ICMP message follows'],
@@ -78,7 +78,7 @@ export default {
     program: given,
     lab: {file: 'kernel/net.c', from: IP_BACK, commands: [{ping: {}}], limit: 100, expect: [WHOLE],
       require: [
-        {file: 'kernel/net.c', source: String.raw`${START}${IN}${TTL}\s*64\s*;`, text: 'Output is right, because the host does not check the TTL. But keep `ip->ip_ttl = 64;`: a reply is a new packet, and starts with hops of its own.'},
+        {file: 'kernel/net.c', source: String.raw`${START}${IN}${TTL}\s*(?:64|0x40)\s*;`, text: 'Output is right, because the host does not check the TTL. But keep `ip->ip_ttl = 64;`: a reply is a new packet, and starts with hops of its own.'},
       ],
       hints: [
         {stage: 'kernel', message: 'undeclared|not declared|unknown|no member', text: 'The compiler does not know a name: its words below say which. `uint32 from = ip->ip_src;` makes `from`, the checksum field is `ip->ip_sum`, and `in_cksum((uint8 *)ip, hlen)` sums the header.'},

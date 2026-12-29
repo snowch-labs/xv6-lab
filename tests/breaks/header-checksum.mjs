@@ -12,6 +12,8 @@ export default answer => edited(answer, [
   ['no TTL', [TTL, '']],
   ['TTL 128', [TTL, '  ip->ip_ttl = 128;\n']],
   ['no new checksum', [SUM, '']],
+  ['TTL 0x40', [TTL, '  ip->ip_ttl = 0x40;\n']],
+  ['no checksum lines at all', [ZERO, ''], [SUM, '']],
   ['the sum over sizeof(struct ip)', [SUM, '  ip->ip_sum = in_cksum(\n    (uint8 *)ip, sizeof(struct ip));\n']],
   ['the sum over 10 bytes', [SUM, '  ip->ip_sum = in_cksum(\n    (uint8 *)ip, 10);\n']],
   ['ip_sum = 0 first of all', [ZERO, ''], ['  uint32 from = ip->ip_src;\n', ZERO + '  uint32 from = ip->ip_src;\n']],

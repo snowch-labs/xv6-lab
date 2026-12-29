@@ -17,7 +17,7 @@
   // from: this card
   memmove(eth->shost, local_mac,
           ETHADDR_LEN);
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   e1000_transmit((char *)eth,
@@ -30,7 +30,7 @@
 ### the answer
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -61,7 +61,7 @@
 ### line 2 deleted
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
           ETHADDR_LEN);
   // from: this card
   memmove(eth->shost, local_mac,
@@ -76,7 +76,7 @@
 ### line 4 deleted
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   memmove(eth->shost, local_mac,
@@ -91,7 +91,7 @@
 ### line 5 deleted
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -106,7 +106,7 @@
 ### line 7 deleted
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -121,8 +121,8 @@
 ### line 1 twice
 
 ```c
-  // to: where the frame came from
-  // to: where the frame came from
+  // to: where it came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -138,7 +138,7 @@
 ### line 2 twice
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
@@ -155,7 +155,7 @@
 ### line 4 twice
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -172,7 +172,7 @@
 ### line 5 twice
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -189,7 +189,7 @@
 ### line 7 twice
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -207,7 +207,7 @@
 
 ```c
   memmove(eth->dhost, eth->shost,
-  // to: where the frame came from
+  // to: where it came from
           ETHADDR_LEN);
   // from: this card
   memmove(eth->shost, local_mac,
@@ -222,7 +222,7 @@
 ### lines 2 and 3 swapped
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
           ETHADDR_LEN);
   memmove(eth->dhost, eth->shost,
   // from: this card
@@ -238,7 +238,7 @@
 ### lines 4 and 5 swapped
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   memmove(eth->shost, local_mac,
@@ -254,7 +254,7 @@
 ### lines 5 and 6 swapped
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -270,7 +270,7 @@
 ### as the example: no "to"
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   // from: this card
   memmove(eth->shost, local_mac,
           ETHADDR_LEN);
@@ -284,7 +284,7 @@
 ### "to" from local_mac
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, local_mac,
           ETHADDR_LEN);
   // from: this card
@@ -300,7 +300,7 @@
 ### "to" set to every card
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memset(eth->dhost, 0xff,
          ETHADDR_LEN);
   // from: this card
@@ -316,7 +316,7 @@
 ### "from" left as it came
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card
@@ -330,7 +330,7 @@
 ### the two memmoves swapped
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   // from: this card
   memmove(eth->shost, local_mac,
           ETHADDR_LEN);
@@ -346,7 +346,7 @@
 ### "to" kept in a copy first
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   uint8 to[ETHADDR_LEN];
   memmove(to, eth->shost, 6);
   memmove(eth->shost, local_mac,
@@ -362,7 +362,7 @@
 ### 6 for ETHADDR_LEN
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost, 6);
   // from: this card
   memmove(eth->shost, local_mac,
@@ -374,10 +374,24 @@
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): Each answer now goes back to the card that asked, from this card.
 
+### swapped, and no e1000_transmit
+
+```c
+  // to: where it came from
+  // from: this card
+  memmove(eth->shost, local_mac,
+          ETHADDR_LEN);
+  memmove(eth->dhost, eth->shost,
+          ETHADDR_LEN);
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. The host did not get both answers. Copy `eth->shost` into `eth->dhost`, then `local_mac` into `eth->shost`, and send the frame with `e1000_transmit()`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
 ### no e1000_transmit
 
 ```c
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card

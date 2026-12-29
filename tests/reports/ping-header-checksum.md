@@ -16,7 +16,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -32,7 +32,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -48,7 +48,7 @@
 ```c
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -64,7 +64,7 @@
 ```c
   uint32 from = ip->ip_src;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -80,7 +80,7 @@
 ```c
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -113,7 +113,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   // its new checksum
   ip->ip_sum = 0;
   ip->ip_sum = in_cksum(
@@ -129,7 +129,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   ip->ip_sum = 0;
   ip->ip_sum = in_cksum(
@@ -145,7 +145,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -161,7 +161,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -178,7 +178,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -196,7 +196,7 @@
   ip->ip_src = ip->ip_dst;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -214,7 +214,7 @@
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -231,8 +231,8 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -249,7 +249,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   ip->ip_ttl = 64;
   // its new checksum
@@ -267,7 +267,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   // its new checksum
@@ -285,7 +285,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -303,7 +303,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -321,7 +321,7 @@
   ip->ip_src = ip->ip_dst;
   uint32 from = ip->ip_src;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -338,7 +338,7 @@
   uint32 from = ip->ip_src;
   ip->ip_dst = from;
   ip->ip_src = ip->ip_dst;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -354,7 +354,7 @@
 ```c
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_dst = from;
   ip->ip_ttl = 64;
   // its new checksum
@@ -373,7 +373,7 @@
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
   ip->ip_ttl = 64;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   // its new checksum
   ip->ip_sum = 0;
   ip->ip_sum = in_cksum(
@@ -389,7 +389,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   // its new checksum
   ip->ip_ttl = 64;
   ip->ip_sum = 0;
@@ -406,7 +406,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   ip->ip_sum = 0;
   // its new checksum
@@ -423,7 +423,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -440,7 +440,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -456,7 +456,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -473,7 +473,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   // its new checksum
   ip->ip_sum = 0;
   ip->ip_sum = in_cksum(
@@ -490,7 +490,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   // its new checksum
   ip->ip_sum = 0;
   ip->ip_sum = in_cksum(
@@ -506,7 +506,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 128;
   // its new checksum
   ip->ip_sum = 0;
@@ -523,10 +523,41 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the IP header checksum is wrong)\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. The host says that the reply’s IP header checksum is wrong. The TTL changed, and nothing makes a new checksum: store `in_cksum((uint8 *)ip, hlen)` in `ip->ip_sum`, after `ip->ip_sum = 0;`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
+### TTL 0x40
+
+```c
+  uint32 from = ip->ip_src;
+  ip->ip_src = ip->ip_dst;
+  ip->ip_dst = from;
+  // a new packet: TTL 64
+  ip->ip_ttl = 0x40;
+  // its new checksum
+  ip->ip_sum = 0;
+  ip->ip_sum = in_cksum(
+    (uint8 *)ip, hlen);
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): The checksum is now made over the new header, with its own field at 0, and the host takes the reply.
+
+### no checksum lines at all
+
+```c
+  uint32 from = ip->ip_src;
+  ip->ip_src = ip->ip_dst;
+  ip->ip_dst = from;
+  // a new packet: TTL 64
+  ip->ip_ttl = 64;
+  // its new checksum
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the IP header checksum is wrong)\n"` · End: The kernel started, and the program ran. The shell came back.
@@ -538,7 +569,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -555,7 +586,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -573,7 +604,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = from;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = in_cksum(
@@ -588,7 +619,7 @@
 ```c
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;
@@ -605,7 +636,7 @@
   uint32 from = ip->ip_src;
   ip->ip_src = ip->ip_dst;
   ip->ip_dst = ip->ip_src;
-  // a new packet: 64 hops to live
+  // a new packet: TTL 64
   ip->ip_ttl = 64;
   // its new checksum
   ip->ip_sum = 0;

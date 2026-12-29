@@ -49,5 +49,13 @@ export default (answer, given) => {
     ['the IP checksum before the swap', edit(edit(edit(answer, N, IP_ZERO, ''), N, IP_SUM, ''), N, FROM, TTL + IP_ZERO + IP_SUM + FROM)],
     ['the IP lines before the ICMP lines', edit(edit(answer, N, TYPE + ICMP_ZERO + ICMP_SUM, ''), N, '\n  reply(eth, len);\n}\n\nstatic void\nip_rx', '\n' + TYPE + ICMP_ZERO + ICMP_SUM + '\n  reply(eth, len);\n}\n\nstatic void\nip_rx')],
     ['no reply() in icmp_rx()', edit(answer, N, ICMP_SEND, IP_SUM)],
+    // From the first review
+    ['no ICMP checksum lines at all', edit(edit(answer, N, ICMP_ZERO, ''), N, ICMP_SUM, '')],
+    ['the TTL, and no IP checksum lines', edit(edit(answer, N, IP_ZERO, ''), N, IP_SUM, '')],
+    ['no type, and no icmp->sum = 0', edit(edit(answer, N, TYPE, ''), N, ICMP_ZERO, '')],
+    ['no type, and no ip->ip_sum = 0', edit(edit(answer, N, TYPE, ''), N, IP_ZERO, '')],
+    ['reply() twice in arp_rx()', edit(answer, N, ARP_SEND, ARP_SEND + '  reply(eth, len);\n')],
+    ['reply() twice in icmp_rx()', edit(answer, N, ICMP_SEND, ICMP_SEND + '  reply(eth, len);\n')],
+    ['TTL 0x40', edit(answer, N, TTL, '  ip->ip_ttl = 0x40;\n')],
   ];
 };

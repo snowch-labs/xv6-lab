@@ -391,7 +391,7 @@
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56 (it is for the hardware address 52:54:00:12:34:56, not the host's 52:55:0a:00:02:02)\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. The host did not get its reply. Keep the lines as they were given, but for the operation: the asker becomes the target, xv6 the sender, `reply(eth, len)` sends it, and `arp->op` is `htons(ARP_OP_REPLY)`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
+- Hint (run): Not right yet. The host took the first reply, and then xv6 sent a second one, to its own address: `reply()` had already swapped the addresses. Call `reply(eth, len);` once. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
 
 ### lines 1 and 2 swapped
 

@@ -7,7 +7,7 @@ import {REPLY, ASK, TELL, PING, PONG} from './parts.mjs';
 const given = `  // from: this card
   memmove(eth->shost, local_mac,
           ETHADDR_LEN);
-  // to: where the frame came from
+  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   e1000_transmit((char *)eth,
@@ -79,7 +79,7 @@ export default {
     lab: {file: 'kernel/net.c', from: REPLY, commands: [{ping: {}}], limit: 100, expect: [WHOLE],
       hints: [
         {stage: 'kernel', message: 'undeclared|not declared|unknown|no member', text: 'The compiler does not know a name. The header\u2019s addresses are `eth->dhost` ("to") and `eth->shost` ("from"), and the card\u2019s own is `local_mac`.'},
-        {stage: 'run', file: 'kernel/net.c', source: String.raw`${START}${IN}${FROM}${IN}${TO}`, text: 'The ARP reply went to 52:54:00:12:34:56, xv6\u2019s own address. The first `memmove` writes the card\u2019s address into "from", so the second copies that into "to". Which must be copied first?',
+        {stage: 'run', file: 'kernel/net.c', source: String.raw`${START}${IN}${FROM}${IN}${TO}`, out: 'not the host', text: 'The ARP reply went to 52:54:00:12:34:56, xv6\u2019s own address. The first `memmove` writes the card\u2019s address into "from", so the second copies that into "to". Which must be copied first?',
           more: 'Copy the question\u2019s "from" into "to" first, then write `local_mac` into "from": swap the two `memmove` calls.'},
         {stage: 'run', file: 'kernel/net.c', source: String.raw`${START}(?!${IN}\bdhost\b)`, out: 'not the host', text: 'The ARP reply arrived, but the ping reply went to xv6\u2019s own address: nothing sets "to", so it is still the ping\u2019s own "to". Set `eth->dhost` from the question\u2019s "from", before "from" changes.'},
         {stage: 'run', out: 'not the host', text: 'The host did not take an answer: the brackets say which address it went to. "To" must be the question\u2019s "from", copied before `local_mac` is written into "from".'},
@@ -87,7 +87,7 @@ export default {
         {stage: 'boot', text: 'It did not reach the shell. Put back the lines that you did not mean to change: two `memmove` calls and `e1000_transmit((char *)eth, len);`.'},
         {stage: 'panic', text: 'The kernel stopped. Put back the lines that you did not mean to change: two `memmove` calls and `e1000_transmit((char *)eth, len);`.'},
       ]},
-    solution: {change: [[given, `  // to: where the frame came from
+    solution: {change: [[given, `  // to: where it came from
   memmove(eth->dhost, eth->shost,
           ETHADDR_LEN);
   // from: this card

@@ -232,7 +232,7 @@
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping reply 10.0.2.2 > 10.0.2.15, id 1 seq 1\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. xv6 sent the host a ping of its own, and the host answered it: the message still has type 8, a request. An answer has type 0, `ICMP_ECHOREPLY`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+- Hint (run): Not right yet. xv6 sent the host a ping of its own: the message still has type 8, a request. An answer has type 0, `ICMP_ECHOREPLY`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
 
 ### type 8 - 8
 
@@ -282,4 +282,29 @@
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the ICMP checksum is wrong)\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The host says that the ICMP checksum is wrong. Set the type first, then `icmp->sum = 0;`, then store `in_cksum((uint8 *)icmp, n)`, the sum of all `n` bytes, data too. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
+### no type, and no sum = 0
+
+```c
+  // the same message comes back
+  icmp->sum = in_cksum(
+    (uint8 *)icmp, n);
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the ICMP checksum is wrong)\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. xv6 sent the host a ping of its own: the message still has type 8, a request. An answer has type 0, `ICMP_ECHOREPLY`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
+### reply() added
+
+```c
+  // the same message comes back
+  icmp->type = ICMP_ECHOREPLY;
+  icmp->sum = 0;
+  icmp->sum = in_cksum(
+    (uint8 *)icmp, n);
+  reply(eth, len);
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.2 > 10.0.2.15, id 1 seq 1 (it is for 10.0.2.15, not the host's 10.0.2.2)\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (it is for the hardware address 52:54:00:12:34:56, not the host's 52:55:0a:00:02:02)\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. xv6 sent two answers: one from these lines, before the IP header was turned around, and then the one at the end of `icmp_rx()`, after `reply()` had already swapped the hardware addresses. These lines only make the message: take out your `reply()`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
 

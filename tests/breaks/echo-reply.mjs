@@ -14,4 +14,6 @@ export default answer => edited(answer, [
   ['the sum over the header alone', [SUM, '  icmp->sum = in_cksum(\n    (uint8 *)icmp, sizeof(struct icmp));\n']],
   ['no sum = 0', [ZERO, '']],
   ['no new checksum', [SUM, '']],
+  ['no type, and no sum = 0', [TYPE, ''], [ZERO, '']],
+  ['reply() added', [SUM, SUM + '  reply(eth, len);\n']],
 ]);
