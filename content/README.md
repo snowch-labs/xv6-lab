@@ -208,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, and Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, and Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address. A chapter is not ready without its task. The projects come with the parts
 that need them: Parts 1 and 2 have one each, below.
 
 ## How to write a project
@@ -257,7 +257,7 @@ more commands. `src/lab-check.mjs` says what a build shows.
 | --- | --- |
 | `goal` | What to do, as blocks (text, `code`, `strong`) |
 | `files` | The files the learner may change, as tabs, in order: `kernel/...` or `user/...` |
-| `start` | Optional: for a file, `[old text, new text]` pairs that take lines out of xv6's own text for the learner to write. The tab starts with the result, and the page sends that file to the runtime even when the learner has not changed it. Each old text must be in the file once, or the build stops (Chapter 5's task) |
+| `start` | Optional: for a file, `[old text, new text]` pairs that take lines out of xv6's own text for the learner to write, or put lines in that the task gives ready-made. The tab starts with the result, and the page sends that file to the runtime even when the learner has not changed it. Each old text must be in the file once, or the build stops (Chapter 5's task takes lines out; Chapter 8's adds the system call `phys` and an empty body for the learner to fill). Every file that `start` changes must be one of `files` |
 | `limit` | Optional: how long a command may run, in millions of the machine's cycles (600, about a minute, when not given). A task whose mistakes make a command wait for ever sets less, so that the learner waits less (Chapter 5's task: 100) |
 | `programs` | `{name, source}`: C programs that the page builds with the learner's `user/` files and puts on the disk. New system calls in `user/usys.pl` get their stubs, with the numbers of `kernel/syscall.h` |
 | `commands` | What the page types at the shell, in order. A command can also be a step of the host at the other end of the network card's wire: see below |
@@ -326,11 +326,15 @@ guess, run, see why, fix.
 
 - **The part is the course's copy.** xv6's lines are often wider than 33 characters. `from` is
   xv6's text, exactly, and the part is the same code in lines of at most 33 characters, with
-  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares). The build stops
+  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, and `content/page-tables/parts.mjs` Chapter 8's). The build stops
   when `from` is not in the file exactly once.
 - **The kernel prints what the learner cannot see.** A register or a field shows with a kernel
   `printf` in the part. A test such as `p->name[0] == 'l'` or `p->pid == 3` keeps the lines to the
   lesson's program: on a fresh machine, the first program that the shell runs is process 3.
+- **A file that does not include `proc.h` cannot test the program's name.** `kernel/vm.c` is one. A print
+  that must name the program goes in a file that does, such as `sys_write()` in `kernel/sysfile.c`
+  (lessons 8.1 and 8.2), or prints only in a case that `init` and the shell never meet: lesson 8.6
+  prints only where `copyout()` finds no page.
 - **The guess is answered by any end of the example as given:** the shell coming back, a panic, or
   a kernel that never reaches the shell, which the page stops after `limit`.
 - **The fix is checked as a lab is**, by `src/lab-check.mjs`, on the learner's file: its commands,
