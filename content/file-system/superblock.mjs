@@ -66,7 +66,7 @@ export default {
       ['46 to 999', 'The bytes of files and directories: 954 blocks'],
     ]}},
     'The kernel has no sizes of its own for these regions. It finds them all in `sb`: a disk with more inodes, or a longer log, needs no other kernel. Lines 2 and 3 check `sb.magic`, a number that `mkfs` wrote in the superblock, 0x10203040. A block that does not start with it is not this file system\u2019s superblock, and xv6 stops at once.',
-    'Here the disk is a virtio disk, a simple device of QEMU\u2019s `virt` machine that this emulator has too. `bread()` asks its driver for a block, and gets the block\u2019s 1024 bytes in a buffer, `bp->data`. Lesson {block-cache} says more about buffers.',
+    'Here the disk is a virtio disk, the device of lesson {disk}. `bread()` asks its driver for a block, and gets the block\u2019s 1024 bytes in a buffer, `bp->data`. Lesson {block-cache} says more about buffers.',
   ],
   tries: ['Add `printf("inodes: %d\\n", sb.ninodes);` before line 12, and run it. With 16 inodes to a block, does the number fit in blocks 32 to 44?'],
   takeaway: 'The superblock, block 1 of the disk, says how big the disk is and where each region starts: the log, the inodes, the bitmap, and the blocks for files. xv6 reads it as it starts, and checks its magic number.',
