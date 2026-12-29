@@ -281,6 +281,29 @@
 - Output: `"read 600\nread 0\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The reader now sleeps only on a test made under the lock, so the writer’s wakeup cannot be lost.
 
+### a test that is never true
+
+```c
+  while(pi->nread == pi->nwrite
+        && pi->writeopen){
+    if(pr->killed){
+      release(&pi->lock);
+      return -1;
+    }
+    // let the writer run first
+    release(&pi->lock);
+    yield();
+    acquire(&pi->lock);
+    if(pi->nread > pi->nwrite
+       && pi->writeopen)
+      sleep(&pi->nread,
+            &pi->lock);
+  }
+```
+
+- Output: `"read 600\nread 0\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but make the test right in every case: once `acquire(&pi->lock);` has taken the lock back, test again, under it, that the pipe is still empty and the write end still open, `pi->nread == pi->nwrite && pi->writeopen`, and sleep only then. (general)
+
 ### no sleep
 
 ```c

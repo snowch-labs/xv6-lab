@@ -203,7 +203,7 @@
 ```
 
 - Shown: `"3 read README\nhi\n"`
-- Hint (require, general): Almost. Output is right, but `acquiresleep()` should mark the lock as its own, `locked` and `pid`, before it gives back `lk->lk`. Between the two, interrupts are on: the timer can let another process in, which would find the lock free, and take it too. (goes to kernel/sleeplock.c)
+- Hint (require, general): Almost. Output is right, but `acquiresleep()` lets go of `lk->lk` between its wait and `lk->locked = 1;`. Between the two, interrupts are on: the timer can let another process in, which finds the lock free and takes it too. Keep `lk->lk` from the test to the marks. (goes to kernel/sleeplock.c)
 
 ### acquiresleep: while with braces and != 0
 
@@ -259,6 +259,23 @@
 
 - Shown: `"3 read README\nhi\n"`
 - Hint (require, general): Almost. Output is right, but `acquiresleep()` must test `lk->locked` while it holds `lk->lk`: take it first, with `acquire(&lk->lk);`, and keep it until `sleep` lets go of it. A test made without it can go out of date before the process sleeps or takes the lock: a wakeup is lost, or two processes take the lock. (goes to kernel/sleeplock.c)
+
+### acquiresleep: the spin lock let go between the wait and the marks
+
+`kernel/sleeplock.c`:
+
+```diff
++   while(lk->locked)
++     sleep(lk, &lk->lk);
++   lk->locked = 1;
++   lk->pid = myproc()->pid;
++   wakeup(lk);
+-   // Take the sleep lock here.
+-   // Give it back here.
+```
+
+- Shown: `"3 read README\nhi\n"`
+- Hint (require, general): Almost. Output is right, but `acquiresleep()` lets go of `lk->lk` between its wait and `lk->locked = 1;`. Between the two, interrupts are on: the timer can let another process in, which finds the lock free and takes it too. Keep `lk->lk` from the test to the marks. (goes to kernel/sleeplock.c)
 
 ### acquiresleep: the owner through a variable
 

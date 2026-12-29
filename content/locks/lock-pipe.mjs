@@ -62,7 +62,7 @@ const UNTESTED = String.raw`${BODY}\byield\s*\(\s*\)\s*;\s*acquire\s*\(\s*&\s*pi
 const EMPTY_TEST = String.raw`pi\s*->\s*nread\s*==\s*pi\s*->\s*nwrite|pi\s*->\s*nwrite\s*==\s*pi\s*->\s*nread`;
 // After acquire(), before the next sleep(), a test that names both nread and writeopen, in any order or form.
 const NOSLEEP = String.raw`(?:(?!\bsleep\s*\()[^])*`;
-const RETESTS = String.raw`${BODY}\byield\s*\(\s*\)\s*;\s*acquire\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;(?=${NOSLEEP}\b(?:if|while)\s*\([^;{]*\bwriteopen\b)(?=${NOSLEEP}\b(?:if|while)\s*\([^;{]*\bnread\b)`;
+const RETESTS = String.raw`${BODY}\byield\s*\(\s*\)\s*;\s*acquire\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;(?=${NOSLEEP}\b(?:if|while)\s*\([^;{]*\bwriteopen\b)(?=${NOSLEEP}\b(?:if|while)\s*\([^;{]*\b(?:pi\s*->\s*nread\s*[!=]=\s*pi\s*->\s*nwrite|pi\s*->\s*nwrite\s*[!=]=\s*pi\s*->\s*nread)\b)`;
 const YIELDS = String.raw`${BODY}\brelease\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;\s*yield\s*\(\s*\)\s*;`;
 
 export default {
