@@ -121,9 +121,10 @@ const partOf = ({title, summary, chapters, projects = []}, i, open) => `<details
 ${[...chapters.map(chapter => chapter.live ? liveChapter(chapter.live) : plannedChapter(chapter)), ...projects.map(projectRow)].join('\n')}
 </ol>
 </details>`;
-// The parts come in two groups, each with a heading: the main course, then the optional parts inside the kernel.
-const groupOf = (parts, i) => i === 0 ? '<h3 class="home-group">The main course</h3>\n'
-  : parts[i].optional && !parts[i - 1].optional ? `<h3 class="home-group">Optional: inside the kernel</h3>\n<p class="home-small home-group-note">Parts ${i + 1} to ${parts.length} change xv6 itself. They come after the main course.</p>\n` : '';
+// The parts come in two groups, each with a label: the main course, then the optional parts inside the kernel.
+// The labels are not headings, so that each part's title stays the heading under Contents.
+const groupOf = (parts, i) => i === 0 ? '<p class="home-group home-group-first">The main course</p>\n'
+  : parts[i].optional && !parts[i - 1].optional ? `<p class="home-group">Optional: inside the kernel</p>\n<p class="home-small home-group-note">Parts ${i + 1} to ${parts.length} follow how the kernel works inside. They come after the main course.</p>\n` : '';
 const partsOf = (parts, open) => parts.map((part, i) => groupOf(parts, i) + partOf(part, i, i === open)).join('\n');
 // The lessons in course order, for the card and the counts in home.mjs.
 const lessonData = chapters => JSON.stringify(chapters.map(chapter => ({folder: chapter.folder, number: chapter.number, title: chapter.title,
