@@ -57,5 +57,11 @@ export default (answer, given) => {
     ['reply() twice in arp_rx()', edit(answer, N, ARP_SEND, ARP_SEND + '  reply(eth, len);\n')],
     ['reply() twice in icmp_rx()', edit(answer, N, ICMP_SEND, ICMP_SEND + '  reply(eth, len);\n')],
     ['TTL 0x40', edit(answer, N, TTL, '  ip->ip_ttl = 0x40;\n')],
+    // From the second review
+    ['reply() twice, the first with a wrong sha', edit(edit(answer, N, SHA, ''), N, ARP_SEND, ARP_SEND + '  reply(eth, len);\n')],
+    ['the ICMP checksum through a variable', edit(answer, N, ICMP_SUM, '  uint16 s = in_cksum((uint8 *)icmp, n);\n  icmp->sum = s;\n')],
+    ['the ICMP checksum through a variable, the type after it', edit(edit(answer, N, TYPE, ''), N, ICMP_SUM, '  uint16 s = in_cksum((uint8 *)icmp, n);\n  icmp->sum = s;\n' + TYPE)],
+    ['the IP checksum through a variable', edit(answer, N, IP_SUM, '  uint16 c = in_cksum((uint8 *)ip, hlen);\n  ip->ip_sum = c;\n')],
+    ['the IP checksum through a variable, no ip->ip_sum = 0', edit(edit(answer, N, IP_ZERO, ''), N, IP_SUM, '  uint16 c = in_cksum((uint8 *)ip, hlen);\n  ip->ip_sum = c;\n')],
   ];
 };

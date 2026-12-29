@@ -55,8 +55,10 @@ const lacks = (start, code) => String.raw`${start}(?!${IN}${code})`;
 // A body with `a` before `b`.
 const before = (start, a, b) => String.raw`${start}${IN}${a}${IN}${b}`;
 const SEND = String.raw`\breply\s*\(`;
-const TYPE = String.raw`\bicmp\s*->\s*type\s*=(?!=)`, ICMP_ZERO = String.raw`\bicmp\s*->\s*sum\s*=\s*0\s*;`, ICMP_SUM = String.raw`\bicmp\s*->\s*sum\s*=\s*in_cksum\b`;
-const TTL = String.raw`\bip\s*->\s*ip_ttl\s*=(?!=)`, IP_ZERO = String.raw`\bip\s*->\s*ip_sum\s*=\s*0\s*;`, IP_SUM = String.raw`\bip\s*->\s*ip_sum\s*=\s*in_cksum\b`;
+const TYPE = String.raw`\bicmp\s*->\s*type\s*=(?!=)`, ICMP_ZERO = String.raw`\bicmp\s*->\s*sum\s*=\s*0\s*;`;
+// A new checksum stored in its field, made there or through a variable: anything but 0.
+const ICMP_STORE = String.raw`\bicmp\s*->\s*sum\s*=(?!=)(?!\s*0\s*;)`, IP_STORE = String.raw`\bip\s*->\s*ip_sum\s*=(?!=)(?!\s*0\s*;)`;
+const TTL = String.raw`\bip\s*->\s*ip_ttl\s*=(?!=)`, IP_ZERO = String.raw`\bip\s*->\s*ip_sum\s*=\s*0\s*;`;
 const SRC = String.raw`\bip\s*->\s*ip_src\s*=(?!=)`, DST = String.raw`\bip\s*->\s*ip_dst\s*=(?!=)`;
 const ARP_STEP = 'arp 10.0.2.15', PING_STEP = 'ping 10.0.2.15';
 
@@ -95,7 +97,7 @@ export default {
     ],
     hints: [
       {stage: 'kernel', message: 'undeclared|not declared|unknown|no member', text: 'The compiler does not know a name. ARP\u2019s fields are `arp->op`, `arp->sha` and `arp->sip`; ICMP\u2019s `icmp->type` and `icmp->sum`; IP\u2019s `ip->ip_src`, `ip->ip_dst`, `ip->ip_ttl` and `ip->ip_sum`. xv6\u2019s own addresses are `local_mac` and `local_ip`.'},
-      {stage: 'run', out: 'xv6: (?:ARP reply|ping reply)[^\\n]*\\nxv6: [^\\n]*\\(it is for the hardware address 52:54', text: 'The host took xv6\u2019s first answer, and then xv6 sent a second one, to its own address: `reply()` had already swapped the addresses. Call `reply(eth, len);` once in each function.'},
+      {stage: 'run', out: 'xv6: (?:ARP reply|ping reply)[^\\n(]*\\nxv6: [^\\n]*\\(it is for the hardware address 52:54', text: 'The host took xv6\u2019s first answer, and then xv6 sent a second one, to its own address: `reply()` had already swapped the addresses. Call `reply(eth, len);` once in each function.'},
       // ARP
       {stage: 'run', command: ARP_STEP, file: 'kernel/net.c', source: lacks(ARP, SEND), text: 'The host asked who has 10.0.2.15, and xv6 sent nothing back. Make the reply in `arp_rx()`, then send it with `reply(eth, len);`.'},
       {stage: 'run', command: ARP_STEP, out: 'ARP operation 512', text: 'xv6 sent an ARP message with the operation 512, 0x0200: the 2 bytes of 2, the other way round. Store `htons(ARP_OP_REPLY)` in `arp->op`.'},
@@ -109,12 +111,12 @@ export default {
       {stage: 'run', command: PING_STEP, file: 'kernel/net.c', source: lacks(ECHO, SEND), text: 'The host pinged xv6, and xv6 sent nothing back. Make the answer in `icmp_rx()`, then send it with `reply(eth, len);`.'},
       {stage: 'run', command: PING_STEP, out: 'xv6: ping 10[^\\n(]*\\nhost: ping reply', text: 'xv6 sent the host a ping of its own, and the host answered it: the message went back as a request, type 8. Set `icmp->type = ICMP_ECHOREPLY;` before its checksum is made.'},
       {stage: 'run', command: PING_STEP, out: 'xv6: ping 10', text: 'xv6 sent the host a ping of its own: the message went back as a request, type 8. Set `icmp->type = ICMP_ECHOREPLY;` before its checksum is made.'},
-      {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', file: 'kernel/net.c', source: before(ECHO, ICMP_SUM, TYPE), text: 'The host says that the ICMP checksum is wrong. The type changes after the checksum is made, and the type is in the sum. Set the type first.'},
-      {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', file: 'kernel/net.c', source: lacks(ECHO, ICMP_SUM), text: 'The host says that the ICMP checksum is wrong. The type changed, and nothing makes a new checksum: set `icmp->sum = 0;`, then store `in_cksum((uint8 *)icmp, n)` in `icmp->sum`.'},
+      {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', file: 'kernel/net.c', source: before(ECHO, ICMP_STORE, TYPE), text: 'The host says that the ICMP checksum is wrong. The type changes after the checksum is made, and the type is in the sum. Set the type first.'},
+      {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', file: 'kernel/net.c', source: lacks(ECHO, ICMP_STORE), text: 'The host says that the ICMP checksum is wrong. The type changed, and nothing makes a new checksum: set `icmp->sum = 0;`, then store `in_cksum((uint8 *)icmp, n)` in `icmp->sum`.'},
       {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', file: 'kernel/net.c', source: lacks(ECHO, ICMP_ZERO), text: 'The host says that the ICMP checksum is wrong. `in_cksum()` sums the whole message, and `icmp->sum` still holds the ping\u2019s checksum. Set `icmp->sum = 0;` before the new one is made.'},
       {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', file: 'kernel/net.c', source: String.raw`${ECHO}${IN}\bin_cksum\s*\(\s*\(\s*uint8\s*\*\s*\)\s*icmp\s*,\s*sizeof\b`, text: 'The host says that the ICMP checksum is wrong. The checksum covers the whole message, data too, not only its header: sum all `n` bytes, `in_cksum((uint8 *)icmp, n)`.'},
       {stage: 'run', command: PING_STEP, out: 'ICMP checksum is wrong', text: 'The host says that the ICMP checksum is wrong. Set the type, then `icmp->sum = 0;`, then store `in_cksum((uint8 *)icmp, n)` in `icmp->sum`, before anything else in the message changes.'},
-      {stage: 'run', command: PING_STEP, out: 'IP header checksum is wrong', file: 'kernel/net.c', source: lacks(ECHO, IP_SUM), text: 'The host says that the IP header checksum is wrong. The TTL changed, so the header needs a new checksum: `ip->ip_sum = 0;`, then `ip->ip_sum = in_cksum((uint8 *)ip, hlen);`.'},
+      {stage: 'run', command: PING_STEP, out: 'IP header checksum is wrong', file: 'kernel/net.c', source: lacks(ECHO, IP_STORE), text: 'The host says that the IP header checksum is wrong. The TTL changed, so the header needs a new checksum: `ip->ip_sum = 0;`, then `ip->ip_sum = in_cksum((uint8 *)ip, hlen);`.'},
       {stage: 'run', command: PING_STEP, out: 'IP header checksum is wrong', file: 'kernel/net.c', source: lacks(ECHO, IP_ZERO), text: 'The host says that the IP header checksum is wrong. `ip->ip_sum` still holds the host\u2019s old checksum while the new one is made. Set `ip->ip_sum = 0;` first.'},
       {stage: 'run', command: PING_STEP, out: 'IP header checksum is wrong', text: 'The host says that the IP header checksum is wrong. Make the checksum last, after the addresses and the TTL: `ip->ip_sum = 0;`, then `ip->ip_sum = in_cksum((uint8 *)ip, hlen);`.'},
       {stage: 'run', command: PING_STEP, out: 'it is for 10\\.0\\.2\\.15', file: 'kernel/net.c', source: lacks(ECHO, String.raw`(?:${SRC}|${DST})`), text: 'The reply is for 10.0.2.15, xv6 itself: the packet still goes where the ping went. Swap `ip->ip_src` and `ip->ip_dst`, with `from` to keep one of them.'},
