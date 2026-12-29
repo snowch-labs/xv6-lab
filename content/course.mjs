@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 18 are written, and the projects of Parts 1 to 4.
+// The course's contents, in order. Chapters 1 to 18 are written, and the projects of Parts 1 to 5.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -117,6 +117,7 @@ import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 import watch from './projects/watch.mjs';
 import lockCount from './projects/lock-count.mjs';
+import followByte from './projects/byte.mjs';
 
 const course = {
   name: 'xv6 Lab',
@@ -128,7 +129,7 @@ const course = {
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [starter, pipeline, watch, lockCount],
+  projects: [starter, pipeline, watch, lockCount, followByte],
   chapters: [{
     number: 1,
     folder: 'calls',

@@ -209,7 +209,7 @@ the topics of that chapter: it asks the learner to use what the chapter's lesson
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
 own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, Chapter 13's counts the free blocks of the disk from its bitmap, in `freeblocks()`, for a system call that comes ready-made, Chapter 14's writes a system call `write2` that changes two files in one transaction, which the check tests by turning the power off in the middle, Chapter 15's writes the part of `exec()` that tests the magic number and loads each segment, which broken copies of `echo` and a copy of a program with a larger BSS test, Chapter 16's finishes the network card driver, `e1000_transmit()` and `e1000_recv()`, which the host tests with 20 pings, once round both rings, Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps, and Chapter 18's finishes the chapter's small UDP: `udp_rx()` puts each datagram into its port's queue, and `sys_recv()` waits for one and takes the oldest. A chapter is not ready without its task. The projects come with the parts
-that need them: Parts 1 to 4 have one each, below. The projects of Parts 3 and 4 are kernel projects.
+that need them: Parts 1 to 5 have one each, below. The projects of Parts 3 to 5 are kernel projects.
 
 ## How to write a project
 
@@ -252,7 +252,9 @@ project does: `projects/watch.mjs`, the project of Part 3, is the model. The pag
 files as tabs, with Build, boot and check, and the steps above them. The files go from step to step:
 each step begins with the files that passed the step before, and "Undo this step in this file" brings
 back a file as the step began. `src/kernel-project.mjs` runs it, and each step is checked by
-`src/lab-check.mjs`, as a chapter task is.
+`src/lab-check.mjs`, as a chapter task is. A step's commands may turn the power off and boot again,
+as a chapter task's may (see "The power going off, and a reboot"): `projects/byte.mjs`, the project of
+Part 5, does, and its Output shows each reboot in the page's own words, as a task's does.
 
 | Field | What it holds |
 | --- | --- |
