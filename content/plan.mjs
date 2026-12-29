@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Every chapter of the course in order, by part, also the ones that are not written yet. Chapters 1
-// to 9 are written. The rest is the plan of the course.
+// to 9 and 12 are written. The rest is the plan of the course.
 export const PLAN = [
   {title: 'Programs and processes', summary: 'Ask the kernel for work, make processes, and run other programs.', chapters: [
     {folder: 'calls', title: 'Programs ask the kernel', summary: 'Write with a system call, end a program, and check what a call gives back.'},
@@ -20,7 +20,7 @@ export const PLAN = [
   {title: 'Devices, switching and locks', summary: 'Interrupts, switching between processes, and locks.', optional: true, chapters: [
     {folder: 'interrupts', title: 'Interrupts and devices', summary: 'See how the timer and the serial port interrupt the kernel.'},
     {folder: 'switching', title: 'Switching between processes', summary: 'Save one process and go on with another.'},
-    {folder: 'locks', title: 'Locks', summary: 'Keep two parts of the kernel from changing the same thing at once.'},
+    {folder: 'locks'},
   ]},
   {title: 'Files on disk and loading programs', summary: 'Blocks, the log, and loading a program from its file.', optional: true, chapters: [
     {folder: 'file-system', title: 'The file system on disk', summary: 'Find a file\u2019s bytes on the disk, block by block.'},
