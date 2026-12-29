@@ -654,6 +654,54 @@
 - Shown: `"hi\n45 295 2059 README\n"`
 - PASS: Done. The disk’s interrupt now ends each request: the disk is told, the buffer is done, and the process that waited goes on.
 
+### used_idx += 1 at the top of the loop
+
+`kernel/virtio_disk.c`:
+
+```diff
++   // the disk interrupts again only once it is told
++   *R(VIRTIO_MMIO_INTERRUPT_ACK) =
++     *R(VIRTIO_MMIO_INTERRUPT_STATUS) & 0x3;
++   // each request that the disk has done
++   while(disk.used_idx != disk.used->idx){
++     disk.used_idx += 1;
++     int id = disk.used->ring[disk.used_idx % NUM].id;
++     if(disk.info[id].status != 0)
++       panic("virtio_disk_intr status");
++     struct buf *b = disk.info[id].b;
++     b->disk = 0;
++     wakeup(b);
+-   // Tell the disk that its interrupt was seen. Then finish
+-   // each request that it has done.
+```
+
+- Shown: `"hi\n45 295 2059 README\n"`
+- Hint (require, general): Almost. Output is right, because here every request’s first descriptor is 0. But `disk.used_idx` must still point at the request that you finish: read the ring at `disk.used_idx % NUM` first, and add 1 to `disk.used_idx` at the end of the loop. (goes to kernel/virtio_disk.c)
+
+### used_idx++ at the top of the loop
+
+`kernel/virtio_disk.c`:
+
+```diff
++   // the disk interrupts again only once it is told
++   *R(VIRTIO_MMIO_INTERRUPT_ACK) =
++     *R(VIRTIO_MMIO_INTERRUPT_STATUS) & 0x3;
++   // each request that the disk has done
++   while(disk.used_idx != disk.used->idx){
++     disk.used_idx++;
++     int id = disk.used->ring[disk.used_idx % NUM].id;
++     if(disk.info[id].status != 0)
++       panic("virtio_disk_intr status");
++     struct buf *b = disk.info[id].b;
++     b->disk = 0;
++     wakeup(b);
+-   // Tell the disk that its interrupt was seen. Then finish
+-   // each request that it has done.
+```
+
+- Shown: `"hi\n45 295 2059 README\n"`
+- Hint (require, general): Almost. Output is right, because here every request’s first descriptor is 0. But `disk.used_idx` must still point at the request that you finish: read the ring at `disk.used_idx % NUM` first, and add 1 to `disk.used_idx` at the end of the loop. (goes to kernel/virtio_disk.c)
+
 ### b from info[0]
 
 `kernel/virtio_disk.c`:
