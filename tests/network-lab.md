@@ -1,6 +1,6 @@
 # The network card and the host, on the real runtime
 
-Runtime v0.0.10, features: c, xv6, kernel-lab, network. Written by `tests/network-lab.mjs`.
+Runtime v0.0.11, features: c, xv6, kernel-lab, network, reboot. Written by `tests/network-lab.mjs`.
 
 ## xv6 as built: ARP, two pings, then the shell
 
