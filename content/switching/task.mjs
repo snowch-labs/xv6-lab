@@ -59,7 +59,8 @@ const SCHED_START = String.raw`\bscheduler\s*\(\s*void\s*\)\s*\{`, YIELD_START =
 const SCHED = SCHED_START + IN, YIELDS = YIELD_START + IN;
 // A body without `code`, a pattern: it is nowhere between the function's `{` and its `}`.
 const lacks = (start, code) => String.raw`${start}(?!${IN}${code})`;
-const LOCK = String.raw`\(\s*&\s*p\s*->\s*lock\s*\)`;
+// `(&p->lock)`, also written `(&(p->lock))`.
+const LOCK = String.raw`\(\s*&\s*(?:\(\s*p\s*->\s*lock\s*\)|p\s*->\s*lock)\s*\)`;
 // What the loop does before it calls swtch().
 const BEFORE_SWITCH = String.raw`(?:(?!\bswtch\s*\()[^])*`;
 
@@ -95,14 +96,15 @@ export default {
     expect: ['hi', 'child\nparent', 'ended'],
     require: [
       {file: 'kernel/proc.c', source: String.raw`${SCHED}\bp\s*->\s*state\s*=\s*RUNNING\s*;`, text: 'Output is right, but a process that runs is still marked RUNNABLE. Mark it RUNNING before the switch: `sched()` checks that a process that leaves is no longer RUNNING, and `kerneltrap()` makes only a RUNNING process yield.'},
-      {file: 'kernel/proc.c', source: String.raw`${SCHED}\bswtch\s*\(${IN}\bc\s*->\s*proc\s*=\s*0\s*;`, text: 'Output is right, but after `swtch()` comes back, `c->proc` still names the process that left. `myproc()` would give it to the code that runs in `scheduler()` between processes, such as `kerneltrap()` when the timer goes off. Set `c->proc = 0;` after the switch.'},
-      {file: 'kernel/proc.c', source: String.raw`${SCHED}\bacquire\s*${LOCK}${IN}\bp\s*->\s*state\s*==\s*RUNNABLE\b`, text: 'Output is right, but the loop reads `p->state` before it locks the entry. Lock it first: the state may change only with the lock held, and the test must see the state as it is.'},
+      {file: 'kernel/proc.c', source: String.raw`${SCHED}\bswtch\s*\(${IN}\bc\s*->\s*proc\s*=\s*(?:\(\s*struct\s+proc\s*\*\s*\)\s*)?0\s*;`, text: 'Output is right, but after `swtch()` comes back, `c->proc` still names the process that left. `myproc()` would give it to the code that runs in `scheduler()` between processes, such as `kerneltrap()` when the timer goes off. Set `c->proc = 0;` after the switch.'},
+      {file: 'kernel/proc.c', source: String.raw`${SCHED_START}(?:(?!\bp\s*->\s*state\b|\n\})[^])*\bacquire\s*${LOCK}`, text: 'Output is right, but the loop reads `p->state` before it locks the entry. Lock it first: the state may change only with the lock held, and the test must see the state as it is.'},
+      {file: 'kernel/proc.c', source: String.raw`${YIELD_START}(?:(?!\bp\s*->\s*state\b|\n\})[^])*\bacquire\s*${LOCK}`, text: 'Output is right, but `yield()` sets the state before it locks the entry. Lock it first: a process\u2019s state changes only with its lock held, so that `scheduler()` never sees it half-way (lesson {yield}).'},
       {file: 'kernel/proc.c', source: String.raw`${YIELDS}\bsched\s*\(\s*\)`, text: 'Output is right, but `yield()` does not call `sched()`, so nothing checks the rules of a switch (lesson {yield}). Call `sched()` in place of `swtch()`.'},
     ],
     hints: [
       {stage: 'boot', file: 'kernel/proc.c', source: lacks(SCHED_START, String.raw`\bswtch\s*\(`), text: 'It did not reach the shell: no process ran. `scheduler()` must switch to a process with `swtch(&c->context, &p->context)`.'},
-      {stage: 'boot', file: 'kernel/proc.c', source: String.raw`${SCHED}\bswtch\s*\(\s*&\s*p\s*->\s*context\s*,`, text: 'It did not reach the shell. `swtch(old, new)` saves the registers in `old` and loads them from `new`, and here they are the other way round: `scheduler()` loaded its own old registers, not the process\u2019s. Write `swtch(&c->context, &p->context)`.'},
-      {stage: 'boot', file: 'kernel/proc.c', source: lacks(SCHED_START, String.raw`\bp\s*->\s*state\s*==\s*RUNNABLE\b`), text: 'It did not reach the shell. The loop must switch only to a process that can run: test `p->state == RUNNABLE`. An unused entry, or a process that sleeps, must be left alone.'},
+      {stage: 'boot', file: 'kernel/proc.c', source: String.raw`${SCHED}\bswtch\s*\(\s*&\s*p\s*->\s*context\s*,`, text: 'It did not reach the shell. `swtch(old, new)` saves the registers in `old` and loads them from `new`, and here they are the other way round: `scheduler()` saved its registers in the process\u2019s context, and loaded `c->context`, where nothing was saved yet. Write `swtch(&c->context, &p->context)`.'},
+      {stage: 'boot', file: 'kernel/proc.c', source: lacks(SCHED_START, String.raw`\bRUNNABLE\b`), text: 'It did not reach the shell. The loop must switch only to a process that can run: test `p->state == RUNNABLE`. An unused entry, or a process that sleeps, must be left alone.'},
       {stage: 'boot', file: 'kernel/proc.c', source: String.raw`${SCHED}\bswtch\s*\(${IN}\bp\s*->\s*state\s*=\s*RUNNING\s*;`, text: 'It did not reach the shell. `p->state = RUNNING;` comes after `swtch()`, so it runs when the process has already left, and writes over the state that it left with: SLEEPING, for one. A process marked RUNNING is never woken, and never chosen. Mark it RUNNING before the switch.'},
       {stage: 'boot', file: 'kernel/proc.c', source: lacks(YIELD_START, String.raw`\bp\s*->\s*state\s*=\s*RUNNABLE\b`), text: 'It did not reach the shell. `yield()` must mark the process RUNNABLE, so that `scheduler()` chooses it again later. Any other state leaves it without a turn for ever.'},
       {stage: 'panic', message: '^release', file: 'kernel/proc.c', source: lacks(SCHED_START, String.raw`\bacquire\s*${LOCK}`), text: '`panic: release`: `scheduler()` let go of an entry\u2019s lock that it never took. Lock each entry with `acquire(&p->lock)` before you look at its state.'},

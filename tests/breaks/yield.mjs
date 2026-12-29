@@ -11,5 +11,6 @@ export default answer => edited(answer, [
   ['no sched and no release', [CALL + R, '']],
   ['release twice after sched', [R, R + R]],
   ['acquire after the state', [A + S, S + A]],
+  ['the lock written &(p->lock)', [A, '  acquire(&(p->lock));\n']],
   ['with comments', [CALL + R, '  sched(); // switch away\n  // back: unlock\n  release(&p->lock);\n']],
 ]);

@@ -2,7 +2,7 @@
 // The breaks of lesson 11.1's answer beyond the ones that every lesson gets.
 import {edited} from './common.mjs';
 
-const RA = '  p->context.ra = (uint64)forkret;\n', SP = '  p->context.sp =\n    p->kstack + PGSIZE;\n';
+const RA = '  p->context.ra =\n    (uint64)forkret;\n', SP = '  p->context.sp =\n    p->kstack + PGSIZE;\n';
 const ZERO = '  memset(&p->context, 0,\n         sizeof(p->context));\n';
 export default answer => edited(answer, [
   ['ra usertrapret', [RA, '  p->context.ra = (uint64)usertrapret;\n']],
@@ -15,5 +15,7 @@ export default answer => edited(answer, [
   ['sp a page too high', [SP, '  p->context.sp =\n    p->kstack + 2 * PGSIZE;\n']],
   ['sp not set', [SP, '']],
   ['ra and sp swapped', [RA + SP, '  p->context.sp = (uint64)forkret;\n  p->context.ra =\n    p->kstack + PGSIZE;\n']],
-  ['ra with a comment', [RA, '  // a new process goes on here\n  p->context.ra = (uint64)forkret;\n']],
+  ['ra with a comment', [RA, '  // a new process goes on here\n' + RA]],
+  ['ra on one line', [RA, '  p->context.ra = (uint64)forkret;\n']],
+  ['sp on forkret, ra right', [SP, '  p->context.sp = (uint64)forkret;\n']],
 ]);

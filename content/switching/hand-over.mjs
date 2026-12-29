@@ -56,7 +56,7 @@ export default {
   },
   run: 'Choose Run. The page builds xv6 with these lines and starts it. Then read Output.',
   why: [
-    'Taking a lock turns interrupts off, and letting go of the last one turns them on again. So `release(lk)` on line 2 let the disk\u2019s interrupt in, and it came at once, before line 3. It took the disk\u2019s lock, which was free now, marked the read done, and called `wakeup()`. Process 1 was still RUNNING, not SLEEPING, so `wakeup()` passed it by. Then process 1 marked itself SLEEPING and switched away, to wait for a wakeup that had already come. A count of wakeups, added to the kernel, shows it: process 1 missed one on the lock `virtio_disk`.',
+    'Taking a lock turns interrupts off, and letting go of the last one turns them on again, if they were on before, as they were here. So `release(lk)` on line 2 let the disk\u2019s interrupt in, and it came at once, before line 3. It took the disk\u2019s lock, which was free now, marked the read done, and called `wakeup()`. Process 1 was still RUNNING, not SLEEPING, so `wakeup()` passed it by. Then process 1 marked itself SLEEPING and switched away, to wait for a wakeup that had already come. A count of wakeups, added to the kernel, shows it: process 1 missed one while it slept in the disk driver, which holds the lock `virtio_disk`.',
     'xv6\u2019s order is the other one: `acquire(&p->lock)` first, then `release(lk)`. `wakeup()` locks each entry before it looks at its state, so it cannot look at this process until `sched()` has switched away and `scheduler()` has let go of `p->lock`. By then the state is SLEEPING. One lock or the other is held the whole time: the lock is handed over, never dropped.',
     'The machine has one processor, and still the wrong order went wrong: an interrupt can come between any two lines that run with interrupts on. Here the disk answers at once, so it goes wrong every time; on a real machine it would go wrong only now and then, which makes such a mistake hard to find.',
   ],
@@ -83,7 +83,7 @@ export default {
         {stage: 'panic', message: '^release', text: '`panic: release`: a lock was let go that was not held. Let go of `lk` once, after `acquire(&p->lock)`; the lines below `sched()` take it back.'},
         {stage: 'panic', message: '^acquire', file: 'kernel/proc.c', source: TAKEN, text: '`panic: acquire` came after `init: starting sh`, from `wait()`, which calls `sleep()` with `lk` the same as `&p->lock`: it holds `p->lock` already. Lock the entry only inside the braces, where `lk` is another lock.'},
         {stage: 'panic', message: '^acquire', text: '`panic: acquire`: a lock was taken that was already held. Inside the braces, take `p->lock` once, and let go of `lk`.'},
-        {stage: 'panic', text: 'The kernel stopped as it started. Lock the entry with `acquire(&p->lock)`, then let go of the caller\u2019s lock with `release(lk)`.'},
+        {stage: 'panic', text: 'The kernel stopped. Lock the entry with `acquire(&p->lock)`, then let go of the caller\u2019s lock with `release(lk)`.'},
         {stage: 'boot', text: 'It did not reach the shell: a process slept and was never woken. Lock the entry first, then let go of `lk`.'},
       ]},
     solution: {change: [['    acquire(&p->lock);\n', '    acquire(&p->lock);\n    release(lk);\n']],

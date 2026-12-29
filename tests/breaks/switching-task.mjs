@@ -33,6 +33,11 @@ export default (answer, given) => {
     ['c->proc set after swtch', edit(edit(answer, P, SET, ''), P, SW, SW + SET)],
     ['no swtch', edit(answer, P, SW, '')],
     ['break after a run', edit(answer, P, CLR, CLR + '        release(&p->lock);\n        break;\n')],
+    ['the test with != and continue', edit(answer, P, IF, '      if(p->state != RUNNABLE){\n        release(&p->lock);\n        continue;\n      }\n      {\n')],
+    ['the lock written &(p->lock)', edit(edit(answer, P, ACQ, '      acquire(&(p->lock));\n'), P, END, '      }\n      release(&(p->lock));\n    }\n')],
+    ['RUNNABLE == p->state', edit(answer, P, IF, '      if(RUNNABLE == p->state) {\n')],
+    ['c->proc cleared with a cast', edit(answer, P, CLR, '        c->proc = (struct proc *)0;\n')],
+    ['yield() sets the state before the lock', edit(answer, P, YA, '  p->state = RUNNABLE;\n  acquire(&p->lock);\n')],
     ['as in xv6, with its comments', edit(answer, P, RUN, '        // Switch to chosen process.  It is the process\'s job\n        // to release its lock and then reacquire it\n        // before jumping back to us.\n' + RUN)],
     // yield()
     ['yield() empty', edit(answer, P, YA + YS + '  release(&p->lock);\n', '')],

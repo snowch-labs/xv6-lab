@@ -69,7 +69,7 @@ export default {
     lab: {file: 'kernel/proc.c', from: YIELD, programs: [{name: 'order', source: ORDER}], commands: ['echo hi', 'order'], limit: 100, expect: ['hi', 'child\nparent'],
       require: [
         {file: 'kernel/proc.c', source: String.raw`${BODY}\bsched\s*\(\s*\)`, text: 'Output is right, but `yield()` does not call `sched()`, so nothing checks the rules before the switch. Call `sched()`, not `swtch()`.'},
-        {file: 'kernel/proc.c', source: String.raw`${BODY}\bacquire\s*\(\s*&\s*p\s*->\s*lock\s*\)${IN}\bp\s*->\s*state\s*=\s*RUNNABLE\b`, text: 'Output is right, but the state is set before the entry is locked. Lock it first: a process\u2019s state changes only with its lock held, so that `scheduler()` never sees it half-way.'},
+        {file: 'kernel/proc.c', source: String.raw`\byield\s*\(\s*void\s*\)\s*\{(?:(?!\bp\s*->\s*state\b|\n\})[^])*\bacquire\s*\(\s*&\s*(?:\(\s*p\s*->\s*lock\s*\)|p\s*->\s*lock)\s*\)`, text: 'Output is right, but the state is set before the entry is locked. Lock it first: a process\u2019s state changes only with its lock held, so that `scheduler()` never sees it half-way.'},
       ],
       hints: [
         {stage: 'panic', message: '^sched p->lock', file: 'kernel/proc.c', source: EARLY, text: '`panic: sched p->lock`: `sched()` found the entry unlocked. `release()` comes before `sched()`, so the process would leave the processor with its entry open. The lock must stay held across the switch: `scheduler()` unlocks it on the other side.',
@@ -81,7 +81,7 @@ export default {
         {stage: 'panic', message: '^release', text: '`panic: release`: the entry was unlocked when it was not locked. `yield()` unlocks it once, after `sched()` returns; `scheduler()` has locked it again by then.'},
         {stage: 'panic', message: '^sched locks', text: '`panic: sched locks`: another lock was held at the switch. `yield()` holds only `p->lock`.'},
         {stage: 'run', command: 'order', out: '^parent\\nchild', text: '`order` showed `parent` first: the timer did not take the processor from the busy parent. Does `yield()` still call `sched()`, after it marks the process RUNNABLE?'},
-        {stage: 'panic', text: 'The kernel stopped as it started. Read the message after `panic:`: it is the rule that `sched()` found broken.'},
+        {stage: 'panic', text: 'The kernel stopped. Read the message after `panic:`: it is the rule that `sched()` found broken.'},
         {stage: 'boot', text: 'It did not reach the shell. Does `yield()` lock the entry, mark it RUNNABLE, call `sched()`, and unlock it after?'},
       ]},
     solution: {change: [['  release(&p->lock);\n  sched();\n', '  sched();\n  release(&p->lock);\n']],
