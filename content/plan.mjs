@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Every chapter of the course in order, by part, also the ones that are not written yet. Chapters 1
-// to 12 are written. The rest is the plan of the course.
+// to 12 and 17 are written. The rest is the plan of the course.
 export const PLAN = [
   {title: 'Programs and processes', summary: 'Ask the kernel for work, make processes, and run other programs.', chapters: [
     {folder: 'calls', title: 'Programs ask the kernel', summary: 'Write with a system call, end a program, and check what a call gives back.'},
@@ -33,7 +33,7 @@ export const PLAN = [
   // part also needs C Foundry's "Structs" and "Bits and bytes", as parts 3 to 5 do (issue 21).
   {title: 'The network', summary: 'What the kernel does when a program sends data to another machine: drive the network card, answer other machines, and carry short messages.', optional: true, chapters: [
     {folder: 'network-card', title: 'A network card driver', summary: 'Send and receive frames with the card\u2019s buffers and its interrupts.'},
-    {folder: 'ping', title: 'Answering a ping', summary: 'Tell another machine this one\u2019s hardware address when it asks, and answer a ping.'},
+    {folder: 'ping'},
     {folder: 'udp', title: 'Short messages', summary: 'Let programs send and receive short messages, called UDP datagrams, through the kernel.'},
   ]},
 ];
