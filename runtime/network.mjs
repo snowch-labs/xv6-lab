@@ -9,7 +9,8 @@
 // - it pings xv6 (`ping`), asks for xv6's hardware address (`arp`), or sends xv6 a UDP
 //   datagram (`udp`), first asking with ARP when it does not know xv6's hardware address.
 // It drops what a real host drops: frames for another hardware address, and packets with a
-// wrong checksum. `describe` says what a frame is, and what is wrong in it, for a lab to check.
+// wrong checksum. `describe` says what a frame is, and what is wrong in it, for a lab to check;
+// `misdirected` says when a frame from xv6 is not for this host.
 
 export const HOST = {mac: '52:55:0a:00:02:02', ip: '10.0.2.2'};
 export const GUEST = {mac: '52:54:00:12:34:56', ip: '10.0.2.15'};
@@ -55,14 +56,13 @@ function arpMessage(op, sha, sip, tha, tip) {
   a.set(macBytes(sha), 8); a.set(ipBytes(sip), 14); a.set(macBytes(tha), 18); a.set(ipBytes(tip), 24);
   return a;
 }
-let ids = 0;
 // The host's packets live for 128 hops. xv6 writes 64 into a reply, so a reply whose header
 // checksum was not computed again is wrong, and the host drops it. (With the same TTL both ways
 // the old checksum would still fit.)
 const TTL = 128;
-function ipPacket(src, dst, protocol, payload) {
+function ipPacket(src, dst, protocol, payload, id) {
   const p = new Uint8Array(20 + payload.length);
-  p[0] = 0x45; put16(p, 2, p.length); put16(p, 4, ++ids & 0xffff); p[8] = TTL; p[9] = protocol;
+  p[0] = 0x45; put16(p, 2, p.length); put16(p, 4, id & 0xffff); p[8] = TTL; p[9] = protocol;
   p.set(ipBytes(src), 12); p.set(ipBytes(dst), 16);
   put16(p, 10, checksum(p.subarray(0, 20)));
   p.set(payload, 20);
@@ -136,7 +136,21 @@ export class Host {
     Object.assign(this, {mac, ip, guest});
     this.neighbours = new Map();   // IP -> hardware address, learned from ARP
     this.waiting = [];             // [{ip, frame: (mac) => Uint8Array}]: packets that wait for ARP
-    this.seq = 0;
+    this.seq = 0;   // the sequence number of the last ping
+    this.ids = 0;   // the identification of the last IP packet: each Host counts from 1, so a lab's frames are the same each time
+  }
+  #ip(dst, protocol, payload) { return ipPacket(this.ip, dst, protocol, payload, ++this.ids); }
+
+  // Where a frame from xv6 should go, and does not: [] when it is for this host. What a real host
+  // drops says why; a lab must not take it as an answer.
+  misdirected(frame) {
+    const d = describe(frame), out = [];
+    if (d.kind === 'short') return out;
+    const ip = 'protocol' in d;
+    if (d.dmac !== this.mac && !(d.dmac === BROADCAST && !ip)) out.push(`it is for the hardware address ${d.dmac}, not the host's ${this.mac}`);
+    if (ip && d.dst !== this.ip) out.push(`it is for ${d.dst}, not the host's ${this.ip}`);
+    if ((d.kind === 'arp-reply') && d.tip !== this.ip) out.push(`it answers ${d.tip}, not the host's ${this.ip}`);
+    return out;
   }
 
   // Packets for xv6: sent at once when its hardware address is known, else after ARP.
@@ -152,13 +166,15 @@ export class Host {
   arp() { return ethernet(BROADCAST, this.mac, ETH_ARP, arpMessage(1, this.mac, this.ip, '00:00:00:00:00:00', this.guest)); }
 
   // A ping to xv6. Returns the frames to send now.
-  ping({id = 1, seq = ++this.seq, data = 'ping'} = {}) {
-    return this.#toGuest(mac => ethernet(mac, this.mac, ETH_IP, ipPacket(this.ip, this.guest, ICMP, icmpEcho(8, id, seq, bytesOf(data)))));
+  // Its sequence number is `seq`, or the last one plus 1; this.seq keeps it.
+  ping({id = 1, seq = this.seq + 1, data = 'ping'} = {}) {
+    this.seq = seq;
+    return this.#toGuest(mac => ethernet(mac, this.mac, ETH_IP, this.#ip(this.guest, ICMP, icmpEcho(8, id, seq, bytesOf(data)))));
   }
 
   // A UDP datagram to xv6's port.
   udp({port, from = ECHO_PORT, data = ''}) {
-    return this.#toGuest(mac => ethernet(mac, this.mac, ETH_IP, ipPacket(this.ip, this.guest, UDP, udpDatagram(this.ip, this.guest, from, port, bytesOf(data)))));
+    return this.#toGuest(mac => ethernet(mac, this.mac, ETH_IP, this.#ip(this.guest, UDP, udpDatagram(this.ip, this.guest, from, port, bytesOf(data)))));
   }
 
   // A frame from xv6. Returns the frames that the host sends back.
@@ -174,8 +190,8 @@ export class Host {
     }
     // IP: only what is for this host's own hardware and IP address.
     if (d.dmac !== this.mac || d.dst !== this.ip) return out;
-    if (d.kind === 'echo-request') out.push(ethernet(d.smac, this.mac, ETH_IP, ipPacket(this.ip, d.src, ICMP, icmpEcho(0, d.id, d.seq, fromHex(d.data)))));
-    if (d.kind === 'udp' && d.dport === ECHO_PORT) out.push(ethernet(d.smac, this.mac, ETH_IP, ipPacket(this.ip, d.src, UDP, udpDatagram(this.ip, d.src, ECHO_PORT, d.sport, fromHex(d.data)))));
+    if (d.kind === 'echo-request') out.push(ethernet(d.smac, this.mac, ETH_IP, this.#ip(d.src, ICMP, icmpEcho(0, d.id, d.seq, fromHex(d.data)))));
+    if (d.kind === 'udp' && d.dport === ECHO_PORT) out.push(ethernet(d.smac, this.mac, ETH_IP, this.#ip(d.src, UDP, udpDatagram(this.ip, d.src, ECHO_PORT, d.sport, fromHex(d.data)))));
     return out;
   }
 }

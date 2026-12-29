@@ -449,10 +449,10 @@ index fd9b8ae..93b4e6d 100644
 \ No newline at end of file
 diff --git a/src/device/e1000.rs b/src/device/e1000.rs
 new file mode 100644
-index 0000000..585447c
+index 0000000..622523a
 --- /dev/null
 +++ b/src/device/e1000.rs
-@@ -0,0 +1,729 @@
+@@ -0,0 +1,761 @@
 +// A network card: the Intel 82540EM ("E1000"), on a PCI bus, as QEMU's `virt` machine has it.
 +// Written for this emulator from Intel's public "PCI/PCI-X Family of Gigabit Ethernet
 +// Controllers Software Developer's Manual" (317453006), sections 3 (receive and transmit
@@ -524,6 +524,7 @@ index 0000000..585447c
 +
 +const RCTL_EN: u32 = 1 << 1;
 +const RCTL_UPE: u32 = 1 << 3;
++const RCTL_LPE: u32 = 1 << 5;
 +const RCTL_MPE: u32 = 1 << 4;
 +const RCTL_BAM: u32 = 1 << 15;
 +const RCTL_BSEX: u32 = 1 << 25;
@@ -549,6 +550,8 @@ index 0000000..585447c
 +
 +/// The longest frame the card sends or receives, without its CRC (a jumbo frame).
 +const MAX_FRAME: usize = 16288;
++/// The longest frame it receives without RCTL.LPE (long packets), with its CRC.
++const MAX_SHORT_FRAME: usize = 1522;
 +/// How many bytes of frames wait for free receive descriptors before the card drops frames, as
 +/// its 48 KB receive FIFO does.
 +const RX_FIFO: usize = 48 * 1024;
@@ -610,15 +613,19 @@ index 0000000..585447c
 +
 +	/// A frame from the other end of the wire, without its CRC.
 +	pub fn put_frame(&mut self, frame: Vec<u8>) {
-+		if frame.len() > MAX_FRAME || !self.accepts(&frame) {
++		let rctl = self.regs[RCTL / 4];
++		// With the receiver off, the card takes nothing.
++		if rctl & RCTL_EN == 0 || !self.accepts(&frame) {
 +			return;
 +		}
-+		if self.regs[RCTL / 4] & RCTL_EN == 0 || self.rx_queued + frame.len() > RX_FIFO {
-+			// The receiver is off, or the FIFO is full: the frame is missed.
++		// A long frame is dropped unless LPE allows it.
++		if frame.len() > MAX_FRAME || (rctl & RCTL_LPE == 0 && frame.len() + 4 > MAX_SHORT_FRAME) {
++			return;
++		}
++		if self.rx_queued + frame.len() > RX_FIFO {
++			// The FIFO is full: the frame is missed.
 +			self.regs[MPC / 4] = self.regs[MPC / 4].wrapping_add(1);
-+			if self.regs[RCTL / 4] & RCTL_EN != 0 {
-+				self.regs[ICR / 4] |= ICR_RXO;
-+			}
++			self.regs[ICR / 4] |= ICR_RXO;
 +			return;
 +		}
 +		self.rx_queued += frame.len();
@@ -691,20 +698,21 @@ index 0000000..585447c
 +			return;
 +		}
 +		let base = ((self.regs[RDBAH / 4] as u64) << 32) | (self.regs[RDBAL / 4] & !0xf) as u64;
-+		let mut frame = self.rx_queue[0].clone();
-+		if rctl & RCTL_SECRC == 0 {
-+			// The card keeps the Ethernet CRC unless SECRC strips it.
-+			let crc = crc32(&frame);
-+			frame.extend_from_slice(&crc.to_le_bytes());
-+		}
++		let crc = rctl & RCTL_SECRC == 0;  // the card keeps the CRC unless SECRC strips it
++		let length = self.rx_queue[0].len() + if crc { 4 } else { 0 };
 +		let size = self.rx_buffer_size();
-+		let needed = (frame.len() + size - 1) / size;
++		let needed = (length + size - 1) / size;
 +		let head = self.regs[RDH / 4] as usize % count;
 +		let tail = self.regs[RDT / 4] as usize % count;
 +		// The descriptors from RDH up to, but not with, RDT belong to the card.
 +		let free = (tail + count - head) % count;
 +		if free < needed {
 +			return;
++		}
++		let mut frame = self.rx_queue[0].clone();
++		if crc {
++			let sum = crc32(&frame);
++			frame.extend_from_slice(&sum.to_le_bytes());
 +		}
 +		let mut at = head;
 +		for (i, part) in frame.chunks(size).enumerate() {
@@ -1134,7 +1142,7 @@ index 0000000..585447c
 +	}
 +
 +	#[test]
-+	fn frames_are_missed_while_the_receiver_is_off() {
++	fn frames_are_not_taken_while_the_receiver_is_off() {
 +		let mut m = memory();
 +		let mut c = card(&mut m);
 +		c.store(RCTL, RCTL_BAM, &mut m);
@@ -1142,7 +1150,31 @@ index 0000000..585447c
 +		c.store(RCTL, RCTL_EN | RCTL_BAM | RCTL_SECRC, &mut m);
 +		c.tick(&mut m);
 +		assert_eq!(c.load(RDH), 0);
++	}
++
++	#[test]
++	fn frames_are_missed_when_the_fifo_is_full() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RDT, 0, &mut m); // no free descriptor
++		for _ in 0..RX_FIFO / 1514 + 1 {
++			c.put_frame(frame(MAC, 1514));
++		}
 +		assert_eq!(c.load(MPC), 1);
++		assert_eq!(c.load(ICR) & ICR_RXO, ICR_RXO);
++	}
++
++	#[test]
++	fn a_long_frame_needs_lpe() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.put_frame(frame(MAC, 1519)); // 1523 bytes with its CRC
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 0);
++		c.store(RCTL, RCTL_EN | RCTL_SECRC | RCTL_LPE, &mut m);
++		c.put_frame(frame(MAC, 1519));
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 1);
 +	}
 +
 +	#[test]

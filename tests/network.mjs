@@ -131,6 +131,23 @@ test('the host sends xv6 a datagram, with a right checksum', () => {
   assert.equal(describe(host.udp({port: 2000, data: Uint8Array.from([0, 1, 2])})[0]).text, 'UDP 10.0.2.2:7 > 10.0.2.15:2000 0x000102');
 });
 
+test('a frame from xv6 that is not for the host says so', () => {
+  const host = new Host();
+  assert.deepEqual(host.misdirected(frame(HOST.mac, 0x0800, ipv4(1, echo(0, 1)))), []);
+  assert.deepEqual(host.misdirected(frame('ff:ff:ff:ff:ff:ff', 0x0806, arp(1, '00:00:00:00:00:00', HOST.ip))), [], 'an ARP request may be broadcast');
+  assert.deepEqual(host.misdirected(frame(GUEST.mac, 0x0800, ipv4(1, echo(0, 1)))), ['it is for the hardware address 52:54:00:12:34:56, not the host\'s 52:55:0a:00:02:02']);
+  assert.equal(host.misdirected(frame('ff:ff:ff:ff:ff:ff', 0x0800, ipv4(1, echo(0, 1)))).length, 1, 'a ping reply is not broadcast');
+  const elsewhere = ipv4(1, echo(0, 1));
+  elsewhere.set([10, 0, 2, 3], 16); elsewhere[10] = elsewhere[11] = 0; put16(elsewhere, 10, checksum(elsewhere.subarray(0, 20)));
+  assert.deepEqual(host.misdirected(frame(HOST.mac, 0x0800, elsewhere)), ['it is for 10.0.2.3, not the host\'s 10.0.2.2']);
+});
+
+test('each ping has the next sequence number, unless it names one', () => {
+  const host = new Host();
+  host.neighbours.set(GUEST.ip, GUEST.mac);
+  assert.deepEqual([host.ping(), host.ping(), host.ping({seq: 7}), host.ping()].map(([f]) => describe(f).seq), [1, 2, 7, 8]);
+});
+
 test('frames are padded to 60 bytes, and hex goes both ways', () => {
   const f = new Host().arp();
   assert.equal(f.length, 60);

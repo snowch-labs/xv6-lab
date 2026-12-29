@@ -92,11 +92,13 @@ index 41098f4..67f1785 100644
  #define NELEM(x) (sizeof(x)/sizeof((x)[0]))
 diff --git a/kernel/e1000.c b/kernel/e1000.c
 new file mode 100644
-index 0000000..842556f
+index 0000000..ec21f31
 --- /dev/null
 +++ b/kernel/e1000.c
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,151 @@
 +// A driver for the Intel 82540EM network card ("E1000").
++// It follows the driver of MIT's 6.S081 net lab (mit-pdos/xv6-riscv-fall19,
++// branch net), under xv6's MIT licence.
 +// The card sends and receives frames through two rings of descriptors in memory.
 +// Each descriptor names a buffer. The driver and the card take turns along a ring:
 +// the driver moves a ring's tail (TDT, RDT), and the card moves its head (TDH, RDH).
@@ -247,13 +249,15 @@ index 0000000..842556f
 +}
 diff --git a/kernel/e1000_dev.h b/kernel/e1000_dev.h
 new file mode 100644
-index 0000000..a7ff437
+index 0000000..5c9e4bf
 --- /dev/null
 +++ b/kernel/e1000_dev.h
-@@ -0,0 +1,77 @@
-+// The registers and descriptors of the Intel 82540EM network card ("E1000"), as the
-+// "PCI/PCI-X Family of Gigabit Ethernet Controllers Software Developer's Manual" names
-+// them. Registers are 32 bits wide; these are their byte offsets in BAR0, divided by 4,
+@@ -0,0 +1,79 @@
++// The registers and descriptors of the Intel 82540EM network card ("E1000"),
++// as the "PCI/PCI-X Family of Gigabit Ethernet Controllers Software Developer's
++// Manual" names them. The names and their form follow MIT's 6.S081 net lab
++// (mit-pdos/xv6-riscv-fall19, branch net), under xv6's MIT licence.
++// Registers are 32 bits wide; these are their byte offsets in BAR0, divided by 4,
 +// so that they index a uint32 array of the registers.
 +
 +#define E1000_CTL      (0x00000/4)  // device control
@@ -368,19 +372,20 @@ index 5d7ad49..eddcc86 100644
      __sync_synchronize();
      started = 1;
 diff --git a/kernel/memlayout.h b/kernel/memlayout.h
-index 776f98c..3f7fc33 100644
+index 776f98c..7b437c5 100644
 --- a/kernel/memlayout.h
 +++ b/kernel/memlayout.h
-@@ -8,6 +8,8 @@
+@@ -8,6 +8,9 @@
  // 0C000000 -- PLIC
  // 10000000 -- uart0 
  // 10001000 -- virtio disk 
 +// 30000000 -- PCI configuration space (ECAM)
 +// 40000000 -- the network card's registers, where pci_init() puts them
++//             (the kernel maps the first 24 KB, which hold those its driver uses)
  // 80000000 -- boot ROM jumps here in machine mode
  //             -kernel loads the kernel here
  // unused RAM after 80000000.
-@@ -25,6 +27,12 @@
+@@ -25,6 +28,12 @@
  #define VIRTIO0 0x10001000
  #define VIRTIO0_IRQ 1
  
@@ -393,7 +398,7 @@ index 776f98c..3f7fc33 100644
  // core local interruptor (CLINT), which contains the timer.
  #define CLINT 0x2000000L
  #define CLINT_MTIMECMP(hartid) (CLINT + 0x4000 + 8*(hartid))
-@@ -43,9 +51,12 @@
+@@ -43,9 +52,12 @@
  
  // the kernel expects there to be RAM
  // for use by the kernel and user pages
@@ -555,11 +560,13 @@ index 0000000..dd7b2f8
 +}
 diff --git a/kernel/net.h b/kernel/net.h
 new file mode 100644
-index 0000000..3bb9d35
+index 0000000..bf06a4e
 --- /dev/null
 +++ b/kernel/net.h
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,83 @@
 +// The network: Ethernet frames, with ARP, or IP and ICMP in them.
++// struct eth and the byte-order helpers are those of MIT's 6.S081 net lab
++// (mit-pdos/xv6-riscv-fall19, branch net), under xv6's MIT licence.
 +// Every field of more than one byte is in network byte order (big-endian).
 +
 +#define ETHADDR_LEN 6
@@ -729,16 +736,18 @@ index cca44cb..5792a0f 100644
 +  return disk.desc;
 +}
 diff --git a/kernel/vm.c b/kernel/vm.c
-index b47f111..6ac567f 100644
+index b47f111..7aec856 100644
 --- a/kernel/vm.c
 +++ b/kernel/vm.c
-@@ -30,6 +30,10 @@ kvmmake(void)
+@@ -30,6 +30,12 @@ kvmmake(void)
    // virtio mmio disk interface
    kvmmap(kpgtbl, VIRTIO0, VIRTIO0, PGSIZE, PTE_R | PTE_W);
  
-+  // PCI configuration space of bus 0, and the network card's registers
-+  kvmmap(kpgtbl, PCIE_ECAM, PCIE_ECAM, 0x100000, PTE_R | PTE_W);
-+  kvmmap(kpgtbl, E1000_REGS, E1000_REGS, 0x20000, PTE_R | PTE_W);
++  // PCI: the configuration page of each device on bus 0,
++  // and the network card's registers that its driver uses
++  for(int dev = 0; dev < 32; dev++)
++    kvmmap(kpgtbl, PCIE_ECAM + (dev << 15), PCIE_ECAM + (dev << 15), PGSIZE, PTE_R | PTE_W);
++  kvmmap(kpgtbl, E1000_REGS, E1000_REGS, 0x6000, PTE_R | PTE_W);
 +
    // PLIC
    kvmmap(kpgtbl, PLIC, PLIC, 0x400000, PTE_R | PTE_W);

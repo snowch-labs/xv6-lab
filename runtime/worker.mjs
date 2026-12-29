@@ -259,16 +259,21 @@ async function loadLab() {
   labFiles = {original: {...assets.files, ...sources}, prebuilt, objects};
 }
 
-// A frame on the wire, as a lab's reply lists it: who sent it, what it is, and its bytes.
-const wire = (from, frame) => { const d = describe(frame); return {from, text: d.text, kind: d.kind, problems: d.problems, hex: hex(frame)}; };
+// A frame on the wire, as a lab's reply lists it: who sent it, what it is, its bytes, and what is
+// wrong with it, also when xv6 sent it to someone other than the host.
+const wire = (from, frame, host) => {
+  const d = describe(frame), problems = [...d.problems, ...from === 'xv6' ? host.misdirected(frame) : []];
+  const text = problems.length === d.problems.length ? d.text : `${d.text.replace(/ \(.*\)$/, '')} (${problems.join('; ')})`;
+  return {from, text, kind: d.kind, problems, hex: hex(frame)};
+};
 // Gives the host each frame that xv6's card sent, and the card what the host answers. Each goes
 // into machine.frames, the frames of the step that runs. The host answers between two runs of
 // CHUNK cycles, as a wire with some delay would.
 function pump(machine) {
   const {vm, host} = machine;
   for (let frame; (frame = vm.take_frame()).length;) {
-    machine.frames.push(wire('xv6', frame));
-    for (const answer of host.receive(frame)) { vm.put_frame(answer); machine.frames.push(wire('host', answer)); }
+    machine.frames.push(wire('xv6', frame, host));
+    for (const answer of host.receive(frame)) { vm.put_frame(answer); machine.frames.push(wire('host', answer, host)); }
   }
 }
 
@@ -316,10 +321,11 @@ async function typeLine(machine, line, limit) {
 async function netStep(machine, step, limit) {
   const {host, vm} = machine, kind = ['ping', 'arp', 'udp', 'frame'].find(k => k in step);
   if (!kind) throw refused('bad-step', 'A step of the host is ping, arp, udp or frame');
-  const args = step[kind] === true ? {} : step[kind] ?? {}, seq = kind === 'ping' ? args.seq ?? host.seq + 1 : 0;
+  const args = step[kind] === true ? {} : step[kind] ?? {};
   let sent, command, done = null;
   if (kind === 'ping') {
-    sent = host.ping({...args, seq}); command = `ping ${GUEST.ip}`;
+    sent = host.ping(args); command = `ping ${GUEST.ip}`;
+    const seq = host.seq;
     done = frames => frames.some(f => f.from === 'xv6' && f.kind === 'echo-reply' && !f.problems.length && describe(fromHex(f.hex)).seq === seq && describe(fromHex(f.hex)).id === (args.id ?? 1));
   } else if (kind === 'arp') {
     sent = [host.arp()]; command = `arp ${GUEST.ip}`;
@@ -331,7 +337,7 @@ async function netStep(machine, step, limit) {
     sent = [fromHex(step.frame)]; command = `frame of ${sent[0].length} bytes`;
   }
   machine.frames = [];
-  for (const frame of sent) { vm.put_frame(frame); machine.frames.push(wire('host', frame)); }
+  for (const frame of sent) { vm.put_frame(frame); machine.frames.push(wire('host', frame, host)); }
   const wait = Math.min(limit, (step.wait ?? 20) * 1e6);
   // A step that waits for no answer runs for all of `wait`, then says what was on the wire.
   const got = await untilPrompt(machine, wait, done ?? (() => false));

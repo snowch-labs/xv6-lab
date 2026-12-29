@@ -108,6 +108,8 @@ const CASES = [
   {name: 'a driver that does not move TDT: nothing is sent', changes: {'kernel/e1000.c': [['  regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;\n', '']]}, commands: [{arp: {wait: 5}}]},
   {name: 'a ping reply without a new ICMP checksum: the host drops it', changes: {'kernel/net.c': [['  icmp->sum = 0;\n  icmp->sum = in_cksum((uint8 *)icmp, n);\n', '']]}, commands: [{ping: {wait: 5}}]},
   {name: 'a ping reply without a new IP checksum', changes: {'kernel/net.c': [['  ip->ip_sum = 0;\n  ip->ip_sum = in_cksum((uint8 *)ip, hlen);\n', '']]}, commands: [{ping: {wait: 5}}]},
+  {name: 'a ping reply to xv6\u2019s own hardware address: the host never gets it', changes: {'kernel/net.c': [['  memmove(eth->dhost, eth->shost, ETHADDR_LEN);\n  memmove(eth->shost, local_mac, ETHADDR_LEN);\n', '  memmove(eth->shost, local_mac, ETHADDR_LEN);\n  memmove(eth->dhost, eth->shost, ETHADDR_LEN);\n']]}, commands: [{ping: {wait: 5}}],
+    expect: ['host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1']},
   {name: 'an ARP reply that keeps the request\u2019s sender address', changes: {'kernel/net.c': [['  memmove(arp->sha, local_mac, ETHADDR_LEN);\n', '']]}, commands: [{arp: {wait: 5}}]},
   {name: 'e1000_intr() that does not clear ICR: the interrupt comes again and again', changes: {'kernel/e1000.c': [['  regs[E1000_ICR] = 0xffffffff;\n', '']]}, commands: [{ping: {wait: 5}}, 'echo hi'], limit: 40},
 ];

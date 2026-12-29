@@ -283,7 +283,7 @@ the page opens that file there.
 
 From runtime v0.0.10 the machine has a network card, as QEMU's `virt` machine has one for MIT's
 net lab: an Intel 82540EM ("E1000") on a PCI bus. xv6 finds it in `pci_init()` (`kernel/pci.c`),
-and `kernel/e1000.c` drives it: a ring of transmit descriptors and a ring of receive descriptors,
+and `kernel/e1000.c` drives it, as the driver of MIT's 6.S081 net lab does: a ring of transmit descriptors and a ring of receive descriptors,
 and an interrupt, IRQ 33, for each frame received. `kernel/net.c` answers ARP requests and pings.
 xv6 is 10.0.2.15, hardware address 52:54:00:12:34:56; the host at the other end is 10.0.2.2,
 52:55:0a:00:02:02, as in QEMU's user network. xv6 has no system call for the network: a chapter
@@ -304,8 +304,10 @@ command can be one of the host's steps instead of a shell line:
 Each can have `wait`, the most it runs, in millions of cycles (20). The host first asks with ARP
 when it does not know xv6's hardware address, so the first `ping` also shows ARP. The step's
 `out`, which `expect` checks, has one line for each frame on the wire, such as
-`xv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1`. A frame that a receiver would drop says why, in
-brackets: `(the ICMP checksum is wrong)`. What xv6 printed meanwhile is in the step's `console`,
+`xv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1`. A frame with something wrong in it says what, in
+brackets, and the host answers none of them: a wrong checksum (`(the ICMP checksum is wrong)`), a
+frame or packet for another address than the host's, or an ARP reply that names another hardware
+address than the frame's own. A step ends only at a right answer. What xv6 printed meanwhile is in the step's `console`,
 and every run of the transcript, a shell line too, has its `frames`: `{from, text, kind, problems,
 hex}`. `tests/network-lab.mjs` checks all of this on the real runtime, with broken drivers, and
 `tests/network-lab.md` is what it showed.

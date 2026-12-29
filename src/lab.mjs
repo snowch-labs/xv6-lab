@@ -127,7 +127,7 @@ async function build() {
     const all = Object.fromEntries(lab.files.map(name => [name, text(name)]));
     const verdict = labVerdict(lab, reply, all);
     console_(reply.ok ? transcript(reply) : reply.out);
-    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(c => `\`${c}\``).join(', ')}.`.replaceAll('`', '') : 'The build stopped.';
+    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(c => typeof c === 'string' ? `\`${c}\`` : `the host's ${Object.keys(c).find(k => k !== 'wait')}`).join(', ')}.`.replaceAll('`', '') : 'The build stopped.';
     feedback(hint, verdict.pass, verdict.head, verdict.text, verdict.expect);
     hint.hidden = false;
     if (verdict.file) goTo(verdict.file, verdict.line);

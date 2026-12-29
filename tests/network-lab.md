@@ -119,7 +119,7 @@ Runtime v0.0.10, features: c, xv6, kernel-lab, network. Written by `tests/networ
 - Host: `ping 10.0.2.15` · end: `{"prompt":true,"answered":false}`
 
   ```
-  host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1
+  host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2
   ```
 
 ## a driver that does not move TDT: nothing is sent
@@ -151,6 +151,17 @@ Runtime v0.0.10, features: c, xv6, kernel-lab, network. Written by `tests/networ
   host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1
   xv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the IP header checksum is wrong)
   ```
+
+## a ping reply to xv6’s own hardware address: the host never gets it
+
+- Host: `ping 10.0.2.15` · end: `{"prompt":true,"answered":false}`
+
+  ```
+  host: ARP request: who has 10.0.2.15? tell 10.0.2.2
+  xv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56 (it is for the hardware address 52:54:00:12:34:56, not the host's 52:55:0a:00:02:02)
+  ```
+
+- Lab check: run: Not right yet. Look at what `ping 10.0.2.15` showed. It should show exactly this: [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
 
 ## an ARP reply that keeps the request’s sender address
 

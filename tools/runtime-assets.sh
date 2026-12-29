@@ -13,7 +13,7 @@
 #   the headers a program may include (headers.json), the source (xv6-source.tar.gz), and for
 #   kernel labs the kernel's sources (kernel-sources.json) and objects (kernel-objects.tar).
 # - The emulator (MIT): takahirox/riscv-rust at 8ee69d7 with tools/emulator/riscv-rust.patch
-#   (four corrections, a way to read zero bytes of output, a count of the cycles that a run to a
+#   (five corrections, a way to read zero bytes of output, a count of the cycles that a run to a
 #   breakpoint took, a network card: an Intel 82540EM on a PCI bus, and the Cargo lockfile; its
 #   tests run first). riscv_emu_rust_wasm*, and its source.
 # - The C compiler (LGPL-2.1-or-later): TinyCC, from compiler/build.sh.
