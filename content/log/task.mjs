@@ -118,13 +118,16 @@ sys_write2(void)
 `;
 // In kernel/sysfile.c: the body of sys_write2, from its own `{` to the `}` that starts a line.
 const BODY = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?:(?!\n\})[^])*`;
-// Exactly one begin_op() and one end_op(), with the writes between them (two calls, or one in a loop).
-const NO_OP = String.raw`(?:(?!\n\}|\b(?:begin|end)_op\s*\()[^])*`;
-const ONE = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{${NO_OP}\bbegin_op\s*\(\s*\)\s*;${NO_OP}\bwritei\s*\(${NO_OP}\bend_op\s*\(\s*\)\s*;${NO_OP}\n\}`;
-// Each writei() under an inode lock: no writei() before the first ilock(), none after an iunlock()
-// without an ilock() between, and at least one ilock().
-const IN = String.raw`(?:(?!\n\})[^])*`, UNTIL_ILOCK = String.raw`(?:(?!\n\}|\bilock\s*\()[^])*`;
-const LOCKED = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?!${UNTIL_ILOCK}\bwritei\s*\()(?!${IN}\biunlock\s*\(${UNTIL_ILOCK}\bwritei\s*\()(?=${IN}\bilock\s*\()`;
+// One operation around all the writes: one begin_op() before the first writei(), and no end_op()
+// before the last writei() except one that a return follows at once (a way out on an error). The
+// writes may be two calls or one in a loop.
+const IN = String.raw`(?:(?!\n\})[^])*`, NO_BEGIN = String.raw`(?:(?!\n\}|\bbegin_op\s*\()[^])*`;
+const OPEN = String.raw`(?:(?!\n\}|\bbegin_op\s*\(|\bend_op\s*\(\s*\)\s*;(?!\s*return\b))[^])*`;
+const ONE = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{${NO_BEGIN}\bbegin_op\s*\(\s*\)\s*;${OPEN}\bwritei\s*\((?!${IN}\bwritei\s*\()${NO_BEGIN}\bend_op\s*\(\s*\)\s*;${NO_BEGIN}\n\}`;
+// Each writei(X->ip, ...) under a lock of the same inode: an ilock(X->ip) before it with no iunlock(X->ip)
+// between. A writei that lacks one is BAD; the body must have none.
+const BAD = String.raw`\bwritei\s*\(\s*([\w.\[\]]+)\s*->\s*ip\b(?<!\bilock\s*\(\s*\1\s*->\s*ip\s*\)(?:(?!\biunlock\s*\(\s*\1\s*->\s*ip\s*\))[^])*\bwritei\s*\(\s*\1\s*->\s*ip)`;
+const LOCKED = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?!${IN}${BAD})(?=${IN}\bwritei\s*\(\s*[\w.\[\]]+\s*->\s*ip\b)`;
 const OUT = ['', 'oldold', '', '', 'oldold', '', '', 'twotwo', '2\n2\n1024\n-1', 'abcdabcd', '', '', 'endend'];
 
 export default {
@@ -174,7 +177,7 @@ export default {
     require: [
       {file: 'kernel/sysfile.c', source: String.raw`${BODY}\n\}`, text: '`kernel/sysfile.c` has no `sys_write2` now. Keep its first lines, `uint64`, `sys_write2(void)` and `{`, as they were.'},
       {file: 'kernel/sysfile.c', source: ONE, text: 'Output is right, but `sys_write2` does not have exactly one `begin_op()` and one `end_op()`, with the writes between them. Call `begin_op()` once, then `writei` for each file, then `end_op()` once.'},
-      {file: 'kernel/sysfile.c', source: LOCKED, text: 'Output is right, but a `writei` runs without its inode locked. Another process may use the same file at the same time: lock it first, `ilock(f->ip)`, and let go after the write, `iunlock(f->ip)`.'},
+      {file: 'kernel/sysfile.c', source: LOCKED, text: 'Output is right, but a `writei` runs without the lock of its own inode. Another process may use the same file at the same time: before each write, lock that file\u2019s inode, `ilock(f->ip)` for `writei(f->ip, ...)`, and let go after the write, `iunlock(f->ip)`.'},
     ],
     hints: [
       {stage: 'run', command: 'cat a b', out: '^(?:new|two)old', file: 'kernel/sysfile.c', source: String.raw`${BODY}\bfilewrite\s*\(`, text: 'One file changed and the other did not: the power went off between two transactions. `filewrite` is a whole operation of its own, with its own `begin_op()` and `end_op()`. Use one `begin_op()`, `writei` for each file, and one `end_op()`.'},

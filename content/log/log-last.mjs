@@ -13,7 +13,7 @@ const LAST = String.raw`${BODY}${TEST}`;
 // The waiters woken when this operation does not commit: in an else, after the if, or under a test that
 // some operation is still in progress.
 const WAKE = String.raw`\bwakeup\s*\(\s*&\s*log\s*\)`;
-const WAKES = String.raw`${BODY}(?:\belse\b\s*\{?\s*${WAKE}|\}\s*\n\s*${WAKE}|\bif\s*\(\s*(?:log\.outstanding\s*(?:(?:!=|>)\s*0\s*)?|0\s*(?:!=|<)\s*log\.outstanding\s*)\)\s*\{?\s*${WAKE})`;
+const WAKES = String.raw`${BODY}(?:\belse\b\s*\{?\s*${WAKE}|\}\s*\n\s*${WAKE}|\bif\s*\(\s*(?:log\.outstanding\s*(?:(?:!=|>)\s*0\s*|>=\s*1\s*)?|0\s*(?:!=|<)\s*log\.outstanding\s*)\)\s*\{?\s*${WAKE})`;
 const MARKS = String.raw`${BODY}\blog\.committing\s*=\s*1\s*;`;
 
 const everyOne = `  acquire(&log.lock);

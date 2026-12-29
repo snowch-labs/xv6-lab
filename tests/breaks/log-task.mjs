@@ -28,5 +28,8 @@ export default (answer, given) => [
   ['no inode locks', edit(edit(edit(edit(answer, F, '  ilock(f1->ip);\n', ''), F, '  iunlock(f1->ip);\n', ''), F, '  ilock(f2->ip);\n', ''), F, '  iunlock(f2->ip);\n', '')],
   ['the second file not locked', edit(edit(answer, F, '  ilock(f2->ip);\n', ''), F, '  iunlock(f2->ip);\n', '')],
   ['one writei in a loop (right)', edit(answer, F, '  begin_op();\n' + W1 + W2 + '  end_op();\n  if(r1 != n || r2 != n)\n    return -1;\n', '  struct file *fs[2] = {f1, f2};\n  int ok = 1;\n  begin_op();\n  for(int i = 0; i < 2; i++){\n    struct file *f = fs[i];\n    ilock(f->ip);\n    int r = writei(f->ip, 1, p,\n      f->off, n);\n    if(r > 0)\n      f->off += r;\n    iunlock(f->ip);\n    if(r != n)\n      ok = 0;\n  }\n  end_op();\n  if(!ok)\n    return -1;\n')],
+  ['the second write under the first file\u2019s lock', edit(edit(answer, F, '  ilock(f2->ip);\n', '  ilock(f1->ip);\n'), F, '  iunlock(f2->ip);\n', '  iunlock(f1->ip);\n')],
+  ['one lock around both writes', edit(edit(answer, F, '  iunlock(f1->ip);\n  ilock(f2->ip);\n', ''), F, '  iunlock(f2->ip);\n', '  iunlock(f1->ip);\n')],
+  ['an early end_op on an error (right)', edit(answer, F, '  iunlock(f1->ip);\n  ilock(f2->ip);\n', '  iunlock(f1->ip);\n  if(r1 != n){\n    end_op();\n    return -1;\n  }\n  ilock(f2->ip);\n')],
   ['user_src 0', edit(answer, F, 'writei(f1->ip, 1, p,', 'writei(f1->ip, 0, p,')],
 ];
