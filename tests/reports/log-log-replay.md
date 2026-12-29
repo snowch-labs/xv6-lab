@@ -48,7 +48,7 @@
   write_head();
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost. Does the replay read the header, `read_head();`, and copy the blocks home, `install_trans(1);`, while the header on the disk still names them? [expects "a holds 6 bytes"]
 
 ### line 2 deleted
@@ -59,7 +59,7 @@
   write_head();
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost. Does the replay read the header, `read_head();`, and copy the blocks home, `install_trans(1);`, while the header on the disk still names them? [expects "a holds 6 bytes"]
 
 ### line 3 deleted
@@ -145,7 +145,7 @@
   write_head();
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost. Does the replay read the header, `read_head();`, and copy the blocks home, `install_trans(1);`, while the header on the disk still names them? [expects "a holds 6 bytes"]
 
 ### lines 2 and 3 swapped
@@ -157,7 +157,7 @@
   write_head();
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost. Does the replay read the header, `read_head();`, and copy the blocks home, `install_trans(1);`, while the header on the disk still names them? [expects "a holds 6 bytes"]
 
 ### lines 3 and 4 swapped
@@ -180,7 +180,7 @@
   write_head();
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost. Does the replay read the header, `read_head();`, and copy the blocks home, `install_trans(1);`, while the header on the disk still names them? [expects "a holds 6 bytes"]
 
 ### no install_trans
@@ -191,7 +191,7 @@
   write_head();
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost. Does the replay read the header, `read_head();`, and copy the blocks home, `install_trans(1);`, while the header on the disk still names them? [expects "a holds 6 bytes"]
 
 ### the header cleared first
@@ -203,7 +203,7 @@
   install_trans(1);
 ```
 
-- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\n[the power goes off]\n[the power comes back, and xv6 starts again]\na holds 0 bytes\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. The six bytes are lost: the header on the disk was cleared before the blocks were home, so the next start found nothing to replay. Clear the header after `install_trans(1);`, not before it. [expects "a holds 6 bytes"]
 
 ### install_trans(0) (unpins what was never pinned)

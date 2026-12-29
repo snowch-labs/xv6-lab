@@ -9,8 +9,8 @@
     do_commit = 1;
     log.committing = 1;
     if(log.lh.n > 0)
-      printf("commit: %d blocks\n",
-        log.lh.n);
+      printf("commit: %d "
+        "blocks\n", log.lh.n);
   } else {
     printf("%d still busy\n",
       log.outstanding);
@@ -90,7 +90,7 @@
 ```
 
 - Output: `""` · End: The kernel did not reach the shell, so the page stopped it.
-- Hint (boot): The kernel did not start. xv6 did not reach the shell: an operation as it started never committed, and the next ones waited for room for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?
+- Hint (boot): The kernel did not start. xv6 did not reach the shell: an operation as it started never committed, and the next ones waited in `begin_op()` for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?
 
 ### line 3 deleted
 
@@ -220,7 +220,7 @@
 ```
 
 - Output: `"panic: log_write outside of trans\n"` · End: The kernel stopped with a panic: `log_write outside of trans`.
-- Hint (panic): The kernel stopped with a panic. The kernel stopped. Does line 2 still take this operation away, and does the `if` test `log.outstanding == 0`?
+- Hint (panic): The kernel stopped with a panic. It says `log_write outside of trans`: `log.outstanding` fell below 1 while an operation was still writing. Does line 2 take away 1 from it, once, for this operation?
 
 ### line 3 twice
 
@@ -526,7 +526,7 @@
 ```
 
 - Output: `""` · End: The kernel did not reach the shell, so the page stopped it.
-- Hint (boot): The kernel did not start. xv6 did not reach the shell: an operation as it started never committed, and the next ones waited for room for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?
+- Hint (boot): The kernel did not start. xv6 did not reach the shell: an operation as it started never committed, and the next ones waited in `begin_op()` for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?
 
 ### wakeup in both
 
@@ -599,5 +599,5 @@
 ```
 
 - Output: `""` · End: The kernel did not reach the shell, so the page stopped it.
-- Hint (boot): The kernel did not start. xv6 did not reach the shell: an operation as it started never committed, and the next ones waited for room for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?
+- Hint (boot): The kernel did not start. xv6 did not reach the shell: an operation as it started never committed, and the next ones waited in `begin_op()` for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?
 

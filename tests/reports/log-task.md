@@ -384,6 +384,81 @@
 - Shown: `"old\nxv6 kernel is booting\n\ninit: starting sh\nnew\nxv6 kernel is booting\n\ninit: starting sh\ntwo2\n2\n1024\n-1\nabcd\nxv6 kernel is booting\n\ninit: starting sh\nend"`
 - Hint (run): Not right yet. `cat a b` shows one word: one of the files stayed empty. Does `sys_write2` write both files, `f1` and then `f2`, each with its own `writei`? [expects "oldold"]
 
+### no inode locks
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   int r1 = writei(f1->ip, 1, p,
++     f1->off, n);
++   if(r1 > 0)
++     f1->off += r1;
++   int r2 = writei(f2->ip, 1, p,
++     f2->off, n);
++   if(r2 > 0)
++     f2->off += r2;
++   if(r1 != n || r2 != n)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- Hint (require, general): Almost. Output is right, but a `writei` runs without its inode locked. Another process may use the same file at the same time: lock it first, `ilock(f->ip)`, and let go after the write, `iunlock(f->ip)`. (goes to kernel/sysfile.c)
+
+### the second file not locked
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   ilock(f1->ip);
++   int r1 = writei(f1->ip, 1, p,
++     f1->off, n);
++   if(r1 > 0)
++     f1->off += r1;
++   iunlock(f1->ip);
++   int r2 = writei(f2->ip, 1, p,
++     f2->off, n);
++   if(r2 > 0)
++     f2->off += r2;
++   if(r1 != n || r2 != n)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- Hint (require, general): Almost. Output is right, but a `writei` runs without its inode locked. Another process may use the same file at the same time: lock it first, `ilock(f->ip)`, and let go after the write, `iunlock(f->ip)`. (goes to kernel/sysfile.c)
+
+### one writei in a loop (right)
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   struct file *fs[2] = {f1, f2};
++   int ok = 1;
++   for(int i = 0; i < 2; i++){
++     struct file *f = fs[i];
++     ilock(f->ip);
++     int r = writei(f->ip, 1, p,
++       f->off, n);
++     if(r > 0)
++       f->off += r;
++     iunlock(f->ip);
++     if(r != n)
++       ok = 0;
++   if(!ok)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- PASS: Done. Both files now change in one transaction: the power going off leaves both new, or both old, never one of each.
+
 ### user_src 0
 
 `kernel/sysfile.c`:
