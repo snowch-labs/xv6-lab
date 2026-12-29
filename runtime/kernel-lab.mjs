@@ -137,9 +137,29 @@ export const LAYOUT = `#include "types.h"
 unsigned long inspect_layout[] = {sizeof(struct proc), AT(state), AT(parent), AT(pid), AT(sz), AT(pagetable), AT(name), NPROC};
 `;
 export function readLayout(object) {
+  const n = readArray(object, 'inspect_layout', 8);
+  return {size: n[0], state: n[1], parent: n[2], pid: n[3], sz: n[4], pagetable: n[5], name: n[6], nproc: n[7]};
+}
+
+// What the worker needs to know of struct buf to keep its own copy of the disk: where a buffer's
+// block number and its bytes are, as the learner's headers lay them out.
+export const DISK_LAYOUT = `#include "types.h"
+#include "param.h"
+#include "spinlock.h"
+#include "sleeplock.h"
+#include "fs.h"
+#include "buf.h"
+unsigned long disk_layout[] = {(unsigned long)&((struct buf *)0)->blockno, (unsigned long)&((struct buf *)0)->data, BSIZE};
+`;
+export function readDiskLayout(object) {
+  const [blockno, data, size] = readArray(object, 'disk_layout', 3);
+  return {blockno, data, size};
+}
+
+// The first `count` words of the array `name` in a compiled object's .data.
+function readArray(object, name, count) {
   const b = new Uint8Array(object), v = new DataView(b.buffer, b.byteOffset, b.byteLength), u64 = o => Number(v.getBigUint64(o, true));
-  const at = u64(40), size = v.getUint16(58, true), names = at + v.getUint16(62, true) * size;
-  const name = o => { let s = u64(names + 24) + v.getUint32(o, true), e = s; while (b[e]) e++; return new TextDecoder().decode(b.subarray(s, e)); };
+  const at = u64(40), size = v.getUint16(58, true);
   // The array is where its symbol says: its section, and its place in that section.
   const sections = Array.from({length: v.getUint16(60, true)}, (_, i) => at + i * size);
   const table = sections.find(o => v.getUint32(o + 4, true) === 2);
@@ -147,12 +167,11 @@ export function readLayout(object) {
   const strings = u64(sections[v.getUint32(table + 40, true)] + 24);
   for (let e = u64(table + 24); e < u64(table + 24) + u64(table + 32); e += 24) {
     let s = strings + v.getUint32(e, true), t = s; while (b[t]) t++;
-    if (new TextDecoder().decode(b.subarray(s, t)) !== 'inspect_layout') continue;
+    if (new TextDecoder().decode(b.subarray(s, t)) !== name) continue;
     const base = u64(sections[v.getUint16(e + 6, true)] + 24) + u64(e + 8);
-    const n = [0, 1, 2, 3, 4, 5, 6, 7].map(k => u64(base + 8 * k));
-    return {size: n[0], state: n[1], parent: n[2], pid: n[3], sz: n[4], pagetable: n[5], name: n[6], nproc: n[7]};
+    return Array.from({length: count}, (_, k) => u64(base + 8 * k));
   }
-  throw new Error('the layout object has no inspect_layout');
+  throw new Error(`the layout object has no ${name}`);
 }
 
 const STATES = ['unused', 'sleeping', 'runnable', 'running', 'zombie'];

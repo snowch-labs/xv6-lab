@@ -37,7 +37,7 @@ jobs:
           node src/shell/course-files.mjs out/site --no-runtime --check
           node -e '
             const list = require("./out/site/course-files.json"), names = new Set(list.files.map(file => file.path));
-            for (const name of ["index.html", ...["frame.html", "worker.mjs", "kernel.bin", "fs.bin", "tcc.wasm"].map(name => "runtime/v0.0.10/" + name)])
+            for (const name of ["index.html", ...["frame.html", "worker.mjs", "kernel.bin", "fs.bin", "tcc.wasm"].map(name => "runtime/v0.0.11/" + name)])
               if (!names.has(name)) throw Error("course-files.json does not list " + name);
             console.log(`course-files.json: ${list.files.length} files, ${(list.bytes / 1e6).toFixed(1)} MB, runtime ${list.runtime}`);'
       - name: Saved in Settings, then every page and a program in a lesson without a connection
@@ -76,9 +76,9 @@ jobs:
         run: |
           set -eu
           base=https://snowch-labs.github.io/xv6-lab/
-          for path in '' processes/fork/ calls/task/ projects/starter/ projects/pipeline/ projects/watch/ projects/lock-count/ app/lesson.mjs app/lab.mjs app/project.mjs app/kernel-project.mjs runtime/v0.0.10/frame.html runtime/v0.0.10/NOTICE.html \
-              runtime/v0.0.10/tcc.wasm runtime/v0.0.10/kernel.bin runtime/v0.0.10/fs.bin runtime/v0.0.10/tcc-source.tar.gz \
-              runtime/v0.0.10/kernel-sources.json runtime/v0.0.10/kernel-objects.tar runtime/v0.0.10/kernel-lab.mjs runtime/v0.0.10/kernel-lines.mjs runtime/v0.0.10/network.mjs; do
+          for path in '' processes/fork/ calls/task/ projects/starter/ projects/pipeline/ projects/watch/ projects/lock-count/ app/lesson.mjs app/lab.mjs app/project.mjs app/kernel-project.mjs runtime/v0.0.11/frame.html runtime/v0.0.11/NOTICE.html \
+              runtime/v0.0.11/tcc.wasm runtime/v0.0.11/kernel.bin runtime/v0.0.11/fs.bin runtime/v0.0.11/tcc-source.tar.gz \
+              runtime/v0.0.11/kernel-sources.json runtime/v0.0.11/kernel-objects.tar runtime/v0.0.11/kernel-lab.mjs runtime/v0.0.11/kernel-lines.mjs runtime/v0.0.11/network.mjs; do
             for try in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "$base$path") && [ "$code" = 200 ] && break
               sleep 10
@@ -92,6 +92,6 @@ jobs:
           node -e '
             const list = require("./list.json"), names = new Set(list.files.map(file => file.path));
             if (list.runtime !== null) throw Error("course-files.json pins a runtime");
-            for (const name of ["index.html", "runtime/v0.0.10/frame.html", "runtime/v0.0.10/worker.mjs", "runtime/v0.0.10/kernel.bin", "runtime/v0.0.10/tcc.wasm"])
+            for (const name of ["index.html", "runtime/v0.0.11/frame.html", "runtime/v0.0.11/worker.mjs", "runtime/v0.0.11/kernel.bin", "runtime/v0.0.11/tcc.wasm"])
               if (!names.has(name)) throw Error("course-files.json does not list " + name);
             console.log(`200 course-files.json: ${list.files.length} files, ${(list.bytes / 1e6).toFixed(1)} MB`);'

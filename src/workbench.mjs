@@ -285,7 +285,7 @@ export function mountWorkbench(root, {focus, fix, kernel, on = {}, childStops = 
     say(kernelWords(result));
     drawEditor();
     await on.ended?.(result, ask);
-    return result.end.shell ? 'done' : result.end.timeout || result.end.boot ? 'timed-out' : 'program-failed';
+    return result.end.shell ? 'done' : result.end.timeout || result.end.boot || result.end.again ? 'timed-out' : 'program-failed';
   }
   const run = () => work(async (ask, stage) => {
     const part = kernel?.(here);

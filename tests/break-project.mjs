@@ -40,7 +40,7 @@ const report = await page.evaluate(async function (list) {
   const {buildHint, check} = await import(new URL('check.mjs', root));
   const {buildHelp, endHelp} = await import(new URL('messages.mjs', root));
   const {steps} = JSON.parse(document.querySelector('[data-lesson-data]').textContent);
-  const frame = openRuntimeFrame(new URL('runtime/v0.0.10/', new URL('../../', location.href)).href, {title: 'runtime'});
+  const frame = openRuntimeFrame(new URL('runtime/v0.0.11/', new URL('../../', location.href)).href, {title: 'runtime'});
   await frame.ready;
   await frame.call('start');
   const out = [];
@@ -96,7 +96,7 @@ async function kernelProject() {
     const root = new URL('../../app/', location.href);
     const {openRuntimeFrame} = await import(new URL('shell/runtime-frame.mjs', root));
     const {labVerdict} = await import(new URL('lab-check.mjs', root));
-    const frame = openRuntimeFrame(new URL('runtime/v0.0.10/', new URL('../../', location.href)).href, {title: 'runtime'});
+    const frame = openRuntimeFrame(new URL('runtime/v0.0.11/', new URL('../../', location.href)).href, {title: 'runtime'});
     await frame.ready;
     await frame.call('start');
     const out = [];

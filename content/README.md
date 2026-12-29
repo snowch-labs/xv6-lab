@@ -208,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, Chapter 13's counts the free blocks of the disk from its bitmap, in `freeblocks()`, for a system call that comes ready-made, Chapter 15's writes the part of `exec()` that tests the magic number and loads each segment, which broken copies of `echo` and a copy of a program with a larger BSS test, Chapter 16's finishes the network card driver, `e1000_transmit()` and `e1000_recv()`, which the host tests with 20 pings, once round both rings, Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps, and Chapter 18's finishes the chapter's small UDP: `udp_rx()` puts each datagram into its port's queue, and `sys_recv()` waits for one and takes the oldest. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, Chapter 13's counts the free blocks of the disk from its bitmap, in `freeblocks()`, for a system call that comes ready-made, Chapter 14's writes a system call `write2` that changes two files in one transaction, which the check tests by turning the power off in the middle, Chapter 15's writes the part of `exec()` that tests the magic number and loads each segment, which broken copies of `echo` and a copy of a program with a larger BSS test, Chapter 16's finishes the network card driver, `e1000_transmit()` and `e1000_recv()`, which the host tests with 20 pings, once round both rings, Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps, and Chapter 18's finishes the chapter's small UDP: `udp_rx()` puts each datagram into its port's queue, and `sys_recv()` waits for one and takes the oldest. A chapter is not ready without its task. The projects come with the parts
 that need them: Parts 1 to 4 have one each, below. The projects of Parts 3 and 4 are kernel projects.
 
 ## How to write a project
@@ -298,6 +298,28 @@ fits. Any hint can name
 says what it says; otherwise the page's own words do. A build error names its file and line, and
 the page opens that file there.
 
+### The power going off, and a reboot
+
+From runtime v0.0.11 a lab's commands, and a kernel lesson's, can turn the power off and boot xv6
+again on the same disk, as Chapter 14 does for the log. The emulator keeps its disk to itself, so in
+a lab that reboots, the runtime stops at each call of the kernel's `virtio_disk_rw(b, 1)` and copies
+the block into a disk of its own; the next boot starts from that copy. xv6 writes every block of the
+disk there, and keeps the buffer locked until the disk is done.
+
+| Command | What happens |
+| --- | --- |
+| `{line: 'save', writes: n}` | The shell runs `save`. The kernel may write `n` blocks to the disk, and the power goes off as it starts the next. A command that ends first ends as any other |
+| `{reboot: {}}` | The power goes off, if it is still on, and comes back: the same kernel starts on the disk as its writes left it, and the step ends at the shell's prompt. `{reboot: {writes: n}}` lets that start write `n` blocks, and the power goes off at the next |
+
+A reboot may follow a command that ended at the shell, one that the power cut short, or one that
+ended with a panic. Its `expect` is what the kernel printed as it started, without `xv6 kernel is
+booting` and `init: starting sh`: the lines of a part's `printf`, such as the replay's. A command that
+the power cut short is checked by what it printed until then; one that ended with a panic, before a
+reboot, passes only when its output, the panic's line too, is its `expect`. Output marks each reboot in
+the page's own words, `[the power goes off]` and `[the power comes back, and xv6 starts again]`
+(`src/lab-check.mjs`), wherever the power went off. A start that never reaches the shell is the stage `boot`, with `command:
+'reboot'`. A lab without these commands runs as before, with no stops.
+
 ### The network card and the host
 
 From runtime v0.0.10 the machine has a network card, as QEMU's `virt` machine has one for MIT's
@@ -345,7 +367,7 @@ guess, run, see why, fix.
 
 - **The part is the course's copy.** xv6's lines are often wider than 33 characters. `from` is
   xv6's text, exactly, and the part is the same code in lines of at most 33 characters, with
-  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/interrupts/parts.mjs` Chapter 10's, `content/switching/parts.mjs` Chapter 11's, `content/locks/parts.mjs` Chapter 12's, `content/file-system/parts.mjs` Chapter 13's, `content/loading/parts.mjs` Chapter 15's, `content/network-card/parts.mjs` Chapter 16's, `content/ping/parts.mjs` Chapter 17's, and `content/udp/parts.mjs` Chapter 18's). The build stops
+  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/interrupts/parts.mjs` Chapter 10's, `content/switching/parts.mjs` Chapter 11's, `content/locks/parts.mjs` Chapter 12's, `content/file-system/parts.mjs` Chapter 13's, `content/log/parts.mjs` Chapter 14's, `content/loading/parts.mjs` Chapter 15's, `content/network-card/parts.mjs` Chapter 16's, `content/ping/parts.mjs` Chapter 17's, and `content/udp/parts.mjs` Chapter 18's). The build stops
   when `from` is not in the file exactly once.
 - **The kernel prints what the learner cannot see.** A register or a field shows with a kernel
   `printf` in the part. A test such as `p->name[0] == 'l'` or `p->pid == 3` keeps the lines to the

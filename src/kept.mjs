@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The part of Settings that saves the course for use without a connection, with this course's
 // words (save-words.mjs). The course pins no runtime: the trial runtime's files stand in its own
-// folder, runtime/v0.0.10/, so they are course files like the lessons. One copy holds them all
+// folder, runtime/v0.0.11/, so they are course files like the lessons. One copy holds them all
 // (shell/course-copy.mjs), course-files.json lists them, and sw.js reads the copy. The runtime's
 // frame is a page in that folder, so the copy serves it and every file that it loads.
 import {mountCourseCopy} from './shell/course-copy.mjs';

@@ -31,7 +31,7 @@ await build(site);
 const list = JSON.parse(fs.readFileSync(path.join(site, 'course-files.json')));
 assert.equal(list.runtime, null);
 for (const name of ['frame.html', 'frame.mjs', 'worker.mjs', 'kernel.bin', 'fs.bin', 'tcc.wasm', 'riscv_emu_rust_wasm_bg.wasm'])
-  assert.ok(list.files.some(file => file.path === `runtime/v0.0.10/${name}`), `course-files.json lists runtime/v0.0.10/${name}; run tools/runtime-assets.sh first`);
+  assert.ok(list.files.some(file => file.path === `runtime/v0.0.11/${name}`), `course-files.json lists runtime/v0.0.11/${name}; run tools/runtime-assets.sh first`);
 ok(`course-files.json lists ${list.files.length} files, the trial runtime's among them, with "runtime": null`);
 
 // A static server like serve.mjs. While `online` is false it ends every connection at once.
@@ -93,8 +93,8 @@ try {
   const task = await context.newPage();
   await task.goto(BASE + TASK);
   await task.waitForFunction(() => window.courseCopyReady, null, {timeout: MINUTE});
-  await task.locator('iframe[src*="runtime/v0.0.10/frame.html"]').waitFor({state: 'attached', timeout: MINUTE});
-  const early = task.frames().find(frame => frame.url().includes('/runtime/v0.0.10/frame.html'));
+  await task.locator('iframe[src*="runtime/v0.0.11/frame.html"]').waitFor({state: 'attached', timeout: MINUTE});
+  const early = task.frames().find(frame => frame.url().includes('/runtime/v0.0.11/frame.html'));
   await early.waitForFunction(() => window.courseCopyReady, null, {timeout: 20_000}).catch(() => {});
   cut();
   await task.locator('[data-run]').click();
@@ -129,7 +129,7 @@ try {
   await other.waitForFunction(() => (document.querySelector('[data-output]')?.textContent ?? '').trim().length > 0, null, {timeout: 4 * MINUTE});
   report.runMs = Date.now() - ran;
   report.output = (await other.textContent('[data-output]')).trim();
-  const frame = await other.evaluate(() => document.querySelector('iframe[src*="runtime/v0.0.10/frame.html"]')?.src ?? null);
+  const frame = await other.evaluate(() => document.querySelector('iframe[src*="runtime/v0.0.11/frame.html"]')?.src ?? null);
   assert.ok(frame, 'the runtime frame is on the page');
   await other.screenshot({path: path.join(SHOTS, 'offline-3-lesson.png')});
   ok(`lesson ${LESSON} compiles and runs its program from the saved copy: ${JSON.stringify(report.output)}`);

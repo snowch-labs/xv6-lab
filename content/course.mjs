@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 13 and 15 to 18 are written, and the projects of Parts 1 to 4.
+// The course's contents, in order. Chapters 1 to 18 are written, and the projects of Parts 1 to 4.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -87,6 +87,11 @@ import bitmap from './file-system/bitmap.mjs';
 import indirect from './file-system/indirect.mjs';
 import truncate from './file-system/truncate.mjs';
 import fileSystemTask from './file-system/task.mjs';
+import logRoom from './log/log-room.mjs';
+import logLast from './log/log-last.mjs';
+import logHeader from './log/log-header.mjs';
+import logReplay from './log/log-replay.mjs';
+import logTask from './log/task.mjs';
 import elfHeader from './loading/elf-header.mjs';
 import bss from './loading/bss.mjs';
 import execStack from './loading/exec-stack.mjs';
@@ -118,7 +123,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapter 13, the first of Part 5, on the file system on disk, and Chapter 15, on loading a program. Of Part 6, the network, Chapters 16 to 18 are ready: a network card driver, answering a ping, and short messages, called UDP datagrams.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapters 13 to 15, all of Part 5: the file system on disk, the log that keeps it whole, and loading a program. Of Part 6, the network, Chapters 16 to 18 are ready: a network card driver, answering a ping, and short messages, called UDP datagrams.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -228,6 +233,14 @@ const course = {
     lead: 'A file is kept on the disk in blocks, with records that say which blocks are whose. Here you change xv6 to see each of those records at work: the superblock that maps the disk, the cache that keeps blocks in memory, the inode that is read under its lock, a path followed name by name, the bitmap of used blocks, the list block of a large file, and the blocks that a file gives back.',
     lessons: [superblock, blockCache, inodeLock, pathNames, bitmap, indirect, truncate],
     task: fileSystemTask,
+  }, {
+    number: 14,
+    folder: 'log',
+    title: 'The log',
+    summary: 'Keep the disk whole when the machine stops in the middle of a change.',
+    lead: 'A change to a file writes several blocks of the disk, and the power can go off between any two. Here you change xv6\u2019s log, and turn the power off in the middle of a change, to see how it keeps the disk whole: the room that each operation reserves, the commit that waits for the last one, the header that makes a commit count, and the replay as xv6 starts.',
+    lessons: [logRoom, logLast, logHeader, logReplay],
+    task: logTask,
   }, {
     number: 15,
     folder: 'loading',

@@ -17,7 +17,7 @@ import {buildExercise} from './workbench/build.js';
 import {replaceGuestFile} from './workbench/filesystem.js';
 import {readElf} from './workbench/elf.js';
 import {buildKernel, compile as compileC, prepare as withHeaders} from './kernel-build.mjs';
-import {addFile, stubs, explainPanic, symbolsOf, LAYOUT, readLayout, processes, mappings} from './kernel-lab.mjs';
+import {addFile, stubs, explainPanic, symbolsOf, LAYOUT, readLayout, DISK_LAYOUT, readDiskLayout, processes, mappings} from './kernel-lab.mjs';
 import {Host, GUEST, describe, hex, fromHex} from './network.mjs';
 
 const FILES = {
@@ -277,13 +277,41 @@ function pump(machine) {
   }
 }
 
+// The machine's disk, as its writes left it. The emulator keeps the disk to itself, so for a lab that
+// turns the power off and on (`reboot`), the machine stops at each call of the kernel's
+// virtio_disk_rw(b, write), and a write's block goes into machine.disk as well: xv6 writes every
+// block through it, and the buffer stays locked until the disk is done. The next boot starts from
+// machine.disk. With machine.off (a number), that many more blocks may be written: the power goes off
+// as the kernel starts the next write, which never reaches the disk. Returns true when it went off.
+function runChunk(machine) {
+  const {vm, keep} = machine;
+  if (!keep) { vm.run_cycles(CHUNK); return false; }
+  for (let left = CHUNK; left > 0;) {
+    const stopped = vm.run_until_breakpoints(keep.stop, left);
+    left -= vm.last_cycles();
+    if (!stopped) return false;
+    if (!(vm.read_register(11) & 0xffffffffn)) continue;   // a read
+    if (machine.off === 0) return true;
+    const flag = new Uint8Array(1), word = at => vm.load_doubleword(BigInt(at), flag);
+    const b = Number(vm.read_register(10)), at = b + keep.blockno, block = Number((word(at - at % 8) >> BigInt(at % 8 * 8)) & 0xffffffffn), bytes = new Uint8Array(keep.size);
+    for (let i = 0; i < keep.size; i += 8) new DataView(bytes.buffer).setBigUint64(i, word(b + keep.data + i), true);
+    if (flag[0] || (block + 1) * keep.size > machine.disk.length) throw refused('failed', 'A block that the kernel wrote could not be read');
+    machine.disk.set(bytes, block * keep.size);
+    machine.writes++;
+    if (machine.off) machine.off--;
+  }
+  return false;
+}
+
 // Runs the machine until the shell's prompt shows after `from` characters of output, the kernel
-// panics, the limit (emulated cycles) is spent, or `done(frames)` says that the step is done.
-// Returns {out, end, frames}.
+// panics, the limit (emulated cycles) is spent, the power goes off (runChunk), or `done(frames)`
+// says that the step is done. Returns {out, end, frames}.
 async function untilPrompt(machine, limit, done = null) {
-  const {vm} = machine, start = machine.out.length;
+  const start = machine.out.length;
   for (let spent = 0; ; spent += CHUNK) {
-    try { vm.run_cycles(CHUNK); } catch (error) {
+    const {vm} = machine;
+    let off;
+    try { off = runChunk(machine); } catch (error) {
       if (!(error instanceof WebAssembly.RuntimeError)) throw error;
       poisoned = true; machine.broken = true;
       return {out: machine.out.slice(start), end: {broke: true}, frames: machine.frames};
@@ -291,6 +319,7 @@ async function untilPrompt(machine, limit, done = null) {
     machine.out += text(vm);
     pump(machine);
     const out = machine.out.slice(start), frames = machine.frames;
+    if (off) { machine.off = null; return {out, end: {off: true, writes: machine.writes}, frames}; }
     if (/panic: [^\n]*\n/.test(out)) { machine.broken = true; return {out, end: {panic: explainPanic(out, machine.symbols, machine.lines)}, frames}; }
     if (done) { if (done(frames)) return {out, end: {prompt: true, answered: true}, frames}; }
     else if (out.endsWith(PROMPT)) return {out: out.slice(0, -PROMPT.length), end: {prompt: true}, frames};
@@ -299,8 +328,11 @@ async function untilPrompt(machine, limit, done = null) {
   }
 }
 
-async function typeLine(machine, line, limit) {
+// `writes`: the kernel may write that many blocks to the disk, and the power goes off as it starts the
+// next, if the command has not ended by then (a lab with a reboot).
+async function typeLine(machine, line, limit, writes) {
   machine.frames = [];
+  machine.writes = 0; machine.off = writes ?? null;
   for (const c of line + '\n') machine.vm.put_input(c.charCodeAt(0));
   const got = await untilPrompt(machine, limit);
   // The shell echoes what was typed: the transcript shows it once, as the command.
@@ -345,6 +377,22 @@ async function netStep(machine, step, limit) {
   return {command, step, out: got.frames.map(f => `${f.from}: ${f.text}\n`).join(''), console: got.out, frames: got.frames, end: got.end};
 }
 
+// A reboot: the power goes off, and comes on again. The machine stops where it is, at the shell, after a
+// panic or where the power went off, and the same kernel boots on its disk as its writes left it
+// (runChunk). {reboot: {writes}}: this boot may write `writes` blocks, and the power goes off at the next.
+// The step ends at the shell's prompt; its `out` is what the kernel printed as it started.
+async function reboot(machine, step, limit) {
+  const args = step.reboot === true ? {} : step.reboot ?? {};
+  if (!poisoned) machine.vm.free();
+  const vm = WasmRiscv.new();
+  vm.setup_program(new Uint8Array(machine.image));
+  vm.setup_filesystem(new Uint8Array(machine.disk));
+  Object.assign(machine, {vm, broken: false, host: new Host(), frames: [], writes: 0, off: args.writes ?? null});
+  const got = await untilPrompt(machine, limit);
+  return {command: 'reboot', reboot: args, out: got.out, end: got.end, frames: []};
+}
+const isReboot = command => typeof command === 'object' && command !== null && 'reboot' in command;
+
 async function labBuild({files = {}, programs = [], commands = [], limit = 600}) {
   await loadLab();
   lab?.vm.free(); lab = null;
@@ -371,21 +419,36 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   const vm = WasmRiscv.new();
   vm.setup_program(new Uint8Array(built.image));
   vm.setup_filesystem(disk);
-  const machine = {vm, out: '', symbols: symbolsOf(built.image), lines: built.lines, host: new Host(), frames: []}, start = performance.now();
+  const machine = {vm, out: '', image: built.image, symbols: symbolsOf(built.image), lines: built.lines, host: new Host(), frames: [], writes: 0, off: null}, start = performance.now();
   // For the inspector: struct proc as the learner's headers lay it out. Without it, the rest still works.
   try {
     const helper = {...kernelFiles, 'kernel/inspect-layout.c': LAYOUT};
     machine.layout = readLayout((await compileC(compilerModule ??= await WebAssembly.compile(assets.compiler), 'kernel/inspect-layout.c', withHeaders('kernel/inspect-layout.c', helper))).bytes);
   } catch { machine.layout = null; }
+  // A lab that turns the power off and on keeps a copy of the disk (runChunk).
+  if (commands.some(c => isReboot(c) || (typeof c === 'object' && c !== null && 'writes' in c))) {
+    try {
+      const helper = {...kernelFiles, 'kernel/disk-layout.c': DISK_LAYOUT};
+      const layout = readDiskLayout((await compileC(compilerModule, 'kernel/disk-layout.c', withHeaders('kernel/disk-layout.c', helper))).bytes);
+      const rw = machine.symbols.find(s => s.name === 'virtio_disk_rw');
+      if (!rw) throw Error('no virtio_disk_rw');
+      machine.keep = {...layout, stop: new BigUint64Array([BigInt(rw.value)])};
+      machine.disk = new Uint8Array(disk);
+    } catch (error) { vm.free(); throw refused('no-disk', `The disk cannot be kept for a reboot: ${error.message}`); }
+  }
   const boot = await untilPrompt(machine, limit * 1e6);
   const transcript = [];
-  if (boot.end.prompt) for (const command of commands) {
-    const got = typeof command === 'string' ? {command, ...await typeLine(machine, command, limit * 1e6)} : await netStep(machine, command, limit * 1e6);
+  // A command may end with a panic, or with the power going off, when a reboot comes next.
+  if (boot.end.prompt) for (const [i, command] of commands.entries()) {
+    const got = typeof command === 'string' ? {command, ...await typeLine(machine, command, limit * 1e6)}
+      : isReboot(command) ? await reboot(machine, command, limit * 1e6)
+      : 'line' in command ? {command: command.line, writes: command.writes, ...await typeLine(machine, command.line, limit * 1e6, command.writes)}
+      : await netStep(machine, command, limit * 1e6);
     transcript.push(got);
-    if (!got.end.prompt) break;
+    if (!got.end.prompt && !((got.end.panic || got.end.off) && isReboot(commands[i + 1]) && !poisoned)) break;
   }
   const last = transcript.at(-1)?.end ?? boot.end;
-  if (last.prompt) lab = machine; else if (!poisoned) vm.free();
+  if (last.prompt) lab = machine; else if (!poisoned) machine.vm.free();
   return {ok: true, compiled: built.compiled, warnings: built.messages, boot, transcript, ms: Math.round(performance.now() - start)};
 }
 
