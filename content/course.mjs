@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 12 and 17 are written, and the projects of Parts 1 to 3.
+// The course's contents, in order. Chapters 1 to 13 and 17 are written, and the projects of Parts 1 to 3.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -79,6 +79,14 @@ import lockChannel from './locks/lock-channel.mjs';
 import lockOrder from './locks/lock-order.mjs';
 import lockPipe from './locks/lock-pipe.mjs';
 import locksTask from './locks/task.mjs';
+import superblock from './file-system/superblock.mjs';
+import blockCache from './file-system/block-cache.mjs';
+import inodeLock from './file-system/inode-lock.mjs';
+import pathNames from './file-system/path-names.mjs';
+import bitmap from './file-system/bitmap.mjs';
+import indirect from './file-system/indirect.mjs';
+import truncate from './file-system/truncate.mjs';
+import fileSystemTask from './file-system/task.mjs';
 import frameAddresses from './ping/frame-addresses.mjs';
 import whoHas from './ping/who-has.mjs';
 import headerChecksum from './ping/header-checksum.mjs';
@@ -93,7 +101,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks. So is Chapter 13, the first of Part 5, on the file system on disk. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -195,6 +203,14 @@ const course = {
     lead: 'Many processes run the same kernel, and change the same records. Here you change xv6\u2019s locks to see what each part of them is for: the swap that claims a lock, interrupts kept off, a change seen whole, a lock to hold while waiting, the channel of a wakeup, one order of locks, and the pipe\u2019s lock.',
     lessons: [lockOwner, lockNesting, lockWhole, lockSleep, lockChannel, lockOrder, lockPipe],
     task: locksTask,
+  }, {
+    number: 13,
+    folder: 'file-system',
+    title: 'The file system on disk',
+    summary: 'Find a file\u2019s bytes on the disk, block by block.',
+    lead: 'A file is kept on the disk in blocks, with records that say which blocks are whose. Here you change xv6 to see each of those records at work: the superblock that maps the disk, the cache that keeps blocks in memory, the inode that is read under its lock, a path followed name by name, the bitmap of used blocks, the list block of a large file, and the blocks that a file gives back.',
+    lessons: [superblock, blockCache, inodeLock, pathNames, bitmap, indirect, truncate],
+    task: fileSystemTask,
   }, {
     number: 17,
     folder: 'ping',
