@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 13, 15, 16 and 17 are written, and the projects of Parts 1 to 4.
+// The course's contents, in order. Chapters 1 to 13 and 15 to 18 are written, and the projects of Parts 1 to 4.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -103,6 +103,11 @@ import whoHas from './ping/who-has.mjs';
 import headerChecksum from './ping/header-checksum.mjs';
 import echoReply from './ping/echo-reply.mjs';
 import pingTask from './ping/task.mjs';
+import udpHeader from './udp/udp-header.mjs';
+import udpDatagram from './udp/udp-datagram.mjs';
+import udpPort from './udp/udp-port.mjs';
+import udpLost from './udp/udp-lost.mjs';
+import udpTask from './udp/task.mjs';
 import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 import watch from './projects/watch.mjs';
@@ -113,7 +118,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapter 13, the first of Part 5, on the file system on disk, and Chapter 15, on loading a program. Of Part 6, the network, Chapters 16 and 17 are ready: a network card driver, and answering a ping.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapter 13, the first of Part 5, on the file system on disk, and Chapter 15, on loading a program. Of Part 6, the network, Chapters 16 to 18 are ready: a network card driver, answering a ping, and short messages, called UDP datagrams.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -247,6 +252,14 @@ const course = {
     lead: 'Another machine on the wire asks questions, and the kernel answers them. Here you change xv6\u2019s network code to see where a frame goes, which machine answers an ARP request, when an IP header needs a new checksum, and which ICMP messages get an echo back.',
     lessons: [frameAddresses, whoHas, headerChecksum, echoReply],
     task: pingTask,
+  }, {
+    number: 18,
+    folder: 'udp',
+    title: 'Short messages',
+    summary: 'Let programs send and receive short messages, called UDP datagrams, through the kernel.',
+    lead: 'A program can send a short message, a UDP datagram, to a port of another machine, and wait for the ones that come to its own port. Here the kernel gets a small UDP, ready-made, and you change it to see each part: the header and its ports, one datagram for each send, the queue that the port picks, and what is lost when no one can take a datagram.',
+    lessons: [udpHeader, udpDatagram, udpPort, udpLost],
+    task: udpTask,
   }],
 };
 
