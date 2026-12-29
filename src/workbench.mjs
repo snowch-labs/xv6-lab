@@ -276,7 +276,7 @@ export function mountWorkbench(root, {focus, fix, kernel, on = {}, childStops = 
       return 'build-failed';
     }
     failed = false;
-    const result = kernelResult(reply);
+    const result = kernelResult(reply, part);
     if (result.end.stopped) return halted();
     ran = source;
     shown = reported = true; tried.add(source); stale(false);

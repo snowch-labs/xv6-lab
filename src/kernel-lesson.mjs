@@ -33,11 +33,13 @@ const MOST = 4000;
 // The run of a kernel that built, as the page shows it: {out, cut, end, reply}. `end` is one of
 // {shell: true} (every command ran, and the shell came back), {panic}, {boot: 'timeout'} (the
 // kernel did not reach the shell), {timeout, command} (a command did not end), {stopped: true},
-// {broke: true}.
-export function kernelResult(reply) {
+// {broke: true}. A part with `boot: true` shows what the kernel printed as it started also when it
+// reached the shell, before the commands' output: the lessons of Chapter 9 print from main().
+export function kernelResult(reply, part = {}) {
   const {boot, transcript = []} = reply, last = transcript.at(-1);
   // Before the shell, the console shows what the kernel printed as it started.
-  let out = boot.end.prompt ? transcript.map(run => run.out).join('') : boot.out.replace(/^\n*xv6 kernel is booting\n\n/, '');
+  const started = boot.out.replace(/^\n*xv6 kernel is booting\n\n/, '');
+  let out = boot.end.prompt ? (part.boot ? started : '') + transcript.map(run => run.out).join('') : started;
   const ended = boot.end.prompt ? last?.end ?? {prompt: true} : boot.end;
   const end = ended.prompt ? {shell: true} : ended.panic ? {panic: ended.panic} : ended.stopped ? {stopped: true} : ended.broke ? {broke: true}
     : boot.end.prompt ? {timeout: true, command: last.command} : {boot: 'timeout'};

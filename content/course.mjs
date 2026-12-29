@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 8 are written, and the projects of Parts 1 and 2.
+// The course's contents, in order. Chapters 1 to 9 are written, and the projects of Parts 1 and 2.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -53,6 +53,12 @@ import kernelMap from './page-tables/kernel-map.mjs';
 import trampoline from './page-tables/trampoline.mjs';
 import copyLesson from './page-tables/copy.mjs';
 import pageTablesTask from './page-tables/task.mjs';
+import noProcess from './boot/no-process.mjs';
+import stackLesson from './boot/stack.mjs';
+import pagingOn from './boot/paging-on.mjs';
+import allocator from './boot/allocator.mjs';
+import firstProcess from './boot/first-process.mjs';
+import bootTask from './boot/task.mjs';
 import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 
@@ -61,7 +67,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 and 8, the first optional chapters inside the kernel.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -131,6 +137,14 @@ const course = {
     lead: 'Each process has addresses of its own, and its page table turns each one into a place in the machine\u2019s memory. Here you change xv6 to see how an address is cut into parts, how a walk follows the table, which bits let a program use a page, what the kernel maps for itself, and how it copies a program\u2019s bytes page by page.',
     lessons: [split, walkLesson, guard, kernelMap, trampoline, copyLesson],
     task: pageTablesTask,
+  }, {
+    number: 9,
+    folder: 'boot',
+    title: 'Starting the kernel',
+    summary: 'Follow xv6 from its first instruction to its first process.',
+    lead: 'Before any program runs, the kernel sets itself up. Here you change xv6 to see each step as it starts: what runs before any process, the stack that C needs, the moment paging turns on, where pages come from, and how the first process is made by hand.',
+    lessons: [noProcess, stackLesson, pagingOn, allocator, firstProcess],
+    task: bootTask,
   }],
 };
 

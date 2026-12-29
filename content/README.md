@@ -208,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, and Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, and Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`. A chapter is not ready without its task. The projects come with the parts
 that need them: Parts 1 and 2 have one each, below.
 
 ## How to write a project
@@ -326,7 +326,7 @@ guess, run, see why, fix.
 
 - **The part is the course's copy.** xv6's lines are often wider than 33 characters. `from` is
   xv6's text, exactly, and the part is the same code in lines of at most 33 characters, with
-  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, and `content/page-tables/parts.mjs` Chapter 8's). The build stops
+  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, and `content/boot/parts.mjs` Chapter 9's). The build stops
   when `from` is not in the file exactly once.
 - **The kernel prints what the learner cannot see.** A register or a field shows with a kernel
   `printf` in the part. A test such as `p->name[0] == 'l'` or `p->pid == 3` keeps the lines to the
@@ -343,7 +343,7 @@ guess, run, see why, fix.
 
 | Field | What it holds |
 | --- | --- |
-| `kernel` | The example’s part: `{file, from, programs, commands, limit}`. `program` is the part as the lesson shows it. `programs` and `commands` are as in a lab |
+| `kernel` | The example’s part: `{file, from, programs, commands, limit, boot}`. `program` is the part as the lesson shows it. `programs` and `commands` are as in a lab. With `boot: true`, Output also shows what the kernel printed as it started, before the shell: the lines that Chapter 9's examples print from `main()`, and `init: starting sh`. Without it, a kernel that reaches the shell shows only what its commands printed |
 | `fix.lab` | The program to fix’s part: `{file, from, programs, commands, limit, expect, require, hints}`, as in a lab. `fix.program` is the part as given, `fix.solution` changes it as in any lesson, and `fix.pass` is what the page says when it is right |
 
 `tests/break-answer.mjs` reports a kernel lesson too: its report starts with the run of the example
