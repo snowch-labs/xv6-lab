@@ -59,6 +59,8 @@ export default {
     ['holding(&tickslock) in place of the test of lk', edit(answer, PROC, [NOW_IF, '  if(holding(&tickslock))\n    return ticks;\n'])],
     ['the test of lk, with != and two ifs', edit(answer, PROC, [NOW_IF + GET, '  if(lk != &tickslock)\n    acquire(&tickslock);\n  t = ticks;\n  if(lk != &tickslock)\n    release(&tickslock);\n  return t;\n'])],
     ['the test of lk, with != and else', edit(answer, PROC, [NOW_IF + GET, '  if(lk != &tickslock){\n    acquire(&tickslock);\n    t = ticks;\n    release(&tickslock);\n  } else\n    t = ticks;\n  return t;\n'])],
+    ['the test of lk with !=, and return ticks after it', edit(answer, PROC, [NOW_IF + GET, '  if(lk != &tickslock){\n    acquire(&tickslock);\n    t = ticks;\n    release(&tickslock);\n    return t;\n  }\n  return ticks;\n'])],
+    ['the same, without the return in the if', edit(answer, PROC, [NOW_IF + GET, '  if(lk != &tickslock){\n    acquire(&tickslock);\n    t = ticks;\n    release(&tickslock);\n  }\n  return ticks;\n'])],
     ['inline, with no function of its own', edit(answer, PROC, [T0, '    if(lk == &tickslock)\n      t0 = ticks;\n    else {\n      acquire(&tickslock);\n      t0 = ticks;\n      release(&tickslock);\n    }\n'])],
     ['t0 read at the top, also when lk is p->lock', edit(answer, PROC, [T0, ''], ['  uint t0 = 0;\n', '  uint t0 = now(lk);\n'])],
     ['the add after the if, also when lk is p->lock', edit(answer, PROC, [ADD + '  }\n}\n', '  }\n  lk->waited += now(lk) - t0;\n}\n'])],

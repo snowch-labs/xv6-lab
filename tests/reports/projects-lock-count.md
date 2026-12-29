@@ -2127,7 +2127,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### kernel/proc.c: lines 607 and 608 swapped
 
@@ -2183,7 +2183,7 @@
 ```
 
 - Shown: `"panic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### tickslock taken every time
 
@@ -2485,6 +2485,61 @@
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
 
+### the test of lk with !=, and return ticks after it
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk != &tickslock){
++     acquire(&tickslock);
++     t = ticks;
++     release(&tickslock);
++     return t;
++   return ticks;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### the same, without the return in the if
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk != &tickslock){
++     acquire(&tickslock);
++     t = ticks;
++     release(&tickslock);
++   return ticks;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
+
 ### inline, with no function of its own
 
 `kernel/proc.c`:
@@ -2539,7 +2594,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\ninit: starting sh\npanic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### the add after the if, also when lk is p->lock
 
@@ -2566,7 +2621,7 @@
 ```
 
 - Shown: `"panic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### t0 read after acquire(&p->lock)
 
@@ -2592,7 +2647,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### t0 read with p->lock held, inline
 
@@ -2620,7 +2675,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### both readings after the wait
 
@@ -2756,7 +2811,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### = in place of +=
 

@@ -142,10 +142,11 @@ const UNHELD = String.raw`${SLEEP}${IN}\brelease\s*${LK}\s*;(?:(?!\bacquire\s*${
 // In sleep(), from acquire(&p->lock) to the last acquire(lk): there p->lock is held, or lk is not.
 const AWAY = String.raw`${SLEEP}${IN}\bacquire\s*\(\s*&\s*p\s*->\s*lock\s*\)\s*;(?=${IN}\bacquire\s*${LK})(?:(?!\bacquire\s*${LK}(?!${IN}\bacquire\s*${LK}))(?!\n\})[^])*`;
 // A read of ticks that tickslock does not guard: not after acquire(&tickslock) with no release
-// between, and not in the branch of a test that lk is tickslock, or in the else of the opposite test.
+// between, and not in the branch of a test that lk is tickslock, or in the else of the opposite test,
+// or in the return after an `if(lk != &tickslock){ ... return ...; }` block.
 const TICKSLOCK_IS = String.raw`(?:\blk\s*==\s*&\s*tickslock\b|&\s*tickslock\s*==\s*lk\b|(?<!!\s*)\bholding\s*\(\s*&\s*tickslock\s*\))`;
 const TICKSLOCK_NOT = String.raw`(?:\blk\s*!=\s*&\s*tickslock\b|&\s*tickslock\s*!=\s*lk\b|!\s*holding\s*\(\s*&\s*tickslock\s*\))`;
-const BARE = String.raw`(?<!\bacquire\s*\(\s*&\s*tickslock\s*\)\s*;(?:(?!\brelease\s*\(\s*&\s*tickslock\s*\))[^])*)(?<!${TICKSLOCK_IS}\s*\)\s*\{?[^;{}]*)(?<!${TICKSLOCK_NOT}[^]{0,300}?\belse\s*\{?[^;{}]*)\bticks\b`;
+const BARE = String.raw`(?<!\bacquire\s*\(\s*&\s*tickslock\s*\)\s*;(?:(?!\brelease\s*\(\s*&\s*tickslock\s*\))[^])*)(?<!${TICKSLOCK_IS}\s*\)\s*\{?[^;{}]*)(?<!${TICKSLOCK_NOT}[^]{0,300}?\belse\s*\{?[^;{}]*)(?<!${TICKSLOCK_NOT}\s*\)\s*\{(?:(?!\n\})[^])*?\breturn\b[^;]*;\s*\}\s*return\s+)\bticks\b`;
 
 export default {
   id: 'lock-count',
@@ -301,7 +302,7 @@ export default {
       {file: 'kernel/proc.c', source: String.raw`${SLEEP}${IN}\bacquire\s*${LK}${IN}\bwaited\b`, text: 'Output is right, but `lk->waited` is changed while `lk` is not held. Add to it after `acquire(lk)` at the end of `sleep()`.'},
     ],
     hints: [
-      {stage: 'panic', message: '^tickslock after p->lock$', text: 'The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson {lock-order}). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.'},
+      {stage: 'panic', message: '^tickslock after p->lock$', text: 'The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson {lock-order}). Read the ticks before `acquire(&p->lock)` and after `acquire(lk)` at the end, and not at all when `lk` is `&p->lock`, as in `wait()`.'},
       {stage: 'panic', message: '^acquire$', text: 'The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson {lock-owner}). Look at each `acquire(&tickslock)`. `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`: when `lk` is `&tickslock`, read `ticks` without taking it again. And take it once for each reading, letting go before the next.'},
       {stage: 'panic', message: '^release$', text: 'The kernel stopped in `release()`: a lock was let go that was not held. Let go of `tickslock` only where you took it. When `lk` is not `&tickslock`, take it, read `ticks`, and let go; when `lk` is `&tickslock`, do neither: `sys_sleep()` holds it, and lets go of it itself.'},
       {stage: 'panic', message: '^sched locks$', text: 'The kernel stopped in `sched()`: a process gave up the processor while it held a spin lock besides `p->lock`. Each `acquire(&tickslock)` in your code needs its `release(&tickslock)` before the process sleeps.'},
