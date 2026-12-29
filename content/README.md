@@ -209,7 +209,7 @@ the topics of that chapter: it asks the learner to use what the chapter's lesson
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
 own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, Chapter 13's counts the free blocks of the disk from its bitmap, in `freeblocks()`, for a system call that comes ready-made, and Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps. A chapter is not ready without its task. The projects come with the parts
-that need them: Parts 1, 2 and 3 have one each, below. Part 3's is a kernel project.
+that need them: Parts 1 to 4 have one each, below. The projects of Parts 3 and 4 are kernel projects.
 
 ## How to write a project
 

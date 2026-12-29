@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 13 and 17 are written, and the projects of Parts 1 to 3.
+// The course's contents, in order. Chapters 1 to 13 and 17 are written, and the projects of Parts 1 to 4.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -95,18 +95,19 @@ import pingTask from './ping/task.mjs';
 import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 import watch from './projects/watch.mjs';
+import lockCount from './projects/lock-count.mjs';
 
 const course = {
   name: 'xv6 Lab',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks. So is Chapter 13, the first of Part 5, on the file system on disk. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So is Chapter 13, the first of Part 5, on the file system on disk. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [starter, pipeline, watch],
+  projects: [starter, pipeline, watch, lockCount],
   chapters: [{
     number: 1,
     folder: 'calls',
