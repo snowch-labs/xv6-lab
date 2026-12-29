@@ -33,6 +33,9 @@ export default {
     ...COMMON,
   ]),
   exec: answer => edited(answer, [
+    ['int pid = fork(); if (pid == 0)', [OPEN, '  int pid = fork();\n  if (pid == 0) {\n']],
+    ['if (!fork())', ['fork() == 0', '!fork()']],
+    ['pid form, exit(0) before exec', [OPEN + SAY + '    exec(argv[0], argv);\n    exit(0);\n', '  int pid = fork();\n  if (pid == 0) {\n' + SAY + '    exit(0);\n    exec(argv[0], argv);\n']],
     ['exec("echo", argv)', ['exec(argv[0], argv)', 'exec("echo", argv)']],
     ['exec(argv[1], argv)', ['exec(argv[0], argv)', 'exec(argv[1], argv)']],
     ['exec before the line', [SAY + '    exec(argv[0], argv);\n', '    exec(argv[0], argv);\n' + SAY]],
@@ -44,6 +47,10 @@ export default {
     ...COMMON,
   ]),
   fails: answer => edited(answer, [
+    ['int pid = fork(); if (pid == 0)', [OPEN, '  int pid = fork();\n  if (pid == 0) {\n']],
+    ['if (!fork())', ['fork() == 0', '!fork()']],
+    ['exit(0) and then exit(1)', [FAILED, '    printf("failed to start\\n");\n    exit(0);\n    exit(1);\n']],
+    ['if (exec(...) < 0) { the line }', ['    exec(argv[0], argv);\n    printf("failed to start\\n");\n', '    if (exec(argv[0], argv) < 0) {\n      printf("failed to start\\n");\n    }\n']],
     ['the step 2 program with b added', [FAILED, '    exit(0);\n']],
     ['exit(0) after the line', [FAILED, '    printf("failed to start\\n");\n    exit(0);\n']],
     ['no exit after the line', [FAILED, '    printf("failed to start\\n");\n']],
@@ -60,6 +67,10 @@ export default {
     ...COMMON,
   ]),
   status: answer => edited(answer, [
+    ['int pid = fork(); if (pid == 0)', [OPEN, '  int pid = fork();\n  if (pid == 0) {\n']],
+    ['if (!fork())', ['fork() == 0', '!fork()']],
+    ['exit(1) after the child\'s block', ['    exit(1);\n  }\n', '  }\n  exit(1);\n']],
+    ['wait(0) and wait(&status)', ['  wait(&status);\n', '  wait(0);\n  wait(&status);\n']],
     ['wait(0) kept', ['  wait(&status);\n', '  wait(0);\n']],
     ['the status shown before wait', ['  wait(&status);\n' + PRINT, PRINT + '  wait(&status);\n']],
     ['the old line kept', [STATUS, STATUS + '  printf("ended\\n");\n']],
@@ -72,6 +83,10 @@ export default {
     ...COMMON,
   ]),
   loop: answer => edited(answer, [
+    ['int pid = fork(); if (pid == 0)', [OPEN, '  int pid = fork();\n  if (pid == 0) {\n']],
+    ['if (!fork())', ['fork() == 0', '!fork()']],
+    ['c written as {"cat","nope",0}', ['{"cat", "nope", 0}', '{"cat","nope",0}']],
+    ['c added, no all and no loop', ['  char **all[] = {a, b, c};\n' + LOOP, '  start(a);\n  start(b);\n']],
     ['the step 4 calls kept, with c', [LOOP, CALLS + '  start(c);\n']],
     ['i <= 3', ['i < 3', 'i <= 3']],
     ['i < 2', ['i < 3', 'i < 2']],

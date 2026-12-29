@@ -1418,6 +1418,110 @@ main(void)
 - Output: `"echo in process 4\nended\n"`
 - Hint (output): The child ends with `exit(0)` before it comes to `exec`. Put `exec(argv[0], argv);` after the child’s line, and `exit(0)` after `exec`.
 
+### int pid = fork(); if (pid == 0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  int pid = fork();
+  if (pid == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    exit(0);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  start(a);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended\n"`
+- PASS (pass): `echo` ran in the child, process 4, in place of the starter, and the parent waited for it. The page also tried `{"wc", "README", 0}`.
+
+### if (!fork())
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (!fork()) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    exit(0);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  start(a);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended\n"`
+- PASS (pass): `echo` ran in the child, process 4, in place of the starter, and the parent waited for it. The page also tried `{"wc", "README", 0}`.
+
+### pid form, exit(0) before exec
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  int pid = fork();
+  if (pid == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exit(0);
+    exec(argv[0], argv);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  start(a);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nended\n"`
+- Hint (output): The child ends with `exit(0)` before it comes to `exec`. Put `exec(argv[0], argv);` after the child’s line, and `exit(0)` after `exec`.
+
 ### exec("echo", argv)
 
 ```c
@@ -2372,6 +2476,157 @@ main(void)
 - Output: `"echo in process 4\nhello\nended\n"`
 - Hint (output): Output should show exactly this:
 
+### int pid = fork(); if (pid == 0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  int pid = fork();
+  if (pid == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
+- PASS (pass): The child saw that `exec` failed, said so, and ended with `exit(1)`. The page also tried `{"wc", "README", 0}` as `b`. Step 4 shows the status.
+
+### if (!fork())
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (!fork()) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
+- PASS (pass): The child saw that `exec` failed, said so, and ended with `exit(1)`. The page also tried `{"wc", "README", 0}` as `b`. Step 4 shows the status.
+
+### exit(0) and then exit(1)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (fork() == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(0);
+    exit(1);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
+- Hint (without): Output is right. Now end the child with `exit(1);` right after `failed to start`, with no other `exit` before it: a child that could not start its program says so with exit status 1, as the program of lesson 2.6 does. No run of this step can show the child’s status, so the page looks for the line. Step 4 shows it.
+
+### if (exec(...) < 0) { the line }
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (fork() == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    if (exec(argv[0], argv) < 0) {
+      printf("failed to start\n");
+    }
+    exit(1);
+  }
+  wait(0);
+  printf("ended\n");
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
+- PASS (pass): The child saw that `exec` failed, said so, and ended with `exit(1)`. The page also tried `{"wc", "README", 0}` as `b`. Step 4 shows the status.
+
 ### the step 2 program with b added
 
 ```c
@@ -2443,7 +2698,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
-- Hint (without): Output is right. Now end the child with `exit(1);` after `failed to start`: a child that could not start its program says so with exit status 1, as the program of lesson 2.6 does. No run of this step can show the child’s status, so the page looks for the line. Step 4 shows it.
+- Hint (without): Output is right. Now end the child with `exit(1);` right after `failed to start`, with no other `exit` before it: a child that could not start its program says so with exit status 1, as the program of lesson 2.6 does. No run of this step can show the child’s status, so the page looks for the line. Step 4 shows it.
 
 ### no exit after the line
 
@@ -2662,7 +2917,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
-- Hint (without): Write the list as the goal shows it: `char *b[] = {"nope", 0};`. The page looks for that line.
+- Hint (without): Write the list as the goal shows it: `char *b[] = {"nope", 0};`. The check also runs your program with another list there.
 
 ### b started first
 
@@ -2774,7 +3029,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
-- Hint (without): Output is right. Now end the child with `exit(1);` after `failed to start`: a child that could not start its program says so with exit status 1, as the program of lesson 2.6 does. No run of this step can show the child’s status, so the page looks for the line. Step 4 shows it.
+- Hint (without): Output is right. Now end the child with `exit(1);` right after `failed to start`, with no other `exit` before it: a child that could not start its program says so with exit status 1, as the program of lesson 2.6 does. No run of this step can show the child’s status, so the page looks for the line. Step 4 shows it.
 
 ### the line typed
 
@@ -2884,7 +3139,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended\nnope in process 5\nfailed to start\nended\n"`
-- Hint (status): The program did not end as it should. Each process should end with `exit(0)`.
+- Hint (status): The starter itself did not end with status 0. `main` should end with `exit(0)`, as it was given: only a child whose `exec` failed ends with `exit(1)`.
 
 ### no closing brace
 
@@ -3540,6 +3795,164 @@ main(void)
 - Output: `"echo in process 4\nhello\n0\nended with status nope in process 5\nfailed to start\n1\nended with status "`
 - Hint (output): Output should show exactly this:
 
+### int pid = fork(); if (pid == 0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  int pid = fork();
+  if (pid == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\n"`
+- PASS (pass): The parent showed the status that each child ended with. The page also tried `{"cat", "nope", 0}`, which starts, and ends with 1.
+
+### if (!fork())
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (!fork()) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\n"`
+- PASS (pass): The parent showed the status that each child ended with. The page also tried `{"cat", "nope", 0}`, which starts, and ends with 1.
+
+### exit(1) after the child's block
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (fork() == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+  }
+  exit(1);
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\n"`
+- Hint (status): The starter itself ended with status 1: `exit(1)` stands after the child’s block, so the parent runs it. Move it into the block, after `failed to start`.
+
+### wait(0) and wait(&status)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (fork() == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(0);
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 0\n"`
+- Hint (output): The parent shows `status`, but `wait(0)` does not fill it in. Give `wait` the place of `status`: `wait(&status)`, in place of `wait(0)`, as in lesson 2.3.
+
 ### wait(0) kept
 
 ```c
@@ -3577,7 +3990,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 0\n"`
-- Hint (output): The parent shows `status`, but `wait(0)` does not fill it in. Give `wait` the place of `status`: `wait(&status)`, as in lesson 2.3.
+- Hint (output): The parent shows `status`, but `wait(0)` does not fill it in. Give `wait` the place of `status`: `wait(&status)`, in place of `wait(0)`, as in lesson 2.3.
 
 ### the status shown before wait
 
@@ -3928,7 +4341,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\n"`
-- Hint (status): The program did not end as it should. Each process should end with `exit(0)`.
+- Hint (status): The starter itself did not end with status 0. `main` should end with `exit(0)`, as it was given: only a child whose `exec` failed ends with `exit(1)`.
 
 ### no closing brace
 
@@ -4798,6 +5211,174 @@ main(void)
 - Did not build. Line 33. Compiler: `workbench.c:33: error: 'i' undeclared`
 - Hint (build): Nothing in xv6 or in the program has the name `i`. Check the spelling: small and large letters count.
 
+### int pid = fork(); if (pid == 0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  int pid = fork();
+  if (pid == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  char *c[] =
+    {"cat", "nope", 0};
+  char **all[] = {a, b, c};
+  for (int i = 0; i < 3; i++)
+    start(all[i]);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\ncat in process 6\ncat: cannot open nope\nended with status 1\n"`
+- PASS (pass): Your starter runs three programs, one after another, each in a child of its own, and says how each ended: with status 0, failed to start, and with status 1. The page also tried the lists in another order.
+
+### if (!fork())
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (!fork()) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  char *c[] =
+    {"cat", "nope", 0};
+  char **all[] = {a, b, c};
+  for (int i = 0; i < 3; i++)
+    start(all[i]);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\ncat in process 6\ncat: cannot open nope\nended with status 1\n"`
+- PASS (pass): Your starter runs three programs, one after another, each in a child of its own, and says how each ended: with status 0, failed to start, and with status 1. The page also tried the lists in another order.
+
+### c written as {"cat","nope",0}
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (fork() == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  char *c[] =
+    {"cat","nope",0};
+  char **all[] = {a, b, c};
+  for (int i = 0; i < 3; i++)
+    start(all[i]);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\ncat in process 6\ncat: cannot open nope\nended with status 1\n"`
+- PASS (pass): Your starter runs three programs, one after another, each in a child of its own, and says how each ended: with status 0, failed to start, and with status 1. The page also tried the lists in another order.
+
+### c added, no all and no loop
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+// Start a program, wait for it,
+// and say how it ended.
+void
+start(char *argv[])
+{
+  if (fork() == 0) {
+    printf("%s in process %d\n",
+      argv[0], getpid());
+    exec(argv[0], argv);
+    printf("failed to start\n");
+    exit(1);
+  }
+  int status;
+  wait(&status);
+  printf("ended with status ");
+  printf("%d\n", status);
+}
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "hello", 0};
+  char *b[] = {"nope", 0};
+  char *c[] =
+    {"cat", "nope", 0};
+  start(a);
+  start(b);
+  exit(0);
+}
+```
+
+- Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\n"`
+- Hint (output): Only `a` and `b` started. Put the three lists into `all`, as `{a, b, c}`, and start each with a loop, in place of `start(a);` and `start(b);`.
+
 ### the step 4 calls kept, with c
 
 ```c
@@ -4881,7 +5462,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\ncat in process 6\ncat: cannot open nope\nended with status 1\nended with status -1\n"` · End: A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
-- Hint (crash): xv6 stopped the program. The loop goes round four times: with `i <= 3` it also takes `all[3]`, which is not in the list. Use `i < 3`.
+- Hint (crash): xv6 stopped the fourth child. The loop goes round four times: with `i <= 3` it also takes `all[3]`, which is not in the list. Use `i < 3`.
 
 ### i < 2
 
@@ -5307,7 +5888,7 @@ main(void)
 ```
 
 - Output: `"echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\ncat in process 6\ncat: cannot open nope\nended with status 1\n"`
-- Hint (status): The program did not end as it should. Each process should end with `exit(0)`.
+- Hint (status): The starter itself did not end with status 0. `main` should end with `exit(0)`, as it was given: only a child whose `exec` failed ends with `exit(1)`.
 
 ### no closing brace
 

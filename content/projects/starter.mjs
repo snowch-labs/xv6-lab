@@ -47,8 +47,9 @@ const FIVE = c(CHILD(FAILED) + STATUS, LOOP);
 // Patterns for hints. They read the program without its comments.
 const S = String.raw`\s*`;
 const NOT = pattern => String.raw`^(?<![^])(?![^]*${pattern})`;
-// The child's block starts with `fork() == 0) {` or `0 == fork()) {`. It holds no braces of its own.
-const HEAD = String.raw`(?:\bfork${S}\(${S}\)${S}==${S}0|\b0${S}==${S}fork${S}\(${S}\))${S}\)${S}\{`;
+// The child's block starts with `if (fork() == 0) {`, `if (0 == fork()) {`, `if (!fork()) {`, or the same
+// with a variable that keeps what `fork` gave, as `if (pid == 0) {`. It holds no braces of its own.
+const HEAD = String.raw`\bif${S}\(${S}(?:fork${S}\(${S}\)${S}==${S}0|0${S}==${S}fork${S}\(${S}\)|!${S}fork${S}\(${S}\)|\w+${S}==${S}0|0${S}==${S}\w+|!${S}\w+)${S}\)${S}\{`;
 const IN_CHILD = pattern => String.raw`${HEAD}[^}]*?${pattern}`;
 const NOT_IN_CHILD = pattern => NOT(IN_CHILD(pattern));
 const FORK = String.raw`\bfork${S}\(`, EXEC = String.raw`\bexec${S}\(`;
@@ -64,13 +65,17 @@ const TYPED_STATUS = {source: String.raw`\bprintf${S}\(${S}"ended with status${S
   text: 'Show the status that `wait` gave, with `%d` and `status`, not a number that you typed: the check also runs your program with another list.'};
 // A list that the program has, but not written as the goal shows it. `name` is the start of its line.
 const KEEP = (name, text, line, why) => ({source: String.raw`^(?<![^])(?=[^]*${name})(?![^]*${text.replace(/[[\]{}().*+?^$|\\]/g, '\\$&')})`, text: `Write the list as the goal shows it: \`${line}\`. ${why}`});
-const KEEP_B = KEEP(String.raw`\bchar${S}\*${S}b\b`, '{"nope", 0}', 'char *b[] = {"nope", 0};', 'The page looks for that line.');
-const KEEP_C = KEEP(String.raw`\bchar${S}\*${S}c\b`, '{"cat", "nope", 0}', 'char *c[] = {"cat", "nope", 0};', 'The page looks for that line.');
+const KEEP_B = KEEP(String.raw`\bchar${S}\*${S}b\b`, '{"nope", 0}', 'char *b[] = {"nope", 0};', 'The check also runs your program with another list there.');
 const KEEP_ALL = KEEP(String.raw`\ball${S}\[${S}\]`, '{a, b, c}', 'char **all[] = {a, b, c};', 'The check also runs your program with the lists in another order.');
 // A line that came from process 3, the starter itself, not from a child.
 const STARTER_SAID = '(?:^|\\n)\\w+ in process 3(?:\\n|$)';
 const NO_FORK = {phase: 'output', out: STARTER_SAID, source: NOT(FORK), text: 'The line says process 3: that is the starter itself, because no child was made. Where the comment says, call `fork()`, and show the line only in the child, where `fork` gave back 0.'};
 const FROM_STARTER = {phase: 'output', out: STARTER_SAID, text: 'A line says process 3: the starter itself showed it, not the child. Only the child should show it: put it inside `if (fork() == 0) { ... }`.'};
+// The starter's own status, from step 3 on: only a child whose `exec` failed ends with 1.
+const STARTER_STATUS = [
+  {phase: 'status', status: 1, source: String.raw`${HEAD}[^}]*\}[^}]*${EXIT(1)}`, text: 'The starter itself ended with status 1: `exit(1)` stands after the child\u2019s block, so the parent runs it. Move it into the block, after `failed to start`.'},
+  {phase: 'status', text: 'The starter itself did not end with status 0. `main` should end with `exit(0)`, as it was given: only a child whose `exec` failed ends with `exit(1)`.'},
+];
 // A child that goes on past its block runs the parent's lines too.
 const RAN_ON = (word, after) => ({phase: 'output', out: `(?:^|\\n)${after}ended[^\\n]*\\nended`, source: NOT_IN_CHILD(EXIT(word)),
   text: `Output shows \`ended\` twice: the child went on after its block, out of the \`if\`, and ran the parent\u2019s lines too. End the child with \`exit(${word});\` at the end of its block.`});
@@ -172,13 +177,13 @@ export default {
     // No run of this step can show the child's status: step 4 shows it. So the page looks for the line,
     // and asks for it only when Output is right, so that the rule never hides why a run went wrong.
     without: [KEEP_B, {...TYPED_SAY, source: TYPED_SAY.source.replace('echo', 'echo|nope')},
-      {source: NOT_IN_CHILD(String.raw`${EXEC}[^}]*\bprintf${S}\(${S}"failed to start\\n"${S}\)${S};[^}]*${EXIT(1)}`), out: '^echo in process 4\\nhello\\nended\\nnope in process 5\\nfailed to start\\nended\\n?$',
-        text: 'Output is right. Now end the child with `exit(1);` after `failed to start`: a child that could not start its program says so with exit status 1, as the program of lesson {exec-fails} does. No run of this step can show the child\u2019s status, so the page looks for the line. Step 4 shows it.'}],
+      {source: NOT(String.raw`${EXEC}[^}]*\bprintf${S}\(${S}"failed to start\\n"${S}\)${S};(?:(?!\bexit${S}\()[^])*${EXIT(1)}`), out: '^echo in process 4\\nhello\\nended\\nnope in process 5\\nfailed to start\\nended\\n?$',
+        text: 'Output is right. Now end the child with `exit(1);` right after `failed to start`, with no other `exit` before it: a child that could not start its program says so with exit status 1, as the program of lesson {exec-fails} does. No run of this step can show the child\u2019s status, so the page looks for the line. Step 4 shows it.'}],
     hints: [
       {phase: 'output', out: '\\nnope in process 5\\nended$', source: IN_CHILD(String.raw`${EXEC}[^}]*\bexit${S}\([^;]*;[^}]*\bprintf${S}\(${S}"failed`), text: 'After `nope in process 5`, nothing said that it failed: the child calls `exit` before its `printf`, and ends there. Show `failed to start` first, then end the child with `exit(1)`.'},
       {phase: 'output', out: '\\nnope in process 5\\nended$', text: 'After `nope in process 5`, nothing said that it failed. `exec` gave back -1, and the child went on with the lines after it. There, show `failed to start`, and end the child with `exit(1)`.'},
       {phase: 'output', out: '^nope in process 4\\n', text: 'Output starts with `nope`: `b` was started first. Start `a` first: `start(b);` goes under `start(a);`.'},
-      {phase: 'status', status: 1, source: String.raw`${HEAD}[^}]*\}[^}]*${EXIT(1)}`, text: 'The starter itself ended with status 1: `exit(1)` stands after the child\u2019s block, so the parent runs it. Move it into the block, after `failed to start`.'},
+      ...STARTER_STATUS,
       {phase: 'output', out: '^echo in process 4\\nhello\\nended$', source: NOT(String.raw`\bchar${S}\*${S}b\b`), text: 'Only `a` was started. Add the list `b` under `a`, and `start(b);` under `start(a);` in `main`.'},
       {phase: 'output', out: '^echo in process 4\\nhello\\nended$', source: NOT(String.raw`\bstart${S}\(${S}b${S}\)`), text: 'Only `a` was started. Add `start(b);` under `start(a);` in `main`.'},
       RAN_ON('1', 'failed to start\\n'),
@@ -207,11 +212,12 @@ export default {
     expect: {out: 'echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1'},
     also: [{change: ['{"echo", "hello", 0}', '{"cat", "nope", 0}'], expect: {out: 'cat in process 4\ncat: cannot open nope\nended with status 1\nnope in process 5\nfailed to start\nended with status 1'},
       general: 'Output is right here. But with `{"cat", "nope", 0}` as `a`, the program should show `cat: cannot open nope` and `ended with status 1`, because `cat` ends with 1 when it cannot open a file, and it does not. Show the status that `wait` gave.'}],
-    without: [KEEP_B, TYPED_STATUS],
+    without: [TYPED_STATUS],
     hints: [
+      ...STARTER_STATUS,
       {phase: 'output', out: '(?:^|\\n)ended(?:\\n|$)', text: 'Output still shows `ended` alone. Keep the status with `wait(&status);`, and show it in place of that line: `ended with status` and the status, with `%d`.'},
       {phase: 'output', source: NOT(String.raw`\bwait${S}\(`), text: 'The parent shows its line without waiting, so it comes before the child is done, mixed with the child\u2019s lines. Call `wait(&status);` before the `printf`.'},
-      {phase: 'output', source: String.raw`\bwait${S}\(${S}0${S}\)`, text: 'The parent shows `status`, but `wait(0)` does not fill it in. Give `wait` the place of `status`: `wait(&status)`, as in lesson {wait}.'},
+      {phase: 'output', source: String.raw`\bwait${S}\(${S}0${S}\)`, text: 'The parent shows `status`, but `wait(0)` does not fill it in. Give `wait` the place of `status`: `wait(&status)`, in place of `wait(0)`, as in lesson {wait}.'},
       {phase: 'output', out: 'failed to start\\nended with status 0$', source: IN_CHILD(String.raw`"failed to start\\n"${S}\)${S};${S}${EXIT(0)}`), text: 'The child that could not start `nope` ended with status 0, as if all went well. End it with `exit(1);` after `failed to start`.'},
       {phase: 'output', source: String.raw`\bprintf${S}\(${S}"ended with status[^]*\bwait${S}\(${S}&`, text: 'The parent starts its line before `wait` has come back, so the child\u2019s lines come in the middle of it, and `status` is not filled in yet. Call `wait(&status);` first, then show the line.'},
     ],
@@ -238,13 +244,15 @@ export default {
     expect: {out: 'echo in process 4\nhello\nended with status 0\nnope in process 5\nfailed to start\nended with status 1\ncat in process 6\ncat: cannot open nope\nended with status 1'},
     also: [{change: ['{a, b, c}', '{c, a, b}'], expect: {out: 'cat in process 4\ncat: cannot open nope\nended with status 1\necho in process 5\nhello\nended with status 0\nnope in process 6\nfailed to start\nended with status 1'},
       general: 'Output is right here. But with `{c, a, b}` as `all`, the program should start `cat` first, and it does not. In the loop, start `all[i]`, the list at place `i`.'}],
-    without: [KEEP_B, KEEP_C, KEEP_ALL, TYPED_STATUS,
+    without: [KEEP_ALL, TYPED_STATUS,
       {source: NOT(String.raw`\b(?:for|while)${S}\(`), out: '^echo in process 4\\nhello\\nended with status 0\\nnope in process 5\\nfailed to start\\nended with status 1\\ncat in process 6\\ncat: cannot open nope\\nended with status 1\\n?$', text: 'Start the three lists with a loop over `all`, as the goal says: `for (int i = 0; i < 3; i++)` and `start(all[i]);` in it.'}],
     hints: [
-      {phase: 'output', out: '^echo in process 4\\nhello\\nended with status 0\\nnope in process 5\\nfailed to start\\nended with status 1$', source: NOT(String.raw`\ball${S}\[${S}\]`), text: 'Only `a` and `b` started. Add the list `c` under `b`, put the three lists into `all`, and start each with a loop, in place of `start(a);` and `start(b);`.'},
+      {phase: 'output', out: '^echo in process 4\\nhello\\nended with status 0\\nnope in process 5\\nfailed to start\\nended with status 1$', source: `(?=${NOT(String.raw`\ball${S}\[${S}\]`)})${NOT(String.raw`\bchar${S}\*${S}c\b`).slice(1)}`, text: 'Only `a` and `b` started. Add the list `c` under `b`, put the three lists into `all`, and start each with a loop, in place of `start(a);` and `start(b);`.'},
+      {phase: 'output', out: '^echo in process 4\\nhello\\nended with status 0\\nnope in process 5\\nfailed to start\\nended with status 1$', source: NOT(String.raw`\ball${S}\[${S}\]`), text: 'Only `a` and `b` started. Put the three lists into `all`, as `{a, b, c}`, and start each with a loop, in place of `start(a);` and `start(b);`.'},
       {phase: 'output', out: '^echo in process 4\\nhello\\nended with status 0\\nnope in process 5\\nfailed to start\\nended with status 1$', text: 'Only `a` and `b` started: `cat` did not. Is `c` in `all`, as `{a, b, c}`, and does the loop go round three times, with `i < 3`?'},
       {phase: 'output', out: '^echo in process 4\\nhello\\nended with status 0\\necho in process 5', source: NOT(String.raw`\bstart${S}\(${S}all${S}\[`), text: 'The loop starts the same list each time. Start `all[i]`, the list at place `i`, so that each time round it is the next one.'},
-      {phase: 'crash', source: String.raw`<=${S}3\b`, text: 'xv6 stopped the program. The loop goes round four times: with `i <= 3` it also takes `all[3]`, which is not in the list. Use `i < 3`.'},
+      ...STARTER_STATUS,
+      {phase: 'crash', source: String.raw`<=${S}3\b`, text: 'xv6 stopped the fourth child. The loop goes round four times: with `i <= 3` it also takes `all[3]`, which is not in the list. Use `i < 3`.'},
       {phase: 'output', source: String.raw`<=${S}3\b`, text: 'The loop goes round four times: with `i <= 3` it also takes `all[3]`, which is not in the list. Use `i < 3`.'},
     ],
     general: 'Output should show exactly this:',
