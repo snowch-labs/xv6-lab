@@ -81,6 +81,7 @@ export default {
     program: part(''),
     lab: {file: 'kernel/fs.c', from: ITRUNC_INDIRECT, programs: [{name: 'big', source: BIG}], commands: ['big f', 'echo hi > f', 'big f', 'rm f'], limit: 100, expect: ['', '', '', ''],
       require: [
+        {file: 'kernel/fs.c', source: String.raw`${PART}\bbfree\s*\(\s*ip\s*->\s*dev\s*,(?!\s*a\s*\[)[^;]*\)\s*;`, text: 'Output is right, but free the list block itself too, after the blocks in it: `bfree(ip->dev, ip->addrs[NDIRECT]);`. Forgetting its number alone leaves it used in the bitmap for ever, though no file has it.'},
         {file: 'kernel/fs.c', source: String.raw`${PART}\bbfree\s*\(\s*ip\s*->\s*dev\s*,\s*a\s*\[\s*j\s*\]\s*\)`, text: 'Output is right, but keep the loop that frees each block in the list: `bfree(ip->dev, a[j]);`. Without it, those blocks stay used in the bitmap for ever, though no file has them.'},
         {file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*${PART}${FORGETS}(?:(?!\n\})[^])*\bbfree\s*\(\s*ip\s*->\s*dev\s*,\s*ip\s*->\s*addrs\s*\[\s*NDIRECT\s*\]\s*\))`, text: 'Output is right, but free the list block first, and then forget its number: `bfree(ip->dev, ip->addrs[NDIRECT]);`, then `ip->addrs[NDIRECT] = 0;`.'},
       ],

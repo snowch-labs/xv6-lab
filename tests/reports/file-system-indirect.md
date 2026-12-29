@@ -505,6 +505,33 @@
 - Output: `""` · End: `two` did not end, so the page stopped it.
 - Hint (run): `two` did not end. A process waits for a buffer that is never given back. Does the second half of `bmap()` call `brelse(bp)` once before it returns?
 
+### kept just after bread
+
+```c
+  bn -= NDIRECT;
+  if(bn < NINDIRECT){
+    // the list: read it, or make
+    // it if there is none yet
+    addr = ip->addrs[NDIRECT];
+    if(addr == 0){
+      addr = balloc(ip->dev);
+    }
+    bp = bread(ip->dev, addr);
+    ip->addrs[NDIRECT] = addr;
+    a = (uint*)bp->data;
+    if((addr = a[bn]) == 0){
+      a[bn] = addr =
+        balloc(ip->dev);
+      log_write(bp);
+    }
+    brelse(bp);
+    return addr;
+  }
+```
+
+- Output: `"f: 13000 right\ng: 13000 right\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): The list block is kept in the inode, so each file’s 13th block is found again.
+
 ### kept after a[bn], before brelse
 
 ```c
@@ -530,5 +557,5 @@
 ```
 
 - Output: `""` · End: The simulated computer broke down.
-- Hint (run): `two` did not end. The list’s number is kept in `ip->addrs[NDIRECT]` after `bread()`, when `addr` already holds the number of a data block: the inode then names a data block as its list. Keep `ip->addrs[NDIRECT] = addr;` right where the list is made.
+- Hint (run): `two` did not end. The list’s number is kept in `ip->addrs[NDIRECT]` after `addr = a[bn]`, when `addr` already holds the number of a data block: the inode then names a data block as its list. Keep `ip->addrs[NDIRECT] = addr;` right where the list is made.
 

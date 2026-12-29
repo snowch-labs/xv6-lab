@@ -277,6 +277,28 @@
 - Output: `"panic: freeing free block\n"` · End: The kernel stopped with a panic: `freeing free block`.
 - Hint (panic): The kernel stopped with a panic. It says `freeing free block`. `echo hi > f` freed the list block, but `addrs[NDIRECT]` kept its number. So the second `big f` used that old list, without `balloc()`, and `rm f` freed its blocks a second time.
 
+### the list never freed, its number forgotten
+
+```c
+  if(ip->addrs[NDIRECT]){
+    // free the list's blocks
+    bp = bread(ip->dev,
+          ip->addrs[NDIRECT]);
+    a = (uint*)bp->data;
+    for(j = 0; j < NINDIRECT;
+        j++){
+      if(a[j])
+        bfree(ip->dev, a[j]);
+    }
+    brelse(bp);
+    // and the list itself
+    ip->addrs[NDIRECT] = 0;
+  }
+```
+
+- Output: `""` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but free the list block itself too, after the blocks in it: `bfree(ip->dev, ip->addrs[NDIRECT]);`. Forgetting its number alone leaves it used in the bitmap for ever, though no file has it. (general)
+
 ### == in place of =
 
 ```c

@@ -14,5 +14,6 @@ export default answer => [
   ['no log_write of the list', ['      log_write(bp);\n', '']],
   ['no brelse', ['    brelse(bp);\n    return addr;\n', '    return addr;\n']],
 ]),
+  ['kept just after bread', answer.replace('      ip->addrs[NDIRECT] = addr;\n', '').replace('    a = (uint*)bp->data;\n', '    ip->addrs[NDIRECT] = addr;\n    a = (uint*)bp->data;\n')],
   ['kept after a[bn], before brelse', answer.replace('      ip->addrs[NDIRECT] = addr;\n', '').replace('    brelse(bp);\n', '    ip->addrs[NDIRECT] = addr;\n    brelse(bp);\n')],
 ];
