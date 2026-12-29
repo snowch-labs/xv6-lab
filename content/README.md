@@ -208,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, and Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, and Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps. A chapter is not ready without its task. The projects come with the parts
 that need them: Parts 1, 2 and 3 have one each, below. Part 3's is a kernel project.
 
 ## How to write a project
@@ -345,7 +345,7 @@ guess, run, see why, fix.
 
 - **The part is the course's copy.** xv6's lines are often wider than 33 characters. `from` is
   xv6's text, exactly, and the part is the same code in lines of at most 33 characters, with
-  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/interrupts/parts.mjs` Chapter 10's, `content/switching/parts.mjs` Chapter 11's, and `content/locks/parts.mjs` Chapter 12's). The build stops
+  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/interrupts/parts.mjs` Chapter 10's, `content/switching/parts.mjs` Chapter 11's, `content/locks/parts.mjs` Chapter 12's, and `content/ping/parts.mjs` Chapter 17's). The build stops
   when `from` is not in the file exactly once.
 - **The kernel prints what the learner cannot see.** A register or a field shows with a kernel
   `printf` in the part. A test such as `p->name[0] == 'l'` or `p->pid == 3` keeps the lines to the
@@ -360,6 +360,9 @@ guess, run, see why, fix.
   process to run at one exact point, its part calls `yield()` there, and says that it stands for the timer
   at the worst moment (lessons 12.6 and 12.7), so that the run is the same every time. What does not show,
   such as the fence in `acquire`, is said in a sentence.
+- **A command can be a step of the host's** (see "The network card and the host"). Output then shows
+  the host's line for each frame on the wire, and not what the kernel printed during that step: Chapter
+  17's lessons show what xv6 answers by what the host takes or drops, and print nothing.
 - **The guess is answered by any end of the example as given:** the shell coming back, a panic, or
   a kernel that never reaches the shell, which the page stops after `limit`.
 - **The fix is checked as a lab is**, by `src/lab-check.mjs`, on the learner's file: its commands,
