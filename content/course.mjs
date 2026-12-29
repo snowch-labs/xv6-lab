@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 13, 15 and 17 are written, and the projects of Parts 1 to 4.
+// The course's contents, in order. Chapters 1 to 13, 15, 16 and 17 are written, and the projects of Parts 1 to 4.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -93,6 +93,11 @@ import execStack from './loading/exec-stack.mjs';
 import execCommit from './loading/exec-commit.mjs';
 import redirectFile from './loading/redirect-file.mjs';
 import loadingTask from './loading/task.mjs';
+import cardBus from './network-card/card-bus.mjs';
+import cardSend from './network-card/card-send.mjs';
+import cardReceive from './network-card/card-receive.mjs';
+import cardInterrupt from './network-card/card-interrupt.mjs';
+import networkCardTask from './network-card/task.mjs';
 import frameAddresses from './ping/frame-addresses.mjs';
 import whoHas from './ping/who-has.mjs';
 import headerChecksum from './ping/header-checksum.mjs';
@@ -108,7 +113,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapter 13, the first of Part 5, on the file system on disk, and Chapter 15, on loading a program. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapter 13, the first of Part 5, on the file system on disk, and Chapter 15, on loading a program. Of Part 6, the network, Chapters 16 and 17 are ready: a network card driver, and answering a ping.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -226,6 +231,14 @@ const course = {
     lead: 'A program is a file until `exec` loads it. Here you change `exec` and the memory it gives, to see what each step is for: the header that makes a file a program, the memory a program needs beyond its file, its arguments on the new stack, the end where the process changes only when nothing can fail, and how the shell sends a program\u2019s output to a file.',
     lessons: [elfHeader, bss, execStack, execCommit, redirectFile],
     task: loadingTask,
+  }, {
+    number: 16,
+    folder: 'network-card',
+    title: 'A network card driver',
+    summary: 'Send and receive frames with the card\u2019s rings and its interrupt.',
+    lead: 'A network card sends and receives frames by itself, from rings of descriptors in memory, and interrupts the kernel when a frame has come. Here you change xv6\u2019s driver to see where the card\u2019s registers are, how the driver gives the card a frame to send, where it finds a frame that came in, and how the card\u2019s interrupt starts and ends.',
+    lessons: [cardBus, cardSend, cardReceive, cardInterrupt],
+    task: networkCardTask,
   }, {
     number: 17,
     folder: 'ping',
