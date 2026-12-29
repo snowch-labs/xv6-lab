@@ -50,7 +50,7 @@ export default {
       {value: 'B', label: 'Nothing: `nap` waits for ever, because interrupts are off and the tick never comes',
         mistake: 'The kernel lets a process sleep with interrupts off',
         head: 'You chose B, but xv6 stopped with `panic: sched locks`.',
-        text: 'That would happen, so xv6 does not let it. When line 6 went to sleep, the kernel found a spin lock still held, `one`, and stopped.'},
+        text: 'xv6 did not get that far. When line 6 went to sleep, the kernel found a spin lock still held, `one`, and stopped at once.'},
       {value: 'C', label: 'xv6 stops with `panic: sched locks`', right: true,
         head: 'You chose C. Your guess is right.',
         text: 'A process may not give up the processor while it holds a spin lock. When line 6 went to sleep, the kernel found `one` still held, and stopped.'},
@@ -61,11 +61,11 @@ export default {
   run: 'Choose Run. The page builds xv6 with these lines, starts it, and runs `nap`. Then read Output.',
   why: [
     'When a process sleeps, the kernel hands the processor to another process. Before it does, it checks that the sleeping process holds exactly one spin lock: its own `p->lock`, which `sleep` takes to change its state. `sleep` had let go of `tickslock`, but `one` was still held, so the count was 2, and the kernel stopped: `panic: sched locks`.',
-    'Two reasons stand behind that rule. A spin lock keeps interrupts off, so the tick that would wake the process could never come. And any other process that wants the lock would spin, keeping the processor, while the holder waits for a turn: on one processor, for ever.',
+    'The rule is there for the other processes. Any process that wants `one` would spin for it, with interrupts off, so no timer could take the processor from it, and the holder, asleep, could never run again to let go: on one processor, for ever. xv6 stops at the first sleep with a spin lock held, where the fault is easy to find, not when some other process happens to want the lock.',
     'So xv6 has a second kind of lock for work that waits: the sleep lock, `struct sleeplock`. It is a flag, `locked`, with a spin lock of its own that guards the flag for a moment. `acquiresleep(&lk)` sets the flag, or sleeps until it is free; `releasesleep(&lk)` clears it, and wakes the processes that sleep on it. Between the two, interrupts are on, and the holder may sleep. The file system uses one for each block and each file it works on, and keeps it while the disk reads.',
   ],
   tries: ['Take out lines 1, 2 and 8. Does `nap` print 1 again?'],
-  takeaway: 'A process must not sleep while it holds a spin lock: interrupts are off, and others spin for it. Work that waits is guarded with a sleep lock, which its holder may keep while it sleeps.',
+  takeaway: 'A process must not sleep while it holds a spin lock: another process that wants it would spin, and on one processor the holder could never run to let go. Work that waits is guarded with a sleep lock, which its holder may keep while it sleeps.',
   fix: {
     lang: 'c',
     focus: [1, 2, 4],

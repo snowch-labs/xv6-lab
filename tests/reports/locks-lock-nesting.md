@@ -383,6 +383,23 @@
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): `pop_off()` now turns interrupts on only when this processor holds no lock any more.
 
+### two ifs
+
+```c
+  struct cpu *c = mycpu();
+  if(intr_get()) panic(
+    "pop_off - interruptible");
+  if(c->noff < 1)
+    panic("pop_off");
+  c->noff -= 1;
+  if(c->noff == 0)
+    if(c->intena)
+    intr_on();
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `pop_off()` now turns interrupts on only when this processor holds no lock any more.
+
 ### always on
 
 ```c

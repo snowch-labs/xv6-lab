@@ -16,7 +16,7 @@ const popOff = test => `  struct cpu *c = mycpu();
 `;
 const BODY = String.raw`\bpop_off\s*\(\s*void\s*\)\s*\{(?:(?!\n\})[^])*`;
 // The test before intr_on(): it names noff, and 0.
-const COUNTS = String.raw`\bif\s*\((?=[^\n]*\bnoff\b)(?=[^\n]*\bintena\b)[^\n]*\)\s*(?:\{\s*)?intr_on\s*\(`;
+const COUNTS = String.raw`(?:\bif\s*\((?=[^\n]*\bnoff\b)(?=[^\n]*\bintena\b)[^\n]*\)|\bif\s*\([^\n]*\b(?:noff|intena)\b[^\n]*\)\s*(?:\{\s*)?if\s*\([^\n]*\b(?:noff|intena)\b[^\n]*\))\s*(?:\{\s*)?intr_on\s*\(`;
 
 export default {
   id: 'lock-nesting',
@@ -64,7 +64,7 @@ export default {
   why: [
     'Line 3 turned interrupts off. Line 6 gave back `p->lock`, but `tickslock` was still held, so they stayed off: line 7 printed 0. Line 8 gave back the last lock, and they came back on.',
     'The processor\u2019s record, `struct cpu`, keeps the count of locks held, `noff`, and whether interrupts were on before the first one, `intena`. `push_off()` turns interrupts off, notes `intena` when `noff` is 0, and adds 1. `pop_off()` takes 1 away, and turns interrupts on only when `noff` is back at 0, and only if they were on at the start.',
-    'If line 6 had turned them on, the timer could stop this code while it still holds `tickslock`, and its handler would wait for that lock on this same processor. With interrupts off, the code under a lock also keeps the processor until it lets go of its last lock: no other process can run in the middle of it.',
+    'If line 6 had turned them on, the timer could stop this code while it still holds `tickslock`, and its handler would wait for that lock on this same processor. With interrupts off, no timer can stop the code under a lock in the middle and let another process run.',
   ],
   tries: ['Take out lines 3 and 8. Which numbers change?'],
   takeaway: 'A spin lock turns interrupts off while it is held, so that no handler on the same processor can wait for it. The processor counts the locks it holds, and interrupts come back on only when the last one is given back.',

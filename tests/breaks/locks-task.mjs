@@ -30,6 +30,11 @@ export default answer => [
   ['acquiresleep: the spin lock given back before the marks', inA(answer, SET + OWNER + UNSPIN, UNSPIN + SET + OWNER)],
   ['acquiresleep: while with braces and != 0', inA(answer, WAIT, '  while (lk->locked != 0) {\n    sleep(lk, &lk->lk);\n  }\n')],
   ['acquiresleep: the owner always 1', inA(answer, OWNER, '  lk->pid = 1;\n')],
+  ['acquiresleep: the test before the spin lock', edit(answer, A, '  while(lk->locked){\n    acquire(&lk->lk);\n    sleep(lk, &lk->lk);\n    release(&lk->lk);\n  }\n' + SPIN + SET + OWNER + UNSPIN)],
+  ['acquiresleep: the owner through a variable', inA(answer, OWNER, '  struct proc *p = myproc();\n  lk->pid = p->pid;\n')],
+  ['acquiresleep: while locked > 0', inA(answer, '  while(lk->locked)\n', '  while(lk->locked > 0)\n')],
+  ['acquiresleep: for with a break', inA(answer, WAIT, '  for(;;){\n    if(!lk->locked)\n      break;\n    sleep(lk, &lk->lk);\n  }\n')],
+  ['a spin lock in its place, no wakeup', inR(inA(answer, WAIT, '  while(lk->locked)\n    ;\n'), WAKE, '')],
   // releasesleep()
   ['releasesleep: no spin lock taken', inR(answer, SPIN, '')],
   ['releasesleep: no spin lock at all', edit(answer, R, CLEAR + UNOWN + WAKE)],

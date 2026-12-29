@@ -12,6 +12,7 @@ export default answer => edited(answer, [
   ['with !', [TEST, '  if(!c->noff && c->intena)\n']],
   ['noff <= 0', [TEST, '  if(c->noff <= 0 && c->intena)\n']],
   ['intena == 1', [TEST, '  if(c->noff == 0 && c->intena == 1)\n']],
+  ['two ifs', [TEST, '  if(c->noff == 0)\n    if(c->intena)\n']],
   ['always on', [TEST, '  if(1)\n']],
   ['never on', [TEST, '  if(0)\n']],
   ['the check deleted, the test as given', [CHECK + '  if(c->noff < 1)\n    panic("pop_off");\n  c->noff -= 1;\n' + TEST, '  if(c->noff < 1)\n    panic("pop_off");\n  c->noff -= 1;\n  if(c->intena)\n']],

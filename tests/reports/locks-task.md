@@ -154,7 +154,7 @@
 ```
 
 - Shown: `"3 read README\nhi\n"`
-- Hint (require, general): Almost. Output is right, but `acquiresleep()` should wait by sleeping, with `sleep(lk, &lk->lk);`. A loop that only lets go of the spin lock and takes it again keeps the processor busy while it waits; a sleeping process gives it to the others. (goes to kernel/sleeplock.c)
+- Hint (require, general): Almost. Output is right, but `acquiresleep()` should wait by sleeping, with `sleep(lk, &lk->lk);`. A loop that does not sleep keeps coming back to the processor while it waits; a sleeping process leaves it to the others until it is woken. (goes to kernel/sleeplock.c)
 
 ### acquiresleep: no wait at all
 
@@ -239,6 +239,97 @@
 
 - Shown: `"\nxv6 kernel is booting\n\ninit: starting sh\npanic: brelse\n"`
 - Hint (panic): The kernel stopped with a panic. The file system checked that it holds a lock, and `holdingsleep()` said no: it tests `lk->locked` and `lk->pid == myproc()->pid`. `acquiresleep()` does not note the owner as `myproc()->pid`.
+
+### acquiresleep: the test before the spin lock
+
+`kernel/sleeplock.c`:
+
+```diff
++   while(lk->locked){
++     acquire(&lk->lk);
++     sleep(lk, &lk->lk);
++     release(&lk->lk);
++   }
++   lk->locked = 1;
++   lk->pid = myproc()->pid;
++   wakeup(lk);
+-   // Take the sleep lock here.
+-   // Give it back here.
+```
+
+- Shown: `"3 read README\nhi\n"`
+- Hint (require, general): Almost. Output is right, but `acquiresleep()` must test `lk->locked` while it holds `lk->lk`: take it first, with `acquire(&lk->lk);`, and keep it until `sleep` lets go of it. A test made without it can go out of date before the process sleeps or takes the lock: a wakeup is lost, or two processes take the lock. (goes to kernel/sleeplock.c)
+
+### acquiresleep: the owner through a variable
+
+`kernel/sleeplock.c`:
+
+```diff
++   while(lk->locked)
++     sleep(lk, &lk->lk);
++   lk->locked = 1;
++   struct proc *p = myproc();
++   lk->pid = p->pid;
++   wakeup(lk);
+-   // Take the sleep lock here.
+-   // Give it back here.
+```
+
+- Shown: `"3 read README\nhi\n"`
+- PASS: Done. Your sleep lock works: three readers took turns at one file’s lock, and each one that waited slept until it was its turn.
+
+### acquiresleep: while locked > 0
+
+`kernel/sleeplock.c`:
+
+```diff
++   while(lk->locked > 0)
++     sleep(lk, &lk->lk);
++   lk->locked = 1;
++   lk->pid = myproc()->pid;
++   wakeup(lk);
+-   // Take the sleep lock here.
+-   // Give it back here.
+```
+
+- Shown: `"3 read README\nhi\n"`
+- PASS: Done. Your sleep lock works: three readers took turns at one file’s lock, and each one that waited slept until it was its turn.
+
+### acquiresleep: for with a break
+
+`kernel/sleeplock.c`:
+
+```diff
++   for(;;){
++     if(!lk->locked)
++       break;
++     sleep(lk, &lk->lk);
++   }
++   lk->locked = 1;
++   lk->pid = myproc()->pid;
++   wakeup(lk);
+-   // Take the sleep lock here.
+-   // Give it back here.
+```
+
+- Shown: `"3 read README\nhi\n"`
+- PASS: Done. Your sleep lock works: three readers took turns at one file’s lock, and each one that waited slept until it was its turn.
+
+### a spin lock in its place, no wakeup
+
+`kernel/sleeplock.c`:
+
+```diff
++   while(lk->locked)
++     ;
++   lk->locked = 1;
++   lk->pid = myproc()->pid;
+-   // Take the sleep lock here.
+-   // Give it back here.
+```
+
+- Shown: `"\nxv6 kernel is booting\n\ninit: starting sh\n"`
+- Hint (run): `readers` did not end. `readers` never ended. The wait in `acquiresleep()` does not sleep: it loops while it holds `lk->lk`, with interrupts off, so the holder can never run to give the lock back. Wait with `sleep(lk, &lk->lk);`.
 
 ### releasesleep: no spin lock taken
 

@@ -234,6 +234,53 @@
 - Output: `"read 600\nread 0\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (require): Almost. Output is right, but keep the `release(&pi->lock);` and `yield();` that let the writer run first, and make the reader right with them: test the counters again after `acquire(&pi->lock);`. (general)
 
+### writeopen tested first
+
+```c
+  while(pi->nread == pi->nwrite
+        && pi->writeopen){
+    if(pr->killed){
+      release(&pi->lock);
+      return -1;
+    }
+    // let the writer run first
+    release(&pi->lock);
+    yield();
+    acquire(&pi->lock);
+    if(pi->writeopen
+       && pi->nread == pi->nwrite)
+      sleep(&pi->nread,
+            &pi->lock);
+  }
+```
+
+- Output: `"read 600\nread 0\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): The reader now sleeps only on a test made under the lock, so the writer’s wakeup cannot be lost.
+
+### a break when not empty
+
+```c
+  while(pi->nread == pi->nwrite
+        && pi->writeopen){
+    if(pr->killed){
+      release(&pi->lock);
+      return -1;
+    }
+    // let the writer run first
+    release(&pi->lock);
+    yield();
+    acquire(&pi->lock);
+    if(pi->nread != pi->nwrite
+       || !pi->writeopen)
+      break;
+    sleep(&pi->nread,
+          &pi->lock);
+  }
+```
+
+- Output: `"read 600\nread 0\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): The reader now sleeps only on a test made under the lock, so the writer’s wakeup cannot be lost.
+
 ### no sleep
 
 ```c

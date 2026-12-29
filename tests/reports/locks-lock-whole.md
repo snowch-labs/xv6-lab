@@ -702,6 +702,54 @@
 - Output: `"panic: acquire\n"` · End: The kernel stopped with a panic: `acquire`.
 - Hint (panic): The kernel stopped with a panic. It says `acquire`: the lock was taken while it was already held. Each `acquire(&lk);` needs a `release(&lk);` before the next one.
 
+### the work after the last release, the lock still let go
+
+```c
+  static struct spinlock lk;
+  static int a, b, seen;
+  acquire(&lk);
+  if(a != b)
+    seen++;
+  a++;
+  release(&lk);
+  acquire(&lk);
+  b++;
+  if(a == 100)
+    printf("seen %d\n", seen);
+  release(&lk);
+  for(volatile int i = 0;
+      i < 5000; i++)
+    ;
+  return myproc()->pid;
+```
+
+- Output: `"seen 0\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but the test `a != b` and the whole change, up to `b++`, should be under the lock, held without a break: `acquire(&lk);` before the test, no `release(&lk);` until after `b++`. (general)
+
+### the work before the first acquire, the lock still let go
+
+```c
+  static struct spinlock lk;
+  static int a, b, seen;
+  for(volatile int i = 0;
+      i < 5000; i++)
+    ;
+  acquire(&lk);
+  if(a != b)
+    seen++;
+  a++;
+  release(&lk);
+  acquire(&lk);
+  b++;
+  if(a == 100)
+    printf("seen %d\n", seen);
+  release(&lk);
+  return myproc()->pid;
+```
+
+- Output: `"seen 0\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but the test `a != b` and the whole change, up to `b++`, should be under the lock, held without a break: `acquire(&lk);` before the test, no `release(&lk);` until after `b++`. (general)
+
 ### the work deleted
 
 ```c
@@ -830,7 +878,7 @@
 ```
 
 - Output: `"seen 0\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but the test `a != b` and the change, up to `b++`, should all be under the lock: `acquire(&lk);` before the test, and `release(&lk);` after `b++`. (general)
+- Hint (require): Almost. Output is right, but the test `a != b` and the whole change, up to `b++`, should be under the lock, held without a break: `acquire(&lk);` before the test, no `release(&lk);` until after `b++`. (general)
 
 ### the lock let go around the work only
 

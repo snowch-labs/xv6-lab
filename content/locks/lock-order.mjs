@@ -89,7 +89,7 @@ export default {
     'Each process held one lock and slept on the other. A sleeper is woken only when the lock it waits for is let go, and each holder was itself asleep. The circle never opens. This is called a deadlock.',
     'Without line 11, this run would print `done`: the parent would take both locks before the child ran. But the timer can stop a process between any two lines, so the circle can close on any day. Every order of turns has to be safe.',
     'The cure is one order. If every process that needs both takes `x` first, then whoever holds `x` can always get `y` in the end: no one holds `y` while it waits for `x`. xv6 keeps such orders: `exit()` takes its parent\u2019s lock before its own, and `wait()` takes a parent\u2019s lock before a child\u2019s.',
-    'On this one-processor machine, two spin locks can never close such a circle: a process that holds one has interrupts off, and keeps the processor until it lets go. With many processors they can, and xv6 keeps one order for them too. Here sleep locks show it.',
+    'On this one-processor machine, two spin locks can never close such a circle: a process that holds one has interrupts off, so no timer takes the processor from it, and xv6 does not let it sleep while it holds one. With many processors they can, and xv6 keeps one order for them too. Here sleep locks show it.',
   ],
   tries: ['Take out lines 5 to 8, so that both processes take `x` first. Does `two` print `done`?'],
   takeaway: 'Two processes that take the same two locks in opposite orders can each hold one and wait for the other, for ever. Take locks in one order everywhere, and that circle cannot form.',
@@ -102,7 +102,7 @@ export default {
     lab: {file: 'kernel/sysfile.c', from: LINK, programs: [{name: 'two', source: two}], commands: ['two'], limit: 100, expect: ['done'],
       require: [
         {file: 'kernel/sysfile.c', source: BOTH, text: 'Output is right, but the move needs both slots at once. Take both locks, with `yield();` between the two `acquiresleep` calls, and give them back only after the move.'},
-        {file: 'kernel/sysfile.c', source: String.raw`^(?<![^])(?![^]*${AS_GIVEN})`, text: 'Output is right for these two processes, but `acquiresleep(&lk[from])` then `acquiresleep(&lk[to])` is still the order of each move, and two moves the other way round deadlock. Take the lower-numbered slot first, whatever the move.'},
+        {file: 'kernel/sysfile.c', source: String.raw`^(?<![^])(?:(?![^]*${AS_GIVEN})|(?=[^]*${SWAPPED}))`, text: 'Output is right for these two processes, but `acquiresleep(&lk[from])` then `acquiresleep(&lk[to])` is still the order of each move, and two moves the other way round deadlock. Take the lower-numbered slot first, whatever the move.'},
       ],
       hints: [
         {stage: 'endless', file: 'kernel/sysfile.c', source: AS_GIVEN, text: 'Both processes waited for ever. Each takes the lock of its own `from` first, and process 3\u2019s `from` is process 4\u2019s `to`. Take the two locks in an order that does not depend on the move.',

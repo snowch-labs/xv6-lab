@@ -545,6 +545,34 @@
 - Output: `""` · End: `two` did not end, so the page stopped it.
 - Hint (run): `two` did not end. Both processes waited for ever. Does every move take `lk[0]` before `lk[1]`, whatever its `from` and `to`?
 
+### one order by an if and else
+
+```c
+  static struct sleeplock lk[2];
+  struct proc *p = myproc();
+  if(p->name[0] == 't'){
+    // 3: 0 to 1, 4: 1 to 0
+    int from = p->pid - 3;
+    int to = 1 - from;
+    if(from < to){
+      acquiresleep(&lk[from]);
+      yield();
+      acquiresleep(&lk[to]);
+    } else {
+      acquiresleep(&lk[to]);
+      yield();
+      acquiresleep(&lk[from]);
+    }
+    // ... the move ...
+    releasesleep(&lk[to]);
+    releasesleep(&lk[from]);
+  }
+  return 0;
+```
+
+- Output: `"done\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): Every move now takes the lower-numbered slot first, so no two moves can wait for each other.
+
 ### no yield
 
 ```c

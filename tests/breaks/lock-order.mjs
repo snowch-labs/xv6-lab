@@ -9,6 +9,7 @@ export default answer => edited(answer, [
   ['0, then 1, written out', [PAIR + TAKES, '    acquiresleep(&lk[0]);\n    yield();\n    acquiresleep(&lk[1]);\n']],
   ['the higher first', ['    if(lo > hi){\n', '    if(lo < hi){\n']],
   ['the swap only half done', ['      lo = to;\n      hi = from;\n', '      lo = to;\n']],
+  ['one order by an if and else', [PAIR + TAKES, '    if(from < to){\n      acquiresleep(&lk[from]);\n      yield();\n      acquiresleep(&lk[to]);\n    } else {\n      acquiresleep(&lk[to]);\n      yield();\n      acquiresleep(&lk[from]);\n    }\n']],
   ['no yield', ['    yield();\n', '']],
   ['the first given back before the second', [TAKES, '    acquiresleep(&lk[lo]);\n    releasesleep(&lk[lo]);\n    yield();\n    acquiresleep(&lk[hi]);\n']],
   ['only one lock', ['    yield();\n    acquiresleep(&lk[hi]);\n', '    yield();\n']],

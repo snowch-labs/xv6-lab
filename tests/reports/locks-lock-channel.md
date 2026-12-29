@@ -275,7 +275,7 @@
 ```
 
 - Output: `"hi\npanic: wakeup1\n"` · End: The kernel stopped with a panic: `wakeup1`.
-- Hint (panic): The kernel stopped with a panic. It says `wakeup1`: `wakeup1(x)` must be called while `x`’s lock is held. Here the lock held is the parent’s, `original_parent->lock`.
+- Hint (panic): The kernel stopped with a panic. It says `wakeup1`: `wakeup1(x)` must be called while `x`’s lock is held. Here `exit()` holds its parent’s lock, `original_parent->lock`, and its own.
 
 ### myproc()
 
@@ -303,7 +303,7 @@
 ```
 
 - Output: `"hi\npanic: wakeup1\n"` · End: The kernel stopped with a panic: `wakeup1`.
-- Hint (panic): The kernel stopped with a panic. It says `wakeup1`: `wakeup1(x)` must be called while `x`’s lock is held. Here the lock held is the parent’s, `original_parent->lock`.
+- Hint (panic): The kernel stopped with a panic. It says `wakeup1`: `wakeup1(x)` must be called while `x`’s lock is held. Here `exit()` holds its parent’s lock, `original_parent->lock`, and its own.
 
 ### the child, by its channel
 

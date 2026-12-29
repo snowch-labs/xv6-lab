@@ -60,7 +60,9 @@ const IN = String.raw`(?:(?!\n\})[^])*`;
 const UNTESTED = String.raw`${BODY}\byield\s*\(\s*\)\s*;\s*acquire\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;\s*sleep\s*\(`;
 // After acquire(), a test that the pipe is empty, then the sleep.
 const EMPTY_TEST = String.raw`pi\s*->\s*nread\s*==\s*pi\s*->\s*nwrite|pi\s*->\s*nwrite\s*==\s*pi\s*->\s*nread`;
-const RETESTS = String.raw`${BODY}\byield\s*\(\s*\)\s*;\s*acquire\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;\s*(?:if|while)\s*\(\s*(?:${EMPTY_TEST})[^;{]*\bwriteopen\b[^;{]*\)\s*\{?\s*sleep\s*\(`;
+// After acquire(), before the next sleep(), a test that names both nread and writeopen, in any order or form.
+const NOSLEEP = String.raw`(?:(?!\bsleep\s*\()[^])*`;
+const RETESTS = String.raw`${BODY}\byield\s*\(\s*\)\s*;\s*acquire\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;(?=${NOSLEEP}\b(?:if|while)\s*\([^;{]*\bwriteopen\b)(?=${NOSLEEP}\b(?:if|while)\s*\([^;{]*\bnread\b)`;
 const YIELDS = String.raw`${BODY}\brelease\s*\(\s*&\s*pi\s*->\s*lock\s*\)\s*;\s*yield\s*\(\s*\)\s*;`;
 
 export default {
@@ -106,11 +108,11 @@ export default {
   why: [
     'Line 1 found the pipe full, under the lock. Line 4 let go of it, and the reader ran: it took all 512 bytes, and called `wakeup(&pi->nwrite)`. No one slept there yet, so the wakeup was lost. The reader found the pipe empty, and slept. Back in the writer, line 7 slept because the pipe had been full, though it was empty now. Each waited for the other.',
     'What a test of `nread` and `nwrite` finds is true only while `pi->lock` is held: no one else can change them then. Once the lock is let go, the test is old news, and must be made again.',
-    '`sleep(chan, lk)` is built for this. It marks the process asleep first, and lets go of `lk` only then, in one step that no wakeup can come between. xv6\u2019s own `pipewrite` does not let go of the lock here: it tests, then calls `sleep` with `&pi->lock`. When it wakes, its loop tests again.',
+    '`sleep(chan, lk)` is built for this. It takes the process\u2019s own lock, `p->lock`, before it lets go of `lk`, and `wakeup` must take `p->lock` too, so no wakeup can come between the test and the sleep. xv6\u2019s own `pipewrite` does not let go of the lock here: it tests, then calls `sleep` with `&pi->lock`. When it wakes, its loop tests again.',
     'This one lock guards the whole pipe: the bytes, both counters and both ends. Every test and every change of them is made while it is held, by readers, writers and `close` alike.',
   ],
   tries: ['Take out lines 4 to 6, as in xv6. Does `big` print `read 600`?'],
-  takeaway: 'A pipe\u2019s lock guards its bytes, its counters and its ends. A test of the counters holds only while the lock is held, so a process tests and goes to sleep under the lock, and `sleep` lets go of it only once the process is asleep.',
+  takeaway: 'A pipe\u2019s lock guards its bytes, its counters and its ends. A test of the counters holds only while the lock is held, so a process tests and goes to sleep under the lock, and `sleep` lets go of it only once no wakeup can be missed.',
   fix: {
     lang: 'c',
     focus: [8, 9, 10, 11],

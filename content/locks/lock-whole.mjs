@@ -32,6 +32,8 @@ const split = `  static struct spinlock lk;
 `;
 const START = String.raw`\bsys_getpid\s*\(\s*void\s*\)\s*\{`, IN = String.raw`(?:(?!\n\})[^])*`;
 const BODY = START + IN;
+// Text of the body in which the lock is not given back.
+const HELD = String.raw`(?:(?!\n\}|\brelease\s*\(\s*&\s*lk\s*\))[^])*`;
 const WORK = String.raw`\bfor\s*\(\s*volatile\s+int\s+i\s*=\s*0\s*;\s*i\s*<\s*5000\s*;`;
 const ACQ = String.raw`\bacquire\s*\(\s*&\s*lk\s*\)\s*;`, REL = String.raw`\brelease\s*\(\s*&\s*lk\s*\)\s*;`;
 // The lock let go and taken again between the test and b++.
@@ -85,7 +87,7 @@ export default {
   why: [
     'A system call runs with interrupts on. About every million cycles the timer interrupts, and the kernel lets another process run: here, the other half of `two`. When that came between line 4 and line 10, the change was half done, and every call of the other process found `a` one ahead of `b`. 58 calls did.',
     'Take the work out, and the same run prints `seen 0`: a short gap is rarely hit, so a test passes, and the fault waits for another day. A lock makes the answer certain, not likely.',
-    'Hold a lock from the test to `b++`, and interrupts stay off, as lesson {lock-nesting} showed: no timer, no switch, and a process that wants the lock waits. Others then see the change before it or after it, never in the middle. That is what a lock orders: what others can see, and when.',
+    'Hold a lock from the test to `b++`, and interrupts stay off, as lesson {lock-nesting} showed: no timer, so no switch in the middle. Others then see the change before it or after it, never in the middle. That is what a lock orders: what others can see, and when.',
     'On a machine with many processors there is more to it. A processor may make its stores visible to the others in another order than the program wrote them. The fence in `acquire` and `release` keeps the stores of the work under the lock inside it. With one processor, that part does not show here.',
   ],
   tries: ['Change 5000 to 50 on line 8. What does `seen` show now? Is the code right?'],
@@ -99,7 +101,7 @@ export default {
     lab: {file: 'kernel/sysproc.c', from: GETPID_BODY, programs: [{name: 'two', source: two}], commands: ['two'], limit: 100, expect: ['seen 0'],
       require: [
         {file: 'kernel/sysproc.c', source: String.raw`${BODY}${WORK}`, text: 'Output is right, but keep the work, the loop `for(volatile int i = 0; i < 5000; i++)`. It stands for the real work of a change. Without it, the gap is short, and a test rarely hits it.'},
-        {file: 'kernel/sysproc.c', source: String.raw`${BODY}${ACQ}(?:(?!\n\})[^])*\ba\s*!=\s*b(?:(?!\n\})[^])*\bb\s*\+\+(?:(?!\n\})[^])*${REL}`, text: 'Output is right, but the test `a != b` and the change, up to `b++`, should all be under the lock: `acquire(&lk);` before the test, and `release(&lk);` after `b++`.'},
+        {file: 'kernel/sysproc.c', source: String.raw`${BODY}${ACQ}${HELD}\ba\s*!=\s*b${HELD}\bb\s*\+\+(?:(?!\n\})[^])*${REL}`, text: 'Output is right, but the test `a != b` and the whole change, up to `b++`, should be under the lock, held without a break: `acquire(&lk);` before the test, no `release(&lk);` until after `b++`.'},
       ],
       hints: [
         {stage: 'run', out: '^seen [1-9]', file: 'kernel/sysproc.c', source: String.raw`${START}(?!${IN}\bif\s*\(\s*a\s*!=\s*b\s*\))`, text: '`seen` counts more than the calls that found `a` and `b` not equal. Keep the test `if(a != b)` before `seen++;`.'},

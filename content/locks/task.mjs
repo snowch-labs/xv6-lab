@@ -80,9 +80,15 @@ const SLEEP_ANY = String.raw`\bsleep\s*\(`, SLEEP_LK = String.raw`\bsleep\s*\(\s
 const SLEEPS = String.raw`\bsleep\s*\([^;]*,\s*&\s*lk\s*->\s*lk\s*\)`;
 const SET = String.raw`\blk\s*->\s*locked\s*=\s*1\s*;`;
 const WAKE_ANY = String.raw`\bwakeup\s*\(`, WAKE_LK = String.raw`\bwakeup\s*\(\s*lk\s*\)`;
-const PID = String.raw`\blk\s*->\s*pid\s*=\s*myproc\s*\(\s*\)\s*->\s*pid\s*;`;
+// The owner noted: a process's ID, as myproc()->pid or through a variable such as p->pid.
+const PID = String.raw`\blk\s*->\s*pid\s*=[^;]*\bpid\s*;`;
 const CLEARS = String.raw`\blk\s*->\s*locked\s*=\s*0\s*;`;
-const WHILE = String.raw`\bwhile\s*\(\s*lk\s*->\s*locked\s*(?:!=\s*0\s*|==\s*1\s*)?\)`;
+const WHILE = String.raw`\bwhile\s*\(\s*lk\s*->\s*locked\s*(?:!=\s*0\s*|==\s*1\s*|>\s*0\s*)?\)`;
+// A loop that tests locked again after each wakeup: a while on it, or a for with a test inside.
+const LOOPS = String.raw`(?:${WHILE}|\bfor\s*\(\s*;\s*;\s*\)\s*\{\s*if\s*\(\s*!\s*lk\s*->\s*locked\s*\))`;
+// The first look at locked comes after acquire(&lk->lk), with no release between.
+const NOREAD = String.raw`(?:(?!\n\}|\blk\s*->\s*locked\b)[^])*`, NOUNSPIN = String.raw`(?:(?!\n\}|\brelease\s*\(\s*&\s*lk\s*->\s*lk\s*\))[^])*`;
+const TESTS_HELD = String.raw`${A}${NOREAD}${SPIN}${NOUNSPIN}\blk\s*->\s*locked\b(?!\s*=[^=])`;
 // A loop on `locked` whose body lets go of the spin lock and takes it again, with no sleep.
 const LETS_GO = has(A, String.raw`${WHILE}\s*\{?\s*${UNSPIN}`);
 
@@ -123,8 +129,9 @@ export default {
     expect: ['3 read README', 'hi'],
     limit: 100,
     require: [
-      {file: 'kernel/sleeplock.c', source: has(A, SLEEPS), text: 'Output is right, but `acquiresleep()` should wait by sleeping, with `sleep(lk, &lk->lk);`. A loop that only lets go of the spin lock and takes it again keeps the processor busy while it waits; a sleeping process gives it to the others.'},
-      {file: 'kernel/sleeplock.c', source: has(A, WHILE), text: 'Output is right, but test `lk->locked` in a `while` loop, as `while(lk->locked)`, so that a woken process tests again: `wakeup` wakes every process on the channel, and only one of them may take the lock.'},
+      {file: 'kernel/sleeplock.c', source: has(A, SLEEPS), text: 'Output is right, but `acquiresleep()` should wait by sleeping, with `sleep(lk, &lk->lk);`. A loop that does not sleep keeps coming back to the processor while it waits; a sleeping process leaves it to the others until it is woken.'},
+      {file: 'kernel/sleeplock.c', source: TESTS_HELD, text: 'Output is right, but `acquiresleep()` must test `lk->locked` while it holds `lk->lk`: take it first, with `acquire(&lk->lk);`, and keep it until `sleep` lets go of it. A test made without it can go out of date before the process sleeps or takes the lock: a wakeup is lost, or two processes take the lock.'},
+      {file: 'kernel/sleeplock.c', source: has(A, LOOPS), text: 'Output is right, but test `lk->locked` in a `while` loop, as `while(lk->locked)`, so that a woken process tests again: `wakeup` wakes every process on the channel, and only one of them may take the lock.'},
       {file: 'kernel/sleeplock.c', source: String.raw`${A}(?=${IN}${SET}${IN}${UNSPIN})(?=${IN}${PID}${IN}${UNSPIN})`, text: 'Output is right, but `acquiresleep()` should mark the lock as its own, `locked` and `pid`, before it gives back `lk->lk`. Between the two, interrupts are on: the timer can let another process in, which would find the lock free, and take it too.'},
       {file: 'kernel/sleeplock.c', source: has(R, String.raw`${SPIN}${IN}${CLEARS}${IN}${UNSPIN}`), text: 'Output is right, but `releasesleep()` should change `locked` only while it holds `lk->lk`: `acquire(&lk->lk);` first, `release(&lk->lk);` last. The spin lock is what keeps a test of `locked` in `acquiresleep()` true until that process is asleep.'},
       {file: 'kernel/sleeplock.c', source: has(R, String.raw`\blk\s*->\s*pid\s*=\s*0\s*;`), text: 'Output is right, but `releasesleep()` should also clear the owner: `lk->pid = 0;`.'},
@@ -146,7 +153,7 @@ export default {
       {stage: 'boot', file: 'kernel/sleeplock.c', source: has(A, String.raw`${SET}${IN}${WHILE}`), text: 'It did not reach the shell. `acquiresleep()` sets `lk->locked = 1;` before its loop, so the loop finds the lock held, by the process itself, and it sleeps for ever. Mark the lock after the loop.'},
       {stage: 'boot', file: 'kernel/sleeplock.c', source: lacks(R, CLEARS), text: 'It did not reach the shell. `releasesleep()` never sets `lk->locked = 0;`, so the first lock that the file system gives back stays held, and the next process that wants it sleeps for ever.'},
       {stage: 'boot', text: 'It did not reach the shell: a process sleeps for ever as xv6 starts. Does `releasesleep()` clear `locked` and wake the sleepers? Does `acquiresleep()` stop waiting once `locked` is 0?'},
-      {stage: 'endless', command: 'readers', file: 'kernel/sleeplock.c', source: lacks(R, WAKE_ANY), text: '`readers` never ended. Two of its processes slept on the file\u2019s lock, and `releasesleep()` wakes no one, so they sleep on.',
+      {stage: 'endless', command: 'readers', file: 'kernel/sleeplock.c', source: String.raw`^(?<![^])(?=[^]*${has(A, SLEEP_ANY)})(?=[^]*${lacks(R, WAKE_ANY)})`, text: '`readers` never ended. Two of its processes slept on the file\u2019s lock, and `releasesleep()` wakes no one, so they sleep on.',
         more: 'In `releasesleep()`, wake the sleepers: `wakeup(lk);`.'},
       {stage: 'endless', command: 'readers', file: 'kernel/sleeplock.c', source: String.raw`^(?<![^])(?=[^]*${has(A, SLEEP_ANY)})(?=[^]*(?:${lacks(A, SLEEP_LK)}|${lacks(R, WAKE_LK)}))`, text: '`readers` never ended. Its processes slept on the file\u2019s lock, and no wakeup reached them. The channel of `sleep` and of `wakeup` must be the same address: the sleep lock\u2019s own, `lk`.'},
       {stage: 'endless', command: 'readers', file: 'kernel/sleeplock.c', source: lacks(A, SLEEP_ANY), text: '`readers` never ended. The wait in `acquiresleep()` does not sleep: it loops while it holds `lk->lk`, with interrupts off, so the holder can never run to give the lock back. Wait with `sleep(lk, &lk->lk);`.'},
