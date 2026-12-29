@@ -130,7 +130,9 @@ function openEarly() {
 const AGAIN = 'Run or Step starts the code runner again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
 // `place` is what the page is called.
-// `early` starts the machine while the learner reads, once the introduction has been closed.
+// `early` starts the machine while the learner reads, for every learner (shared design, "Start
+// while the learner reads", decided 2026-12-28). The start is quiet: the introduction, with its
+// warnings, waits for the first Run or Step. Not when the browser asks to save data.
 export function mountRunner(place = 'lesson', {early: soon = false} = {}) {
   const here = words => typeof words === 'string' ? words.replaceAll('the lesson', `the ${place}`) : words;
   runner = mountCodeRunner({
@@ -183,15 +185,17 @@ export function mountRunner(place = 'lesson', {early: soon = false} = {}) {
   document.getElementById('code-runner-dialog').append(more);
   available().then(showTimes);
   runner.addEventListener('change', tell);
-  if (soon && introduced()) startEarly(); else openEarly();
+  if (soon && navigator.connection?.saveData !== true) startEarly(); else openEarly();
 }
 // Starts the machine while the learner reads, when the browser has nothing else to do. A run
-// that comes first starts it anyway. The code runner stops it after the usual time without a run.
+// that comes first starts it anyway. The code runner stops it after the usual time without a run,
+// and after that, or Free memory, it waits for the learner. A quiet start that fails opens no
+// dialog: the line says why, and the next Run tries again.
 function startEarly() {
   warm = true;
   const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
   quiet(() => {
-    if (runner.boots === 0 && !runner.busy) runner.start();
+    if (runner.boots === 0 && !runner.busy) runner.start({quiet: true});
     warm = false;
     tell();
   });
@@ -199,7 +203,6 @@ function startEarly() {
 // What the line above the steps says, from the code runner's own state: never from a timer.
 // `part` is the share of the start that is done, or null.
 function machineState() {
-  if (!introduced() && runner.boots === 0) return {text: 'Your programs run on xv6, in this page. It starts when you first choose Run.', part: null};
   if (runner.state === 'starting' || runner.busy && runner.job?.preparing) {
     const run = runner.pending || !runner.job?.preparing ? ' Then your program runs.' : '';
     if (start.slow) return {text: `The network is slow. Still trying\u2026${run}`, part: start.part};
