@@ -23,7 +23,7 @@ const {chromium} = createRequire(import.meta.url)('playwright');
 const PORT = 8351, COURSE = '/xv6-lab/', BASE = `http://127.0.0.1:${PORT}${COURSE}`, MINUTE = 60_000;
 const SHOTS = process.env.SHOTS || 'out/shots';
 const STATUS = '#xv6-trial-offline-status';
-const LESSON = 'calls/write/';
+const LESSON = 'calls/write/', TASK = 'calls/task/';
 const ok = message => console.log('  ok', message);
 
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'xv6-offline-'));
@@ -86,6 +86,26 @@ try {
   await page.screenshot({path: path.join(SHOTS, 'offline-2-saved.png')});
   ok(`Settings saves the course (${report.size.replace(/^About | to download\.$/g, '')}) and checks every file`);
   await page.close();
+
+  // A page opened with a connection opens the runtime's frame early, also from the network.
+  // Then the connection goes. The frame has checked its files against the saved copy, so the
+  // run gets the frame's worker and the machine from there.
+  const task = await context.newPage();
+  await task.goto(BASE + TASK);
+  await task.waitForFunction(() => window.courseCopyReady, null, {timeout: MINUTE});
+  await task.locator('iframe[src*="runtime/v0.0.10/frame.html"]').waitFor({state: 'attached', timeout: MINUTE});
+  const early = task.frames().find(frame => frame.url().includes('/runtime/v0.0.10/frame.html'));
+  await early.waitForFunction(() => window.courseCopyReady, null, {timeout: 20_000}).catch(() => {});
+  cut();
+  await task.locator('[data-run]').click();
+  await task.waitForFunction(() => (document.querySelector('[data-output]')?.textContent ?? '').trim().length > 0
+    || /went wrong|did not/.test(document.querySelector('[data-status]')?.textContent ?? ''), null, {timeout: 4 * MINUTE});
+  await task.screenshot({path: path.join(SHOTS, 'offline-early-frame.png')});
+  const status = await task.textContent('[data-status]');
+  assert.doesNotMatch(status, /went wrong|did not/, `${TASK} after the connection went: ${status}`);
+  assert.ok((await task.textContent('[data-output]')).trim(), 'the console shows the boot');
+  await task.close();
+  ok(`on ${TASK}, opened with a connection, the frame that opened early runs the lab from the saved copy without one`);
 
   // No connection at all from here on.
   cut();
