@@ -124,10 +124,10 @@ const BODY = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?:(?!\n\})[^])*`;
 const IN = String.raw`(?:(?!\n\})[^])*`, NO_BEGIN = String.raw`(?:(?!\n\}|\bbegin_op\s*\()[^])*`;
 const OPEN = String.raw`(?:(?!\n\}|\bbegin_op\s*\(|\bend_op\s*\(\s*\)\s*;(?!\s*return\b))[^])*`;
 const ONE = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{${NO_BEGIN}\bbegin_op\s*\(\s*\)\s*;${OPEN}\bwritei\s*\((?!${IN}\bwritei\s*\()${NO_BEGIN}\bend_op\s*\(\s*\)\s*;${NO_BEGIN}\n\}`;
-// Each writei(X->ip, ...) under a lock of the same inode: an ilock(X->ip) before it with no iunlock(X->ip)
-// between. A writei that lacks one is BAD; the body must have none.
-const BAD = String.raw`\bwritei\s*\(\s*([\w.\[\]]+)\s*->\s*ip\b(?<!\bilock\s*\(\s*\1\s*->\s*ip\s*\)(?:(?!\biunlock\s*\(\s*\1\s*->\s*ip\s*\))[^])*\bwritei\s*\(\s*\1\s*->\s*ip)`;
-const LOCKED = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?!${IN}${BAD})(?=${IN}\bwritei\s*\(\s*[\w.\[\]]+\s*->\s*ip\b)`;
+// Each writei(X, ...) under a lock of the same inode X (f1->ip, or a local such as ip1): an ilock(X)
+// before it with no iunlock(X) between. A writei that lacks one is BAD; the body must have none.
+const BAD = String.raw`\bwritei\s*\(\s*([^,()]+?)\s*,(?<!\bilock\s*\(\s*\1\s*\)(?:(?!\biunlock\s*\(\s*\1\s*\))[^])*\bwritei\s*\(\s*\1\s*,)`;
+const LOCKED = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?!${IN}${BAD})(?=${IN}\bwritei\s*\()`;
 const OUT = ['', 'oldold', '', '', 'oldold', '', '', 'twotwo', '2\n2\n1024\n-1', 'abcdabcd', '', '', 'endend'];
 
 export default {
