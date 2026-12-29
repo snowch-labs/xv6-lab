@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 9 and 12 are written, and the projects of Parts 1 to 3.
+// The course's contents, in order. Chapters 1 to 9, 11 and 12 are written, and the projects of Parts 1 to 3.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -59,6 +59,11 @@ import pagingOn from './boot/paging-on.mjs';
 import allocator from './boot/allocator.mjs';
 import firstProcess from './boot/first-process.mjs';
 import bootTask from './boot/task.mjs';
+import contextLesson from './switching/context.mjs';
+import yieldLesson from './switching/yield.mjs';
+import preempt from './switching/preempt.mjs';
+import handOver from './switching/hand-over.mjs';
+import switchingTask from './switching/task.mjs';
 import lockOwner from './locks/lock-owner.mjs';
 import lockNesting from './locks/lock-nesting.mjs';
 import lockWhole from './locks/lock-whole.mjs';
@@ -76,7 +81,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapter 12, on locks.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 11 and 12, on switching between processes and on locks.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -154,6 +159,14 @@ const course = {
     lead: 'Before any program runs, the kernel sets itself up. Here you change xv6 to see each step as it starts: what runs before any process, the stack that C needs, the moment paging turns on, where pages come from, and how the first process is made by hand.',
     lessons: [noProcess, stackLesson, pagingOn, allocator, firstProcess],
     task: bootTask,
+  }, {
+    number: 11,
+    folder: 'switching',
+    title: 'Switching between processes',
+    summary: 'Save one process and go on with another.',
+    lead: 'One processor runs many processes, one at a time. Here you change xv6 to see how it hands the processor from one to the next: what a switch saves, the rules it checks, how the timer takes the processor from a busy process, and why `sleep()` holds a lock until the very last moment.',
+    lessons: [contextLesson, yieldLesson, preempt, handOver],
+    task: switchingTask,
   }, {
     number: 12,
     folder: 'locks',

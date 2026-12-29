@@ -208,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, and Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 11's writes the loop of `scheduler()` and `yield()`, and Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests. A chapter is not ready without its task. The projects come with the parts
 that need them: Parts 1, 2 and 3 have one each, below. Part 3's is a kernel project.
 
 ## How to write a project
@@ -345,7 +345,7 @@ guess, run, see why, fix.
 
 - **The part is the course's copy.** xv6's lines are often wider than 33 characters. `from` is
   xv6's text, exactly, and the part is the same code in lines of at most 33 characters, with
-  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, and `content/locks/parts.mjs` Chapter 12's). The build stops
+  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/switching/parts.mjs` Chapter 11's, and `content/locks/parts.mjs` Chapter 12's). The build stops
   when `from` is not in the file exactly once.
 - **The kernel prints what the learner cannot see.** A register or a field shows with a kernel
   `printf` in the part. A test such as `p->name[0] == 'l'` or `p->pid == 3` keeps the lines to the
