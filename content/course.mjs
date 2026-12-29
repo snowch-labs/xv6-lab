@@ -97,7 +97,7 @@ import pipeline from './projects/pipeline.mjs';
 import watch from './projects/watch.mjs';
 
 const course = {
-  name: 'xv6',
+  name: 'xv6 Lab',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
