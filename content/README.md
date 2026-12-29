@@ -260,7 +260,7 @@ more commands. `src/lab-check.mjs` says what a build shows.
 | `start` | Optional: for a file, `[old text, new text]` pairs that take lines out of xv6's own text for the learner to write. The tab starts with the result, and the page sends that file to the runtime even when the learner has not changed it. Each old text must be in the file once, or the build stops (Chapter 5's task) |
 | `limit` | Optional: how long a command may run, in millions of the machine's cycles (600, about a minute, when not given). A task whose mistakes make a command wait for ever sets less, so that the learner waits less (Chapter 5's task: 100) |
 | `programs` | `{name, source}`: C programs that the page builds with the learner's `user/` files and puts on the disk. New system calls in `user/usys.pl` get their stubs, with the numbers of `kernel/syscall.h` |
-| `commands` | What the page types at the shell, in order |
+| `commands` | What the page types at the shell, in order. A command can also be a step of the host at the other end of the network card's wire: see below |
 | `expect` | A list: what each command should show, in order, to the last line (one last `\n` does not count) |
 | `require` | What the files must have: `{file, source, text}`, a pattern the file must fit even when the output is right, or `{file, distinct, text}`, a pattern whose first group must not repeat, checked before the output |
 | `hints` | `{stage, text}` and what fits: see below |
@@ -278,6 +278,39 @@ fits. Any hint can name
 `file` and `source` too: a pattern that the learner's file must fit. The first hint that fits
 says what it says; otherwise the page's own words do. A build error names its file and line, and
 the page opens that file there.
+
+### The network card and the host
+
+From runtime v0.0.10 the machine has a network card, as QEMU's `virt` machine has one for MIT's
+net lab: an Intel 82540EM ("E1000") on a PCI bus. xv6 finds it in `pci_init()` (`kernel/pci.c`),
+and `kernel/e1000.c` drives it, as the driver of MIT's 6.S081 net lab does: a ring of transmit descriptors and a ring of receive descriptors,
+and an interrupt, IRQ 33, for each frame received. `kernel/net.c` answers ARP requests and pings.
+xv6 is 10.0.2.15, hardware address 52:54:00:12:34:56; the host at the other end is 10.0.2.2,
+52:55:0a:00:02:02, as in QEMU's user network. xv6 has no system call for the network: a chapter
+that needs one adds it, as Chapter 1's task adds one (the next free number is still 22).
+
+The host (`runtime/network.mjs`) answers what xv6 sends while any command runs: ARP requests for
+10.0.2.2, pings, and UDP to its echo service on port 7. It drops frames for another hardware
+address and packets with a wrong checksum, as a real host does, and it sends with TTL 128. A lab's
+command can be one of the host's steps instead of a shell line:
+
+| Step | What the host does | The step ends |
+| --- | --- | --- |
+| `{arp: {}}` | Asks who has 10.0.2.15 (a broadcast) | At xv6's ARP reply |
+| `{ping: {id, seq, data}}` | Pings xv6 (id 1, the next seq and `"ping"` when not given) | At the matching ping reply |
+| `{udp: {port, from, data}}` | Sends a UDP datagram to xv6's `port`, from its port `from` (7) | After `wait` |
+| `{frame: 'hex'}` | Sends these bytes as one frame | After `wait` |
+
+Each can have `wait`, the most it runs, in millions of cycles (20). The host first asks with ARP
+when it does not know xv6's hardware address, so the first `ping` also shows ARP. The step's
+`out`, which `expect` checks, has one line for each frame on the wire, such as
+`xv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1`. A frame with something wrong in it says what, in
+brackets, and the host answers none of them: a wrong checksum (`(the ICMP checksum is wrong)`), a
+frame or packet for another address than the host's, or an ARP reply that names another hardware
+address than the frame's own. A step ends only at a right answer. What xv6 printed meanwhile is in the step's `console`,
+and every run of the transcript, a shell line too, has its `frames`: `{from, text, kind, problems,
+hex}`. `tests/network-lab.mjs` checks all of this on the real runtime, with broken drivers, and
+`tests/network-lab.md` is what it showed.
 
 Check a lab with `node tests/break-lab.mjs http://127.0.0.1:8347/xv6-lab/CHAPTER/task/` and its
 breaks in `tests/breaks/CHAPTER-task.mjs`, and read every hint in the report, as for a lesson.

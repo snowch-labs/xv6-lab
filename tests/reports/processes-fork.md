@@ -1024,7 +1024,7 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset\ngo\ngo\ngo\ngo\ngo\ngo\ngo\ngogo\ngo\ngo\ngo\ngo\ngo\ngo\ngo\ngo\ngo\n\ngo\ngo\n"`
+- Output: `"ready\nset\ngo\ngo\ngo\ngo\ngo\ngo\ngo\nggo\ngo\ngo\ngo\ngo\ngo\ngo\ngo\ngo\ngo\no\ngo\ngo\n"`
 - Hint (output): A loop runs its `printf` again and again, in each process. Keep one `printf` for each word, with no loop.
 
 ### an endless loop
@@ -1334,7 +1334,7 @@ main(void)
 }
 ```
 
-- Output: `"ready\nset\ngogo\n\n"`
+- Output: `"ready\nset\nggo\no\n"`
 - PASS (pass): The lines before `fork` run in one process, and the lines after it run in two.
 
 ### the answer, with a delay of 52700 before fork

@@ -61,8 +61,10 @@ export function linkKernel(inputs, placed) {
   for (const o of objects) for (const s of o.sections) { const g = place(s); if (g) (groups[g] ??= []).push(s); }
   // Lays out a group from `at`; gives each section its address.
   const lay = (name, at) => { for (const s of groups[name] ?? []) { at = align(at, s.alignment); s.address = at; at += s.size; } return at; };
-  // An output section starts at the largest alignment of what goes into it, as with GNU ld.
-  const alignOf = (names, least) => Math.max(least, ...names.flatMap(n => (groups[n] ?? []).map(s => s.alignment)));
+  // An output section starts at the largest alignment of what goes into it, as with GNU ld. The
+  // `. = ALIGN(16)` that kernel.ld has at the start of .rodata, .data and .bss does not align the
+  // section: it pads inside it. So .data starts right after .rodata when .rodata ends on 8 bytes.
+  const alignOf = names => Math.max(1, ...names.flatMap(n => (groups[n] ?? []).map(s => s.alignment)));
   const marks = {};
   // .text
   let at = lay('text', BASE);
@@ -73,11 +75,11 @@ export function linkKernel(inputs, placed) {
   marks.etext = at;
   const text = [BASE, at];
   // .rodata
-  const rodataStart = at = align(at, alignOf(['srodata', 'rodata'], 16));
+  const rodataStart = at = align(at, alignOf(['srodata', 'rodata']));
   at = lay('srodata', align(at, 16)); at = lay('rodata', align(at, 16));
   const rodata = [rodataStart, at];
   // .data, with the GOT that GOT_HI20 asks for after it, as GNU ld puts its .got there
-  const dataStart = at = align(at, alignOf(['sdata', 'data'], 16));
+  const dataStart = at = align(at, alignOf(['sdata', 'data']));
   at = lay('sdata', align(at, 16)); at = lay('data', align(at, 16));
   at = align(at, 16); marks.workbench_data_start = at; at += DATA_SLOT; marks.workbench_data_end = at;
   const symbolOf = (o, i) => o.symbols[i];
@@ -97,7 +99,7 @@ export function linkKernel(inputs, placed) {
   for (const [o, r] of gotWanted) { const s = symbolOf(o, r.symbol), key = keyOf(o, s); if (!got.has(key)) { got.set(key, at); at += 8; } }
   data[1] = at;
   // .bss
-  const bssStart = at = align(at, alignOf(['sbss', 'bss'], 16));
+  const bssStart = at = align(at, alignOf(['sbss', 'bss']));
   at = lay('sbss', align(at, 16)); at = lay('bss', align(at, 16));
   const commons = new Map();
   for (const o of objects) for (const s of o.symbols)

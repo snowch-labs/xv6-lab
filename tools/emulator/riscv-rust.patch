@@ -447,6 +447,993 @@ index fd9b8ae..93b4e6d 100644
 +	}
  }
 \ No newline at end of file
+diff --git a/src/device/e1000.rs b/src/device/e1000.rs
+new file mode 100644
+index 0000000..622523a
+--- /dev/null
++++ b/src/device/e1000.rs
+@@ -0,0 +1,761 @@
++// A network card: the Intel 82540EM ("E1000"), on a PCI bus, as QEMU's `virt` machine has it.
++// Written for this emulator from Intel's public "PCI/PCI-X Family of Gigabit Ethernet
++// Controllers Software Developer's Manual" (317453006), sections 3 (receive and transmit
++// descriptors), 4 (PCI) and 13 (registers). It does what a driver for xv6 needs, and does it as
++// the card does: the driver finds it in PCI configuration space, gives it an address (BAR0),
++// lets it use memory (bus master), and then works with rings of descriptors in RAM, through the
++// registers. The other end of the wire is the host program: it takes the frames that the card
++// sent (`take_frame`) and gives it frames to receive (`put_frame`).
++//
++// What is left out: the EEPROM interface but for EERD, flash, I/O BARs, interrupt throttling and
++// delay timers (an interrupt is raised at once), checksum offload, VLANs, flow control, and the
++// statistics but for a few counters.
++
++use std::collections::VecDeque;
++use mmu::MemoryWrapper;
++
++// Whether a DMA address is in RAM: the card writes nowhere else.
++fn ram(memory: &MemoryWrapper, address: u64, length: u64) -> bool {
++	length > 0 && memory.contains(address) && memory.contains(address + length - 1)
++}
++
++/// PCI configuration space (ECAM), as on QEMU's virt machine: bus 0 only.
++pub const ECAM_BASE: u64 = 0x30000000;
++pub const ECAM_END: u64 = 0x3fffffff;
++/// Where a BAR may put the card's registers: QEMU virt's 32-bit PCI memory window.
++pub const MMIO_BASE: u64 = 0x40000000;
++pub const MMIO_END: u64 = 0x7fffffff;
++/// The card is device 1 on bus 0; device 0 is the host bridge, as on QEMU virt.
++const SLOT: u64 = 1;
++/// The size of BAR0, the card's registers.
++const BAR0_SIZE: u32 = 0x20000;
++
++/// The card's hardware address: QEMU's default for its first network card.
++pub const MAC: [u8; 6] = [0x52, 0x54, 0x00, 0x12, 0x34, 0x56];
++
++// Registers (byte offsets in BAR0).
++const CTRL: usize = 0x0000;
++const STATUS: usize = 0x0008;
++const EERD: usize = 0x0014;
++const ICR: usize = 0x00c0;
++const ICS: usize = 0x00c8;
++const IMS: usize = 0x00d0;
++const IMC: usize = 0x00d8;
++const RCTL: usize = 0x0100;
++const TCTL: usize = 0x0400;
++const RDBAL: usize = 0x2800;
++const RDBAH: usize = 0x2804;
++const RDLEN: usize = 0x2808;
++const RDH: usize = 0x2810;
++const RDT: usize = 0x2818;
++const TDBAL: usize = 0x3800;
++const TDBAH: usize = 0x3804;
++const TDLEN: usize = 0x3808;
++const TDH: usize = 0x3810;
++const TDT: usize = 0x3818;
++const MPC: usize = 0x4010; // missed packets
++const GPRC: usize = 0x4074; // good packets received
++const GPTC: usize = 0x4080; // good packets transmitted
++const RAL0: usize = 0x5400;
++const RA_END: usize = 0x5480; // 16 pairs of RAL and RAH
++
++const CTRL_RST: u32 = 1 << 26;
++const STATUS_FD: u32 = 1 << 0;
++const STATUS_LU: u32 = 1 << 1;
++const STATUS_SPEED_1000: u32 = 2 << 6;
++const RAH_AV: u32 = 1 << 31;
++const EERD_START: u32 = 1 << 0;
++const EERD_DONE: u32 = 1 << 4;
++
++const RCTL_EN: u32 = 1 << 1;
++const RCTL_UPE: u32 = 1 << 3;
++const RCTL_LPE: u32 = 1 << 5;
++const RCTL_MPE: u32 = 1 << 4;
++const RCTL_BAM: u32 = 1 << 15;
++const RCTL_BSEX: u32 = 1 << 25;
++const RCTL_SECRC: u32 = 1 << 26;
++const TCTL_EN: u32 = 1 << 1;
++
++/// Interrupt causes (ICR, IMS).
++pub const ICR_TXDW: u32 = 1 << 0;
++pub const ICR_TXQE: u32 = 1 << 1;
++pub const ICR_LSC: u32 = 1 << 2;
++pub const ICR_RXO: u32 = 1 << 6;
++pub const ICR_RXT0: u32 = 1 << 7;
++
++// Descriptor bits.
++const TXD_CMD_EOP: u8 = 1 << 0;
++const TXD_CMD_RS: u8 = 1 << 3;
++const TXD_STAT_DD: u8 = 1 << 0;
++const RXD_STAT_DD: u8 = 1 << 0;
++const RXD_STAT_EOP: u8 = 1 << 1;
++
++const PCI_COMMAND_MEMORY: u32 = 1 << 1;
++const PCI_COMMAND_MASTER: u32 = 1 << 2;
++
++/// The longest frame the card sends or receives, without its CRC (a jumbo frame).
++const MAX_FRAME: usize = 16288;
++/// The longest frame it receives without RCTL.LPE (long packets), with its CRC.
++const MAX_SHORT_FRAME: usize = 1522;
++/// How many bytes of frames wait for free receive descriptors before the card drops frames, as
++/// its 48 KB receive FIFO does.
++const RX_FIFO: usize = 48 * 1024;
++/// How many sent frames wait for the host, at most.
++const SENT_KEPT: usize = 256;
++
++pub struct E1000 {
++	// PCI configuration registers that software can write.
++	command: u32,
++	bar0: u32,
++	interrupt_line: u8,
++	bridge_command: u32,
++	regs: Vec<u32>,
++	// A frame being gathered from transmit descriptors, up to one with EOP.
++	tx_frame: Vec<u8>,
++	// Frames from the host that wait for receive descriptors, and their size in bytes.
++	rx_queue: VecDeque<Vec<u8>>,
++	rx_queued: usize,
++	// Frames the card sent, for the host.
++	sent: VecDeque<Vec<u8>>,
++}
++
++impl E1000 {
++	pub fn new() -> Self {
++		let mut card = E1000 {
++			command: 0,
++			bar0: 0,
++			interrupt_line: 0,
++			bridge_command: 0,
++			regs: vec![0; (BAR0_SIZE / 4) as usize],
++			tx_frame: vec![],
++			rx_queue: VecDeque::new(),
++			rx_queued: 0,
++			sent: VecDeque::new(),
++		};
++		card.reset();
++		card
++	}
++
++	/// Puts the registers as they are after a reset (CTRL.RST, or power on). The receive
++	/// address 0 holds the hardware address, which the card loads from its EEPROM. Frames
++	/// that waited in the receive FIFO are lost.
++	fn reset(&mut self) {
++		for r in self.regs.iter_mut() {
++			*r = 0;
++		}
++		self.regs[RAL0 / 4] = u32::from_le_bytes([MAC[0], MAC[1], MAC[2], MAC[3]]);
++		self.regs[RAL0 / 4 + 1] = (MAC[4] as u32) | ((MAC[5] as u32) << 8) | RAH_AV;
++		self.tx_frame.clear();
++		self.rx_queue.clear();
++		self.rx_queued = 0;
++	}
++
++	/// Whether the card raises its interrupt: a cause in ICR that IMS lets through. It is a level,
++	/// which stays until the driver reads ICR or writes the causes back to it.
++	pub fn is_interrupting(&self) -> bool {
++		self.regs[ICR / 4] & self.regs[IMS / 4] != 0
++	}
++
++	/// A frame from the other end of the wire, without its CRC.
++	pub fn put_frame(&mut self, frame: Vec<u8>) {
++		let rctl = self.regs[RCTL / 4];
++		// With the receiver off, the card takes nothing.
++		if rctl & RCTL_EN == 0 || !self.accepts(&frame) {
++			return;
++		}
++		// A long frame is dropped unless LPE allows it.
++		if frame.len() > MAX_FRAME || (rctl & RCTL_LPE == 0 && frame.len() + 4 > MAX_SHORT_FRAME) {
++			return;
++		}
++		if self.rx_queued + frame.len() > RX_FIFO {
++			// The FIFO is full: the frame is missed.
++			self.regs[MPC / 4] = self.regs[MPC / 4].wrapping_add(1);
++			self.regs[ICR / 4] |= ICR_RXO;
++			return;
++		}
++		self.rx_queued += frame.len();
++		self.rx_queue.push_back(frame);
++	}
++
++	/// The next frame that the card sent, or none.
++	pub fn take_frame(&mut self) -> Option<Vec<u8>> {
++		self.sent.pop_front()
++	}
++
++	/// The receive filter: a frame for one of the receive addresses, or broadcast with BAM, or
++	/// multicast with MPE, or any with UPE (promiscuous).
++	fn accepts(&self, frame: &[u8]) -> bool {
++		if frame.len() < 14 {
++			return false;
++		}
++		let rctl = self.regs[RCTL / 4];
++		let dest = &frame[0..6];
++		if rctl & RCTL_UPE != 0 {
++			return true;
++		}
++		if dest.iter().all(|&b| b == 0xff) {
++			return rctl & RCTL_BAM != 0;
++		}
++		if dest[0] & 1 != 0 {
++			return rctl & RCTL_MPE != 0;
++		}
++		for at in (RAL0..RA_END).step_by(8) {
++			let low = self.regs[at / 4].to_le_bytes();
++			let high = self.regs[at / 4 + 1];
++			if high & RAH_AV != 0 && dest[0..4] == low && dest[4] == high as u8 && dest[5] == (high >> 8) as u8 {
++				return true;
++			}
++		}
++		false
++	}
++
++	fn dma(&self) -> bool {
++		self.command & PCI_COMMAND_MASTER != 0
++	}
++
++	/// Runs one cycle: a frame that waits is written to the receive ring, when the driver gave
++	/// the card enough descriptors for it.
++	pub fn tick(&mut self, memory: &mut MemoryWrapper) {
++		if self.rx_queue.is_empty() {
++			return;
++		}
++		self.receive(memory);
++	}
++
++	fn rx_buffer_size(&self) -> usize {
++		let rctl = self.regs[RCTL / 4];
++		let size = match (rctl >> 16) & 3 {
++			0 => 2048,
++			1 => 1024,
++			2 => 512,
++			_ => 256
++		};
++		match rctl & RCTL_BSEX != 0 && size != 2048 {
++			true => size * 16,
++			false => size
++		}
++	}
++
++	fn receive(&mut self, memory: &mut MemoryWrapper) {
++		let rctl = self.regs[RCTL / 4];
++		let count = (self.regs[RDLEN / 4] / 16) as usize;
++		if rctl & RCTL_EN == 0 || !self.dma() || count == 0 {
++			return;
++		}
++		let base = ((self.regs[RDBAH / 4] as u64) << 32) | (self.regs[RDBAL / 4] & !0xf) as u64;
++		let crc = rctl & RCTL_SECRC == 0;  // the card keeps the CRC unless SECRC strips it
++		let length = self.rx_queue[0].len() + if crc { 4 } else { 0 };
++		let size = self.rx_buffer_size();
++		let needed = (length + size - 1) / size;
++		let head = self.regs[RDH / 4] as usize % count;
++		let tail = self.regs[RDT / 4] as usize % count;
++		// The descriptors from RDH up to, but not with, RDT belong to the card.
++		let free = (tail + count - head) % count;
++		if free < needed {
++			return;
++		}
++		let mut frame = self.rx_queue[0].clone();
++		if crc {
++			let sum = crc32(&frame);
++			frame.extend_from_slice(&sum.to_le_bytes());
++		}
++		let mut at = head;
++		for (i, part) in frame.chunks(size).enumerate() {
++			let desc = base + (at * 16) as u64;
++			if !ram(memory, desc, 16) {
++				break;
++			}
++			let buffer = memory.read_doubleword(desc);
++			if ram(memory, buffer, part.len() as u64) {
++				for (k, &b) in part.iter().enumerate() {
++					memory.write_byte(buffer + k as u64, b);
++				}
++			}
++			memory.write_halfword(desc + 8, part.len() as u16); // length
++			memory.write_halfword(desc + 10, 0); // checksum
++			let last = i + 1 == needed;
++			memory.write_byte(desc + 12, RXD_STAT_DD | if last { RXD_STAT_EOP } else { 0 }); // status
++			memory.write_byte(desc + 13, 0); // errors
++			memory.write_halfword(desc + 14, 0); // special
++			at = (at + 1) % count;
++		}
++		self.regs[RDH / 4] = at as u32;
++		let done = self.rx_queue.pop_front().unwrap();
++		self.rx_queued -= done.len();
++		self.regs[GPRC / 4] = self.regs[GPRC / 4].wrapping_add(1);
++		self.regs[ICR / 4] |= ICR_RXT0;
++	}
++
++	/// Sends what the transmit descriptors from TDH to TDT hold.
++	fn transmit(&mut self, memory: &mut MemoryWrapper) {
++		let count = (self.regs[TDLEN / 4] / 16) as usize;
++		if self.regs[TCTL / 4] & TCTL_EN == 0 || !self.dma() || count == 0 {
++			return;
++		}
++		let base = ((self.regs[TDBAH / 4] as u64) << 32) | (self.regs[TDBAL / 4] & !0xf) as u64;
++		let tail = self.regs[TDT / 4] as usize % count;
++		let mut head = self.regs[TDH / 4] as usize % count;
++		let mut written = false;
++		while head != tail {
++			let desc = base + (head * 16) as u64;
++			if !ram(memory, desc, 16) {
++				break;
++			}
++			let buffer = memory.read_doubleword(desc);
++			let length = memory.read_halfword(desc + 8) as u64;
++			let cmd = memory.read_byte(desc + 11);
++			if ram(memory, buffer, length) {
++				for k in 0..length {
++					if self.tx_frame.len() < MAX_FRAME {
++						self.tx_frame.push(memory.read_byte(buffer + k));
++					}
++				}
++			}
++			if cmd & TXD_CMD_EOP != 0 {
++				let frame = std::mem::take(&mut self.tx_frame);
++				if frame.len() >= 14 {
++					// Nobody may take the frames (a run without a host): keep the last ones only.
++					if self.sent.len() == SENT_KEPT {
++						self.sent.pop_front();
++					}
++					self.sent.push_back(frame);
++					self.regs[GPTC / 4] = self.regs[GPTC / 4].wrapping_add(1);
++				}
++			}
++			if cmd & TXD_CMD_RS != 0 {
++				let status = memory.read_byte(desc + 12);
++				memory.write_byte(desc + 12, status | TXD_STAT_DD);
++				written = true;
++			}
++			head = (head + 1) % count;
++		}
++		self.regs[TDH / 4] = head as u32;
++		if written {
++			self.regs[ICR / 4] |= ICR_TXDW;
++		}
++		self.regs[ICR / 4] |= ICR_TXQE;
++	}
++
++	// ---- PCI configuration space ----------------------------------------------------------
++
++	/// Reads a 32-bit configuration register. `address` is in the ECAM window.
++	pub fn config_load(&self, address: u64) -> u32 {
++		let offset = address - ECAM_BASE;
++		let (bus, device, function, reg) = (offset >> 20, (offset >> 15) & 31, (offset >> 12) & 7, (offset & 0xffc) as u32);
++		if bus != 0 || function != 0 {
++			return 0xffffffff;
++		}
++		match device {
++			// The host bridge, as on QEMU virt (Red Hat's PCIe host bridge).
++			0 => match reg {
++				0x00 => 0x00081b36,
++				0x04 => self.bridge_command,
++				0x08 => 0x06000000,
++				_ => 0
++			},
++			SLOT => match reg {
++				0x00 => 0x100e8086, // vendor Intel, device 82540EM
++				0x04 => self.command, // status 0
++				0x08 => 0x02000003, // class: Ethernet controller; revision 3
++				0x0c => 0,
++				0x10 => self.bar0, // 32-bit memory BAR, not prefetchable
++				0x2c => 0x001e8086, // subsystem
++				0x3c => (1 << 8) | self.interrupt_line as u32, // interrupt pin INTA
++				_ => 0
++			},
++			_ => 0xffffffff
++		}
++	}
++
++	pub fn config_store(&mut self, address: u64, value: u32) {
++		let offset = address - ECAM_BASE;
++		let (bus, device, function, reg) = (offset >> 20, (offset >> 15) & 31, (offset >> 12) & 7, offset & 0xffc);
++		if bus != 0 || function != 0 {
++			return;
++		}
++		match (device, reg) {
++			(0, 0x04) => self.bridge_command = value & 0xffff,
++			(SLOT, 0x04) => self.command = value & (PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER),
++			// The low bits that the size of the BAR leaves are zero: writing all ones and reading
++			// back is how software finds the size.
++			(SLOT, 0x10) => self.bar0 = value & !(BAR0_SIZE - 1),
++			(SLOT, 0x3c) => self.interrupt_line = value as u8,
++			_ => {}
++		}
++	}
++
++	/// The offset of `address` in the card's registers, when BAR0 maps it there.
++	pub fn register(&self, address: u64) -> Option<usize> {
++		if self.command & PCI_COMMAND_MEMORY == 0 || self.bar0 == 0 {
++			return None;
++		}
++		let bar = self.bar0 as u64;
++		match address >= bar && address < bar + BAR0_SIZE as u64 {
++			true => Some((address - bar) as usize),
++			false => None
++		}
++	}
++
++	// ---- Registers ------------------------------------------------------------------------
++
++	/// Reads a 32-bit register. Reads of ICR and of the statistics clear them, as on the card.
++	pub fn load(&mut self, offset: usize) -> u32 {
++		let r = offset & !3;
++		match r {
++			STATUS => STATUS_FD | STATUS_LU | STATUS_SPEED_1000,
++			ICR => std::mem::replace(&mut self.regs[ICR / 4], 0),
++			MPC | GPRC | GPTC => std::mem::replace(&mut self.regs[r / 4], 0),
++			_ => self.regs[r / 4]
++		}
++	}
++
++	/// Reads a register without what a read does to it, for a load of part of a register.
++	pub fn peek(&self, offset: usize) -> u32 {
++		match offset & !3 {
++			STATUS => STATUS_FD | STATUS_LU | STATUS_SPEED_1000,
++			r => self.regs[r / 4]
++		}
++	}
++
++	/// Writes a 32-bit register.
++	pub fn store(&mut self, offset: usize, value: u32, memory: &mut MemoryWrapper) {
++		let r = offset & !3;
++		match r {
++			CTRL => {
++				if value & CTRL_RST != 0 {
++					self.reset();
++				} else {
++					self.regs[CTRL / 4] = value;
++				}
++			},
++			STATUS => {},
++			EERD => {
++				// Reads a word of the EEPROM: words 0 to 2 are the hardware address.
++				if value & EERD_START != 0 {
++					let word = (value >> 8) & 0xff;
++					let data = match word {
++						0..=2 => (MAC[word as usize * 2] as u32) | ((MAC[word as usize * 2 + 1] as u32) << 8),
++						_ => 0xffff
++					};
++					self.regs[EERD / 4] = (data << 16) | (word << 8) | EERD_DONE;
++				}
++			},
++			ICR => self.regs[ICR / 4] &= !value, // writing a 1 clears that cause
++			ICS => self.regs[ICR / 4] |= value,
++			IMS => self.regs[IMS / 4] |= value,
++			IMC => self.regs[IMS / 4] &= !value,
++			RDLEN | TDLEN => self.regs[r / 4] = value & 0xfff80, // a multiple of 128 bytes
++			TDT => {
++				self.regs[TDT / 4] = value & 0xffff;
++				self.transmit(memory);
++			},
++			TCTL => {
++				self.regs[TCTL / 4] = value;
++				self.transmit(memory);
++			},
++			RDH | RDT | TDH => self.regs[r / 4] = value & 0xffff,
++			_ => {
++				if r < self.regs.len() * 4 {
++					self.regs[r / 4] = value;
++				}
++			}
++		}
++	}
++
++	/// Whether the driver has turned the receiver on, for tests and the host.
++	pub fn receiving(&self) -> bool {
++		self.regs[RCTL / 4] & RCTL_EN != 0
++	}
++}
++
++/// The Ethernet CRC (CRC-32, IEEE 802.3), as the card appends it.
++pub fn crc32(bytes: &[u8]) -> u32 {
++	let mut crc = 0xffffffffu32;
++	for &b in bytes {
++		crc ^= b as u32;
++		for _ in 0..8 {
++			crc = (crc >> 1) ^ (0xedb88320 & (0u32.wrapping_sub(crc & 1)));
++		}
++	}
++	!crc
++}
++
++#[cfg(test)]
++mod test_e1000 {
++	use super::*;
++	use mmu::DRAM_BASE;
++
++	const ECAM_CARD: u64 = ECAM_BASE + (SLOT << 15);
++	const BAR: u32 = 0x40000000;
++	const TX_RING: u64 = DRAM_BASE + 0x1000;
++	const RX_RING: u64 = DRAM_BASE + 0x2000;
++	const TX_BUF: u64 = DRAM_BASE + 0x3000;
++	const RX_BUFS: u64 = DRAM_BASE + 0x4000;
++
++	fn memory() -> MemoryWrapper {
++		let mut m = MemoryWrapper::new();
++		m.init(0x10000);
++		m
++	}
++
++	// What an xv6 driver does: find the card, map BAR0, turn on memory and DMA, then set up
++	// a transmit ring and a receive ring of 8 descriptors each.
++	fn card(memory: &mut MemoryWrapper) -> E1000 {
++		let mut c = E1000::new();
++		assert_eq!(c.config_load(ECAM_CARD), 0x100e8086);
++		c.config_store(ECAM_CARD + 0x10, 0xffffffff);
++		assert_eq!(c.config_load(ECAM_CARD + 0x10), !(BAR0_SIZE - 1));
++		c.config_store(ECAM_CARD + 0x10, BAR);
++		c.config_store(ECAM_CARD + 4, PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER);
++		assert_eq!(c.register(BAR as u64 + 0x8), Some(8));
++		c.store(CTRL, CTRL_RST, memory);
++		c.store(TDBAL, TX_RING as u32, memory);
++		c.store(TDLEN, 8 * 16, memory);
++		c.store(RDBAL, RX_RING as u32, memory);
++		c.store(RDLEN, 8 * 16, memory);
++		for i in 0..8 {
++			memory.write_doubleword(RX_RING + i * 16, RX_BUFS + i * 2048);
++		}
++		c.store(RDH, 0, memory);
++		c.store(RDT, 7, memory);
++		c.store(TCTL, TCTL_EN, memory);
++		c.store(RCTL, RCTL_EN | RCTL_BAM | RCTL_SECRC, memory);
++		c.store(IMS, ICR_RXT0 | ICR_TXDW, memory);
++		c
++	}
++
++	fn frame(dest: [u8; 6], length: usize) -> Vec<u8> {
++		let mut f = dest.to_vec();
++		f.extend_from_slice(&[0x52, 0x55, 10, 0, 2, 2, 0x08, 0x00]);
++		f.resize(length, 0xab);
++		f
++	}
++
++	#[test]
++	fn pci_has_a_host_bridge_the_card_and_nothing_else() {
++		let c = E1000::new();
++		assert_eq!(c.config_load(ECAM_BASE), 0x00081b36);
++		assert_eq!(c.config_load(ECAM_CARD + 8) >> 8, 0x020000);
++		assert_eq!(c.config_load(ECAM_CARD + 0x3c) >> 8 & 0xff, 1);
++		assert_eq!(c.config_load(ECAM_BASE + (2 << 15)), 0xffffffff);
++		assert_eq!(c.config_load(ECAM_BASE + (1 << 20)), 0xffffffff);
++	}
++
++	#[test]
++	fn registers_are_mapped_only_with_memory_on() {
++		let mut c = E1000::new();
++		c.config_store(ECAM_CARD + 0x10, BAR);
++		assert_eq!(c.register(BAR as u64), None);
++		c.config_store(ECAM_CARD + 4, PCI_COMMAND_MEMORY);
++		assert_eq!(c.register(BAR as u64 + 0x5400), Some(0x5400));
++		assert_eq!(c.register(BAR as u64 + BAR0_SIZE as u64), None);
++	}
++
++	#[test]
++	fn the_hardware_address_is_in_ral0_rah0_and_the_eeprom() {
++		let mut m = memory();
++		let mut c = E1000::new();
++		assert_eq!(c.load(RAL0), 0x12005452);
++		assert_eq!(c.load(RAL0 + 4), 0x80005634);
++		c.store(EERD, EERD_START | (1 << 8), &mut m);
++		assert_eq!(c.load(EERD), (0x1200 << 16) | (1 << 8) | EERD_DONE);
++		assert_eq!(c.load(STATUS) & STATUS_LU, STATUS_LU);
++	}
++
++	#[test]
++	fn transmit_sends_one_frame_per_eop_and_reports_done() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		for k in 0..60 {
++			m.write_byte(TX_BUF + k, k as u8);
++		}
++		// Two descriptors make one frame: 20 bytes, then 40 with EOP and RS.
++		m.write_doubleword(TX_RING, TX_BUF);
++		m.write_halfword(TX_RING + 8, 20);
++		m.write_byte(TX_RING + 11, 0);
++		m.write_doubleword(TX_RING + 16, TX_BUF + 20);
++		m.write_halfword(TX_RING + 16 + 8, 40);
++		m.write_byte(TX_RING + 16 + 11, TXD_CMD_EOP | TXD_CMD_RS);
++		assert!(!c.is_interrupting());
++		c.store(TDT, 2, &mut m);
++		assert_eq!(c.load(TDH), 2);
++		let sent = c.take_frame().unwrap();
++		assert_eq!(sent, (0..60).map(|k| k as u8).collect::<Vec<u8>>());
++		assert!(c.take_frame().is_none());
++		assert_eq!(m.read_byte(TX_RING + 16 + 12) & TXD_STAT_DD, TXD_STAT_DD);
++		assert!(c.is_interrupting());
++		assert_eq!(c.load(ICR) & ICR_TXDW, ICR_TXDW);
++		assert!(!c.is_interrupting(), "reading ICR clears it");
++		assert_eq!(c.load(GPTC), 1);
++	}
++
++	#[test]
++	fn transmit_needs_the_transmitter_on_and_bus_master() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		m.write_doubleword(TX_RING, TX_BUF);
++		m.write_halfword(TX_RING + 8, 60);
++		m.write_byte(TX_RING + 11, TXD_CMD_EOP | TXD_CMD_RS);
++		c.store(TCTL, 0, &mut m);
++		c.store(TDT, 1, &mut m);
++		assert!(c.take_frame().is_none());
++		assert_eq!(c.load(TDH), 0);
++		c.config_store(ECAM_CARD + 4, PCI_COMMAND_MEMORY);
++		c.store(TCTL, TCTL_EN, &mut m);
++		assert!(c.take_frame().is_none());
++		c.config_store(ECAM_CARD + 4, PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER);
++		c.store(TCTL, TCTL_EN, &mut m);
++		assert_eq!(c.take_frame().unwrap().len(), 60);
++	}
++
++	#[test]
++	fn receive_writes_the_frame_its_length_and_dd_eop() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		let f = frame(MAC, 60);
++		c.put_frame(f.clone());
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 1);
++		assert_eq!(m.read_halfword(RX_RING + 8), 60);
++		assert_eq!(m.read_byte(RX_RING + 12), RXD_STAT_DD | RXD_STAT_EOP);
++		for k in 0..60 {
++			assert_eq!(m.read_byte(RX_BUFS + k), f[k as usize]);
++		}
++		assert!(c.is_interrupting());
++		assert_eq!(c.load(GPRC), 1);
++	}
++
++	#[test]
++	fn receive_keeps_the_crc_without_secrc() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RCTL, RCTL_EN | RCTL_BAM, &mut m);
++		let f = frame(MAC, 60);
++		c.put_frame(f.clone());
++		c.tick(&mut m);
++		assert_eq!(m.read_halfword(RX_RING + 8), 64);
++		assert_eq!(m.read_word(RX_BUFS + 60), crc32(&f));
++	}
++
++	#[test]
++	fn the_filter_takes_its_own_address_and_broadcast_with_bam() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.put_frame(frame([0x52, 0x54, 0, 0, 0, 1], 60)); // someone else's
++		c.put_frame(frame([0x33, 0x33, 0, 0, 0, 1], 60)); // multicast
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 0);
++		c.put_frame(frame([0xff; 6], 60));
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 1);
++		c.store(RCTL, RCTL_EN | RCTL_SECRC, &mut m);
++		c.put_frame(frame([0xff; 6], 60));
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 1, "without BAM a broadcast is not received");
++	}
++
++	#[test]
++	fn receive_waits_for_free_descriptors_and_stops_before_rdt() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RDT, 2, &mut m); // descriptors 0 and 1 belong to the card
++		for _ in 0..3 {
++			c.put_frame(frame(MAC, 60));
++		}
++		for _ in 0..3 {
++			c.tick(&mut m);
++		}
++		assert_eq!(c.load(RDH), 2);
++		c.store(RDT, 3, &mut m);
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 3);
++		assert_eq!(m.read_byte(RX_RING + 2 * 16 + 12), RXD_STAT_DD | RXD_STAT_EOP);
++	}
++
++	#[test]
++	fn a_long_frame_spans_descriptors_with_eop_on_the_last() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RCTL, RCTL_EN | RCTL_SECRC | (1 << 16), &mut m); // 1024-byte buffers
++		c.put_frame(frame(MAC, 1514));
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 2);
++		assert_eq!(m.read_halfword(RX_RING + 8), 1024);
++		assert_eq!(m.read_byte(RX_RING + 12), RXD_STAT_DD);
++		assert_eq!(m.read_halfword(RX_RING + 16 + 8), 490);
++		assert_eq!(m.read_byte(RX_RING + 16 + 12), RXD_STAT_DD | RXD_STAT_EOP);
++	}
++
++	#[test]
++	fn frames_are_not_taken_while_the_receiver_is_off() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RCTL, RCTL_BAM, &mut m);
++		c.put_frame(frame(MAC, 60));
++		c.store(RCTL, RCTL_EN | RCTL_BAM | RCTL_SECRC, &mut m);
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 0);
++	}
++
++	#[test]
++	fn frames_are_missed_when_the_fifo_is_full() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RDT, 0, &mut m); // no free descriptor
++		for _ in 0..RX_FIFO / 1514 + 1 {
++			c.put_frame(frame(MAC, 1514));
++		}
++		assert_eq!(c.load(MPC), 1);
++		assert_eq!(c.load(ICR) & ICR_RXO, ICR_RXO);
++	}
++
++	#[test]
++	fn a_long_frame_needs_lpe() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.put_frame(frame(MAC, 1519)); // 1523 bytes with its CRC
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 0);
++		c.store(RCTL, RCTL_EN | RCTL_SECRC | RCTL_LPE, &mut m);
++		c.put_frame(frame(MAC, 1519));
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 1);
++	}
++
++	#[test]
++	fn a_reset_turns_the_receiver_off_and_loses_waiting_frames() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RDT, 0, &mut m); // no free descriptor: the frame waits in the FIFO
++		c.put_frame(frame(MAC, 60));
++		c.tick(&mut m);
++		c.store(CTRL, CTRL_RST, &mut m);
++		assert!(!c.receiving());
++		assert_eq!(c.load(RAL0), 0x12005452, "the hardware address is back");
++		// The driver sets the receive ring up again: the lost frame does not come.
++		c.store(RDBAL, RX_RING as u32, &mut m);
++		c.store(RDLEN, 8 * 16, &mut m);
++		c.store(RDT, 7, &mut m);
++		c.store(RCTL, RCTL_EN | RCTL_BAM | RCTL_SECRC, &mut m);
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 0);
++	}
++
++	#[test]
++	fn interrupt_mask_and_acknowledge() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(IMC, 0xffffffff, &mut m);
++		c.store(ICS, ICR_RXT0, &mut m);
++		assert!(!c.is_interrupting(), "masked");
++		c.store(IMS, ICR_RXT0, &mut m);
++		assert!(c.is_interrupting());
++		c.store(ICR, ICR_RXT0, &mut m);
++		assert!(!c.is_interrupting(), "writing the cause to ICR clears it");
++	}
++
++	#[test]
++	fn crc32_is_the_ethernet_crc() {
++		assert_eq!(crc32(b"123456789"), 0xcbf43926);
++	}
++}
+diff --git a/src/device/mod.rs b/src/device/mod.rs
+index caa3739..6b97309 100644
+--- a/src/device/mod.rs
++++ b/src/device/mod.rs
+@@ -1,4 +1,5 @@
+ pub mod clint;
++pub mod e1000;
+ pub mod plic;
+ pub mod uart;
+ pub mod virtio_block_disk;
+diff --git a/src/device/plic.rs b/src/device/plic.rs
+index 68486a0..b390e97 100644
+--- a/src/device/plic.rs
++++ b/src/device/plic.rs
+@@ -20,6 +20,8 @@ pub struct Plic {
+ // @TODO: IRQ numbers should be configurable with device tree
+ const VIRTIO_IRQ: u32 = 1;
+ const UART_IRQ: u32 = 10;
++// The network card: PCI device 1's INTA, which QEMU's virt machine wires to source 33.
++pub const NET_IRQ: u32 = 33;
+ 
+ impl Plic {
+ 	/// Creates a new `Plic`.
+@@ -44,8 +46,9 @@ impl Plic {
+ 	/// # Arguments
+ 	/// * `virtio_ip`
+ 	/// * `uart_ip`
++	/// * `net_ip`
+ 	/// * `mip`
+-	pub fn tick(&mut self, virtio_ip: bool, uart_ip: bool, mip: &mut u64) {
++	pub fn tick(&mut self, virtio_ip: bool, uart_ip: bool, net_ip: bool, mip: &mut u64) {
+ 		self.clock = self.clock.wrapping_add(1);
+ 
+ 		// Handling interrupts as "Edge-triggered" interrupt so far
+@@ -66,6 +69,13 @@ impl Plic {
+ 			self.set_ip(UART_IRQ);
+ 		}
+ 
++		// The network card's interrupt is a level, as a PCI interrupt is: while it is high,
++		// the source is pending again once the kernel has completed its last claim. (This
++		// PLIC keeps a source pending from the claim until the complete.)
++		if net_ip && !self.is_pending(NET_IRQ) {
++			self.set_ip(NET_IRQ);
++		}
++
+ 		if self.needs_update_irq {
+ 			self.update_irq(mip);
+ 			self.needs_update_irq = false;
+@@ -73,33 +83,19 @@ impl Plic {
+ 	}
+ 
+ 	fn update_irq(&mut self, mip: &mut u64) {
+-		// Hardcoded VirtIO and UART
++		// Hardcoded VirtIO, UART and the network card
+ 		// @TODO: Should be configurable with device tree
+ 
+-		let virtio_ip = ((self.ips[(VIRTIO_IRQ >> 3) as usize] >> (VIRTIO_IRQ & 7)) & 1) == 1;
+-		let uart_ip = ((self.ips[(UART_IRQ >> 3) as usize] >> (UART_IRQ & 7)) & 1) == 1;
+-
+-		// Which should be prioritized, virtio or uart?
+-
+-		let virtio_priority = self.priorities[VIRTIO_IRQ as usize];
+-		let uart_priority = self.priorities[UART_IRQ as usize];
+-
+-		let virtio_enabled = ((self.enabled >> VIRTIO_IRQ) & 1) == 1;
+-		let uart_enabled = ((self.enabled >> UART_IRQ) & 1) == 1;
+-
+-		let ips = [virtio_ip, uart_ip];
+-		let enables = [virtio_enabled, uart_enabled];
+-		let priorities = [virtio_priority, uart_priority];
+-		let irqs = [VIRTIO_IRQ, UART_IRQ];
+-
++		// The source with the highest priority wins; of equal ones, the lowest number, as on a
++		// real PLIC.
+ 		let mut irq = 0;
+ 		let mut priority = 0;
+-		for i in 0..2 {
+-			if ips[i] && enables[i] &&
+-				priorities[i] > self.threshold &&
+-				priorities[i] > priority {
+-					irq = irqs[i];
+-					priority = priorities[i];
++		for &source in [VIRTIO_IRQ, UART_IRQ, NET_IRQ].iter() {
++			let p = self.priorities[source as usize];
++			if self.is_pending(source) && ((self.enabled >> source) & 1) == 1 &&
++				p > self.threshold && p > priority {
++					irq = source;
++					priority = p;
+ 			}
+ 		}
+ 
+@@ -110,15 +106,19 @@ impl Plic {
+ 		}
+ 	}
+ 
++	fn is_pending(&self, irq: u32) -> bool {
++		((self.ips[(irq >> 3) as usize] >> (irq & 7)) & 1) == 1
++	}
++
+ 	fn set_ip(&mut self, irq: u32) {
+ 		let index = (irq >> 3) as usize;
+-		self.ips[index] = self.ips[index] | (1 << irq);
++		self.ips[index] = self.ips[index] | (1 << (irq & 7));
+ 		self.needs_update_irq = true;
+ 	}
+ 
+ 	fn clear_ip(&mut self, irq: u32) {
+ 		let index = (irq >> 3) as usize;
+-		self.ips[index] = self.ips[index] & !(1 << irq);
++		self.ips[index] = self.ips[index] & !(1 << (irq & 7));
+ 		self.needs_update_irq = true;
+ 	}
+ 
+@@ -182,24 +182,31 @@ impl Plic {
+ 			},
+ 			0x0c002081 => {
+ 				self.enabled = (self.enabled & !(0xff << 8)) | ((value as u64) << 8);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c002082 => {
+ 				self.enabled = (self.enabled & !(0xff << 16)) | ((value as u64) << 16);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c002083 => {
+ 				self.enabled = (self.enabled & !(0xff << 24)) | ((value as u64) << 24);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c002084 => {
+ 				self.enabled = (self.enabled & !(0xff << 32)) | ((value as u64) << 32);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c002085 => {
+ 				self.enabled = (self.enabled & !(0xff << 40)) | ((value as u64) << 40);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c002086 => {
+ 				self.enabled = (self.enabled & !(0xff << 48)) | ((value as u64) << 48);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c002087 => {
+ 				self.enabled = (self.enabled & !(0xff << 56)) | ((value as u64) << 56);
++				self.needs_update_irq = true;
+ 			},
+ 			0x0c201000 => {
+ 				self.threshold = (self.threshold & !0xff) | (value as u32);
+@@ -224,3 +231,74 @@ impl Plic {
+ 		};
+ 	}
+ }
++
++#[cfg(test)]
++mod test_plic {
++	use super::*;
++	use cpu::MIP_SEIP;
++
++	fn plic() -> Plic {
++		let mut p = Plic::new();
++		for &source in [VIRTIO_IRQ, UART_IRQ, NET_IRQ].iter() {
++			p.store(0x0c000000 + source as u64 * 4, 1);
++		}
++		// xv6 enables sources 1 and 10 in the first word, and 33 in the second.
++		p.store(0x0c002080, ((1 << VIRTIO_IRQ) | (1 << UART_IRQ)) as u8);
++		p.store(0x0c002081, ((1 << UART_IRQ) >> 8) as u8);
++		p.store(0x0c002084, 1 << (NET_IRQ - 32));
++		p
++	}
++
++	fn claim(p: &Plic) -> u32 {
++		(0..4).map(|i| (p.load(0x0c201004 + i) as u32) << (8 * i)).sum()
++	}
++
++	#[test]
++	fn the_network_card_interrupts_as_source_33() {
++		let mut p = plic();
++		let mut mip = 0;
++		p.tick(false, false, true, &mut mip);
++		assert_eq!(mip & MIP_SEIP, MIP_SEIP);
++		assert_eq!(claim(&p), NET_IRQ);
++	}
++
++	#[test]
++	fn a_level_that_stays_high_interrupts_again_after_complete() {
++		let mut p = plic();
++		let mut mip = 0;
++		p.tick(false, false, true, &mut mip);
++		assert_eq!(claim(&p), NET_IRQ);
++		p.store(0x0c201004, NET_IRQ as u8); // complete, but the card still asks
++		p.tick(false, false, true, &mut mip);
++		assert_eq!(claim(&p), NET_IRQ);
++		p.store(0x0c201004, NET_IRQ as u8);
++		p.tick(false, false, false, &mut mip);
++		p.tick(false, false, false, &mut mip);
++		assert_eq!(claim(&p), 0, "the driver cleared the cause: no interrupt");
++	}
++
++	#[test]
++	fn a_disabled_source_does_not_interrupt() {
++		let mut p = plic();
++		p.store(0x0c002084, 0);
++		let mut mip = 0;
++		p.tick(false, false, true, &mut mip);
++		assert_eq!(mip & MIP_SEIP, 0);
++		assert_eq!(claim(&p), 0);
++		// Enabled later, while the card still asks.
++		p.store(0x0c002084, 1 << (NET_IRQ - 32));
++		p.tick(false, false, true, &mut mip);
++		assert_eq!(claim(&p), NET_IRQ);
++	}
++
++	#[test]
++	fn uart_and_disk_still_interrupt() {
++		let mut p = plic();
++		let mut mip = 0;
++		p.tick(false, true, false, &mut mip);
++		assert_eq!(claim(&p), UART_IRQ);
++		p.store(0x0c201004, UART_IRQ as u8);
++		p.tick(true, false, false, &mut mip);
++		assert_eq!(claim(&p), VIRTIO_IRQ);
++	}
++}
 diff --git a/src/device/uart.rs b/src/device/uart.rs
 index 9df6473..7af4c59 100644
 --- a/src/device/uart.rs
@@ -528,11 +1515,62 @@ index 9df6473..7af4c59 100644
 +		assert_eq!(vec![0, b'a'], uart.terminal.take_output());
 +	}
 +}
+diff --git a/src/memory.rs b/src/memory.rs
+index b9e7469..7cbfb4a 100644
+--- a/src/memory.rs
++++ b/src/memory.rs
+@@ -163,6 +163,12 @@ impl Memory {
+ 	///
+ 	/// # Arguments
+ 	/// * `address`
++	/// Whether a byte address is in this memory. (`validate_address()` compares the address with
++	/// the number of eight-byte words, and so covers only the first eighth.)
++	pub fn contains(&self, address: u64) -> bool {
++		address / 8 < self.data.len() as u64
++	}
++
+ 	pub fn validate_address(&self, address: u64) -> bool {
+ 		return (address as usize) < self.data.len()
+ 	}
 diff --git a/src/mmu.rs b/src/mmu.rs
-index 82104ae..857d04f 100644
+index 82104ae..17ba2d9 100644
 --- a/src/mmu.rs
 +++ b/src/mmu.rs
-@@ -200,6 +200,10 @@ impl Mmu {
+@@ -14,6 +14,7 @@ use device::virtio_block_disk::VirtioBlockDisk;
+ use device::plic::Plic;
+ use device::clint::Clint;
+ use device::uart::Uart;
++use device::e1000::{self, E1000};
+ use terminal::Terminal;
+ 
+ /// Emulates Memory Management Unit. It holds the Main memory and peripheral
+@@ -33,6 +34,7 @@ pub struct Mmu {
+ 	plic: Plic,
+ 	clint: Clint,
+ 	uart: Uart,
++	net: E1000,
+ 
+ 	/// Address translation can be affected `mstatus` (MPRV, MPP in machine mode)
+ 	/// then `Mmu` has copy of it.
+@@ -105,6 +107,7 @@ impl Mmu {
+ 			plic: Plic::new(),
+ 			clint: Clint::new(),
+ 			uart: Uart::new(terminal),
++			net: E1000::new(),
+ 			mstatus: 0,
+ 			page_cache_enabled: false,
+ 			fetch_page_cache: FnvHashMap::default(),
+@@ -172,7 +175,8 @@ impl Mmu {
+ 		self.clint.tick(mip);
+ 		self.disk.tick(&mut self.memory);
+ 		self.uart.tick();
+-		self.plic.tick(self.disk.is_interrupting(), self.uart.is_interrupting(), mip);
++		self.net.tick(&mut self.memory);
++		self.plic.tick(self.disk.is_interrupting(), self.uart.is_interrupting(), self.net.is_interrupting(), mip);
+ 		self.clock = self.clock.wrapping_add(1);
+ 	}
+ 
+@@ -200,6 +204,10 @@ impl Mmu {
  	/// # Arguments
  	/// * `mstatus`
  	pub fn update_mstatus(&mut self, mstatus: u64) {
@@ -543,7 +1581,79 @@ index 82104ae..857d04f 100644
  		self.mstatus = mstatus;
  	}
  
-@@ -764,7 +768,7 @@ impl Mmu {
+@@ -472,6 +480,7 @@ impl Mmu {
+ 				0x0C000000..=0x0fffffff => self.plic.load(effective_address),
+ 				0x10000000..=0x100000ff => self.uart.load(effective_address),
+ 				0x10001000..=0x10001FFF => self.disk.load(effective_address),
++				e1000::ECAM_BASE..=e1000::MMIO_END => (self.net_peek(effective_address & !3) >> ((effective_address & 3) * 8)) as u8,
+ 				_ => panic!("Unknown memory mapping {:X}.", effective_address)
+ 			}
+ 		}
+@@ -504,6 +513,9 @@ impl Mmu {
+ 	/// * `p_address` Physical address
+ 	pub fn load_word_raw(&mut self, p_address: u64) -> u32 {
+ 		let effective_address = self.get_effective_address(p_address);
++		if Self::net_word(effective_address) {
++			return self.net_load(effective_address);
++		}
+ 		match effective_address >= DRAM_BASE && effective_address.wrapping_add(3) > effective_address {
+ 			// Fast path. Directly load main memory at a time.
+ 			true => self.memory.read_word(effective_address),
+@@ -524,6 +536,9 @@ impl Mmu {
+ 	/// * `p_address` Physical address
+ 	fn load_doubleword_raw(&mut self, p_address: u64) -> u64 {
+ 		let effective_address = self.get_effective_address(p_address);
++		if Self::net_word(effective_address) {
++			return self.net_load(effective_address) as u64 | ((self.net_load(effective_address + 4) as u64) << 32);
++		}
+ 		match effective_address >= DRAM_BASE && effective_address.wrapping_add(7) > effective_address {
+ 			// Fast path. Directly load main memory at a time.
+ 			true => self.memory.read_doubleword(effective_address),
+@@ -553,6 +568,13 @@ impl Mmu {
+ 				0x0c000000..=0x0fffffff => self.plic.store(effective_address, value),
+ 				0x10000000..=0x100000ff => self.uart.store(effective_address, value),
+ 				0x10001000..=0x10001FFF => self.disk.store(effective_address, value),
++				e1000::ECAM_BASE..=e1000::MMIO_END => {
++					// A store of part of a register: the rest of it stays.
++					let word = effective_address & !3;
++					let shift = (effective_address & 3) * 8;
++					let old = self.net_peek(word);
++					self.net_store(word, (old & !(0xff << shift)) | ((value as u32) << shift));
++				},
+ 				_ => panic!("Unknown memory mapping {:X}.", effective_address)
+ 			}
+ 		};
+@@ -585,6 +607,9 @@ impl Mmu {
+ 	/// * `value` data written
+ 	fn store_word_raw(&mut self, p_address: u64, value: u32) {
+ 		let effective_address = self.get_effective_address(p_address);
++		if Self::net_word(effective_address) {
++			return self.net_store(effective_address, value);
++		}
+ 		match effective_address >= DRAM_BASE && effective_address.wrapping_add(3) > effective_address {
+ 			// Fast path. Directly store to main memory at a time.
+ 			true => self.memory.write_word(effective_address, value),
+@@ -604,6 +629,10 @@ impl Mmu {
+ 	/// * `value` data written
+ 	fn store_doubleword_raw(&mut self, p_address: u64, value: u64) {
+ 		let effective_address = self.get_effective_address(p_address);
++		if Self::net_word(effective_address) {
++			self.net_store(effective_address, value as u32);
++			return self.net_store(effective_address + 4, (value >> 32) as u32);
++		}
+ 		match effective_address >= DRAM_BASE && effective_address.wrapping_add(7) > effective_address {
+ 			// Fast path. Directly store to main memory at a time.
+ 			true => self.memory.write_doubleword(effective_address, value),
+@@ -635,6 +664,8 @@ impl Mmu {
+ 				0x0C000000..=0x0fffffff => true,
+ 				0x10000000..=0x100000ff => true,
+ 				0x10001000..=0x10001FFF => true,
++				e1000::ECAM_BASE..=e1000::ECAM_END => true,
++				e1000::MMIO_BASE..=e1000::MMIO_END => self.net.register(effective_address).is_some(),
+ 				_ => false
+ 			}
+ 		};
+@@ -764,7 +795,7 @@ impl Mmu {
  		let d = (pte >> 7) & 1;
  		let a = (pte >> 6) & 1;
  		let _g = (pte >> 5) & 1;
@@ -552,7 +1662,7 @@ index 82104ae..857d04f 100644
  		let x = (pte >> 3) & 1;
  		let w = (pte >> 2) & 1;
  		let r = (pte >> 1) & 1;
-@@ -784,6 +788,19 @@ impl Mmu {
+@@ -784,6 +815,19 @@ impl Mmu {
  		}
  
  		// Leaf page found
@@ -572,7 +1682,7 @@ index 82104ae..857d04f 100644
  
  		if a == 0 || (match access_type { MemoryAccessType::Write => d == 0, _ => false }) {
  			let new_pte = pte | (1 << 6) | (match access_type {
-@@ -803,7 +820,7 @@ impl Mmu {
+@@ -803,7 +847,7 @@ impl Mmu {
  				}
  			},
  			MemoryAccessType::Read => {
@@ -581,10 +1691,112 @@ index 82104ae..857d04f 100644
  					return Err(());
  				}
  			},
-@@ -872,6 +889,66 @@ pub struct MemoryWrapper {
+@@ -851,6 +895,46 @@ impl Mmu {
+ 	}
+ 
+ 	/// Returns immutable reference to `Clint`.
++	/// Whether an aligned access of 4 or 8 bytes goes to the network card: its PCI configuration
++	/// space, or the window where its BAR0 may put its registers.
++	fn net_word(address: u64) -> bool {
++		address & 3 == 0 && address >= e1000::ECAM_BASE && address <= e1000::MMIO_END
++	}
++
++	fn net_load(&mut self, address: u64) -> u32 {
++		match address <= e1000::ECAM_END {
++			true => self.net.config_load(address),
++			false => match self.net.register(address) {
++				Some(offset) => self.net.load(offset),
++				None => 0 // no device decodes it
++			}
++		}
++	}
++
++	fn net_peek(&mut self, address: u64) -> u32 {
++		match address <= e1000::ECAM_END {
++			true => self.net.config_load(address),
++			false => match self.net.register(address) {
++				Some(offset) => self.net.peek(offset),
++				None => 0
++			}
++		}
++	}
++
++	fn net_store(&mut self, address: u64, value: u32) {
++		match address <= e1000::ECAM_END {
++			true => self.net.config_store(address, value),
++			false => if let Some(offset) = self.net.register(address) {
++				self.net.store(offset, value, &mut self.memory);
++			}
++		}
++	}
++
++	/// The network card, for the other end of the wire.
++	pub fn get_mut_net(&mut self) -> &mut E1000 {
++		&mut self.net
++	}
++
+ 	pub fn get_clint(&self) -> &Clint {
+ 		&self.clint
+ 	}
+@@ -872,14 +956,129 @@ pub struct MemoryWrapper {
  	memory: Memory
  }
  
++#[cfg(test)]
++mod network_card_tests {
++	use super::*;
++	use cpu::MIP_SEIP;
++	use terminal::DummyTerminal;
++
++	// The bus takes a driver's 32-bit accesses to PCI configuration space and to the card's
++	// registers, at the address its BAR0 gives them; the card's DMA reaches RAM; and its
++	// interrupt reaches the PLIC as source 33.
++	#[test]
++	fn a_driver_finds_the_card_sends_and_receives_through_the_bus() {
++		let mut mmu = Mmu::new(Xlen::Bit64, Box::new(DummyTerminal::new()));
++		mmu.init_memory(0x10000);
++		let config = e1000::ECAM_BASE + (1 << 15);
++		assert_eq!(mmu.load_word(e1000::ECAM_BASE + (5 << 15)).ok().unwrap(), 0xffffffff);
++		assert_eq!(mmu.load_word(config).ok().unwrap(), 0x100e8086);
++		mmu.store_word(config + 0x10, 0x40000000).ok().unwrap();
++		assert_eq!(mmu.load_word(0x40000008).ok().unwrap(), 0, "registers answer only with memory on");
++		mmu.store_word(config + 4, 6).ok().unwrap();
++		assert_eq!(mmu.load_word(0x40000008).ok().unwrap() & 2, 2, "link up");
++		assert_eq!(mmu.load(0x40005400).ok().unwrap(), 0x52, "a byte of the hardware address");
++		let (tx, rx, buf) = (DRAM_BASE + 0x1000, DRAM_BASE + 0x2000, DRAM_BASE + 0x3000);
++		mmu.store_word(0x40003800, tx as u32).ok().unwrap();
++		mmu.store_word(0x40003808, 128).ok().unwrap();
++		mmu.store_word(0x40002800, rx as u32).ok().unwrap();
++		mmu.store_word(0x40002808, 128).ok().unwrap();
++		mmu.store_word(0x40002818, 7).ok().unwrap();
++		for i in 0..8 {
++			mmu.store_doubleword(rx + i * 16, buf + 0x100 * i).ok().unwrap();
++		}
++		mmu.store_word(0x40000400, 2).ok().unwrap(); // TCTL.EN
++		mmu.store_word(0x40000100, 2 | (1 << 15) | (1 << 26)).ok().unwrap(); // RCTL: EN, BAM, SECRC
++		mmu.store_word(0x400000d0, 1 << 7).ok().unwrap(); // IMS: RXT0
++		// Send: one descriptor with EOP and RS.
++		mmu.store_doubleword(tx, buf).ok().unwrap();
++		mmu.store_halfword(tx + 8, 60).ok().unwrap();
++		mmu.store(tx + 11, 9).ok().unwrap();
++		mmu.store_word(0x40003818, 1).ok().unwrap(); // TDT
++		assert_eq!(mmu.get_mut_net().take_frame().map(|f| f.len()), Some(60));
++		assert_eq!(mmu.load(tx + 12).ok().unwrap() & 1, 1, "DD");
++		// Receive a broadcast, with the PLIC set up as xv6 sets it.
++		mmu.store_word(0x0c000000 + 33 * 4, 1).ok().unwrap();
++		mmu.store_word(0x0c002084, 1 << 1).ok().unwrap();
++		mmu.get_mut_net().put_frame(vec![0xff; 60]);
++		let mut mip = 0;
++		mmu.tick(&mut mip);
++		mmu.tick(&mut mip);
++		assert_eq!(mmu.load_halfword(rx + 8).ok().unwrap(), 60);
++		assert_eq!(mip & MIP_SEIP, MIP_SEIP);
++		assert_eq!(mmu.load_word(0x0c201004).ok().unwrap(), 33);
++		assert_eq!(mmu.load_word(0x400000c0).ok().unwrap() & (1 << 7), 1 << 7, "ICR: RXT0, and the read clears it");
++		assert_eq!(mmu.load_word(0x400000c0).ok().unwrap(), 0);
++	}
++}
++
 +#[cfg(test)]
 +mod page_permissions_tests {
 +	use super::*;
@@ -646,8 +1858,28 @@ index 82104ae..857d04f 100644
 +}
 +
  impl MemoryWrapper {
- 	fn new() -> Self {
+-	fn new() -> Self {
++	pub(crate) fn new() -> Self {
  		MemoryWrapper {
+ 			memory: Memory::new()
+ 		}
+ 	}
+ 
+-	fn init(&mut self, capacity: u64) {
++	pub(crate) fn init(&mut self, capacity: u64) {
+ 		self.memory.init(capacity);
+ 	}
+ 
+@@ -932,4 +1131,9 @@ impl MemoryWrapper {
+ 	pub fn validate_address(&self, address: u64) -> bool {
+ 		self.memory.validate_address(address - DRAM_BASE)
+ 	}
++
++	/// Whether a physical byte address is in RAM, for a device that writes there (DMA).
++	pub fn contains(&self, p_address: u64) -> bool {
++		p_address >= DRAM_BASE && self.memory.contains(p_address - DRAM_BASE)
++	}
+ }
 diff --git a/src/terminal.rs b/src/terminal.rs
 index eb5a556..3a5da0a 100644
 --- a/src/terminal.rs
@@ -690,7 +1922,7 @@ index 98c1182..518c02c 100644
 \ No newline at end of file
 +crate-type = ["cdylib"]
 diff --git a/wasm/src/lib.rs b/wasm/src/lib.rs
-index 9a81d1f..d2c9c79 100644
+index 9a81d1f..d595d76 100644
 --- a/wasm/src/lib.rs
 +++ b/wasm/src/lib.rs
 @@ -50,7 +50,9 @@ use riscv_emu_rust::default_terminal::DefaultTerminal;
@@ -740,13 +1972,25 @@ index 9a81d1f..d2c9c79 100644
  	/// Disassembles an instruction Program Counter points to.
  	/// Use `get_output()` to get the disassembled strings.
  	pub fn disassemble_next_instruction(&mut self) {
-@@ -239,6 +250,11 @@ impl WasmRiscv {
+@@ -239,6 +250,23 @@ impl WasmRiscv {
  		self.emulator.get_mut_terminal().get_output()
  	}
  
 +	/// Takes every output byte that waits, zero bytes too, as a `Uint8Array`.
 +	pub fn take_output(&mut self) -> Vec<u8> {
 +		self.emulator.get_mut_terminal().take_output()
++	}
++
++	/// Gives the network card a frame from the other end of the wire (an Ethernet frame without
++	/// its CRC). The card receives it when its receiver is on and its filter takes it.
++	pub fn put_frame(&mut self, frame: &[u8]) {
++		self.emulator.get_mut_cpu().get_mut_mmu().get_mut_net().put_frame(frame.to_vec());
++	}
++
++	/// Takes the next frame that the network card sent, as a `Uint8Array`: empty when there is
++	/// none.
++	pub fn take_frame(&mut self) -> Vec<u8> {
++		self.emulator.get_mut_cpu().get_mut_mmu().get_mut_net().take_frame().unwrap_or_default()
 +	}
 +
  	/// Puts ascii code byte sent from terminal to the emulator.

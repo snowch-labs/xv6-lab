@@ -105,7 +105,9 @@ answerButton.addEventListener('click', () => { record.shown = true; save(); draw
 function console_(lines) { output.textContent = lines; output.scrollTop = output.scrollHeight; }
 function transcript(reply) {
   const parts = [reply.boot?.out ?? ''];
-  for (const run of reply.transcript ?? []) parts.push(`$ ${run.command}\n${run.out}`);
+  // A step of the host at the other end of the network card's wire is not a shell command: it shows
+  // what the host did, the frames on the wire, and what xv6 printed meanwhile.
+  for (const run of reply.transcript ?? []) parts.push(run.step ? `[host] ${run.command}\n${run.out}${run.console ?? ''}` : `$ ${run.command}\n${run.out}`);
   return parts.join('');
 }
 async function build() {
@@ -125,7 +127,7 @@ async function build() {
     const all = Object.fromEntries(lab.files.map(name => [name, text(name)]));
     const verdict = labVerdict(lab, reply, all);
     console_(reply.ok ? transcript(reply) : reply.out);
-    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(c => `\`${c}\``).join(', ')}.`.replaceAll('`', '') : 'The build stopped.';
+    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(c => typeof c === 'string' ? `\`${c}\`` : `the host's ${Object.keys(c).find(k => k !== 'wait')}`).join(', ')}.`.replaceAll('`', '') : 'The build stopped.';
     feedback(hint, verdict.pass, verdict.head, verdict.text, verdict.expect);
     hint.hidden = false;
     if (verdict.file) goTo(verdict.file, verdict.line);

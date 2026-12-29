@@ -48,7 +48,7 @@ sys_getpid(void)
 }
 ```
 
-- Output: `"-2147325560\n-2147325200\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"-2147321448\n-2147321088\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. Each process should get its own ID. `myproc()` gives the process of this call, and `->pid` is its ID. [expects "3\n4"]
 
 ### line 4 twice
@@ -144,6 +144,6 @@ sys_getpid(void)
 }
 ```
 
-- Output: `"scause 0x000000000000000d\nsepc=0x0000000080003aa0 stval=0x0000000000000038\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
+- Output: `"scause 0x000000000000000d\nsepc=0x0000000080003b20 stval=0x0000000000000038\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
 - Hint (panic): The kernel stopped with a panic, at line 5 of these lines. It says `kerneltrap`: a load from an address that the page table does not map, or does not let it read. It happened in `sys_getpid`. (general)
 

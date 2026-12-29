@@ -37,7 +37,7 @@ const report = await page.evaluate(async function ([list, example]) {
   const {buildHelp, endHelp} = await import(new URL('messages.mjs', root));
   const data = JSON.parse(document.querySelector('[data-lesson-data]').textContent), {fix} = data;
   const kernel = data.kernel && await import(new URL('kernel-lesson.mjs', root));
-  const frame = openRuntimeFrame(new URL('runtime/v0.0.9/', new URL('../../', location.href)).href, {title: 'runtime'});
+  const frame = openRuntimeFrame(new URL('runtime/v0.0.10/', new URL('../../', location.href)).href, {title: 'runtime'});
   await frame.ready;
   await frame.call('start');
   const out = [];

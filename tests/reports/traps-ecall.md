@@ -148,7 +148,7 @@
   }
 ```
 
-- Output: `"hi\nusertrap(): unexpected scause 0x8000000000000001 pid=4\n            sepc=0x0000000000000080 stval=0x0000000000000080\nusertrap(): unexpected scause 0x8000000000000001 pid=5\n            sepc=0x0000000000000068 stval=0x0000000000000068\n"` · End: The kernel started, and xv6 ended a process: it printed `unexpected scause`. The shell came back.
+- Output: `"hi\nusertrap(): unexpected scause 0x8000000000000001 pid=4\n            sepc=0x0000000000000070 stval=0x0000000000000070\nusertrap(): unexpected scause 0x8000000000000001 pid=5\n            sepc=0x0000000000000068 stval=0x0000000000000068\n"` · End: The kernel started, and xv6 ended a process: it printed `unexpected scause`. The shell came back.
 - Hint (run): Not right yet. xv6 ended `spin` with `unexpected scause 0x8000000000000001`: that is the timer’s interrupt, which comes while `spin` runs. An interrupt is not something that the program did wrong. Does the branch with `devintr()` still stand before the last `else`? [expects "spun"]
 
 ### line 21 deleted
@@ -551,7 +551,7 @@
   }
 ```
 
-- Output: `"hi\nusertrap(): unexpected scause 0x8000000000000001 pid=4\n            sepc=0x0000000000000080 stval=0x0000000000000080\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000068 stval=0x0000000040000000\n"` · End: The kernel started, and xv6 ended a process: it printed `unexpected scause`. The shell came back.
+- Output: `"hi\nusertrap(): unexpected scause 0x8000000000000001 pid=4\n            sepc=0x0000000000000070 stval=0x0000000000000070\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000068 stval=0x0000000040000000\n"` · End: The kernel started, and xv6 ended a process: it printed `unexpected scause`. The shell came back.
 - Hint (run): Not right yet. xv6 ended `spin` with `unexpected scause 0x8000000000000001`: that is the timer’s interrupt, which comes while `spin` runs. An interrupt is not something that the program did wrong. Does the branch with `devintr()` still stand before the last `else`? [expects "spun"]
 
 ### the process not ended

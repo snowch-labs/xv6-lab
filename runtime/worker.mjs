@@ -18,6 +18,7 @@ import {replaceGuestFile} from './workbench/filesystem.js';
 import {readElf} from './workbench/elf.js';
 import {buildKernel, compile as compileC, prepare as withHeaders} from './kernel-build.mjs';
 import {addFile, stubs, explainPanic, symbolsOf, LAYOUT, readLayout, processes, mappings} from './kernel-lab.mjs';
+import {Host, GUEST, describe, hex, fromHex} from './network.mjs';
 
 const FILES = {
   emulator: 'riscv_emu_rust_wasm_bg.wasm', compiler: 'tcc.wasm', kernel: 'kernel.bin', disk: 'fs.bin', user: 'user-base.bin', headers: 'headers.json',
@@ -238,6 +239,8 @@ async function build({source}) {
 // ---- Kernel labs ----------------------------------------------------------------------------
 // A lab builds the learner's kernel, adds the lab's programs to a copy of the disk, boots, and
 // types the lab's commands at the shell. The machine stays, so that the learner can type more.
+// The machine's network card has a host at the other end of its wire (network.mjs), which
+// answers what xv6 sends. A lab's command can also be a step of that host's (`netStep`).
 let lab = null, labFiles = null, compilerModule = null;
 
 async function loadLab() {
@@ -256,31 +259,90 @@ async function loadLab() {
   labFiles = {original: {...assets.files, ...sources}, prebuilt, objects};
 }
 
+// A frame on the wire, as a lab's reply lists it: who sent it, what it is, its bytes, and what is
+// wrong with it, also when xv6 sent it to someone other than the host.
+const wire = (from, frame, host) => {
+  const d = describe(frame), problems = [...d.problems, ...from === 'xv6' ? host.misdirected(frame) : []];
+  const text = problems.length === d.problems.length ? d.text : `${d.text.replace(/ \(.*\)$/, '')} (${problems.join('; ')})`;
+  return {from, text, kind: d.kind, problems, hex: hex(frame)};
+};
+// Gives the host each frame that xv6's card sent, and the card what the host answers. Each goes
+// into machine.frames, the frames of the step that runs. The host answers between two runs of
+// CHUNK cycles, as a wire with some delay would.
+function pump(machine) {
+  const {vm, host} = machine;
+  for (let frame; (frame = vm.take_frame()).length;) {
+    machine.frames.push(wire('xv6', frame, host));
+    for (const answer of host.receive(frame)) { vm.put_frame(answer); machine.frames.push(wire('host', answer, host)); }
+  }
+}
+
 // Runs the machine until the shell's prompt shows after `from` characters of output, the kernel
-// panics, or the limit (emulated cycles) is spent. Returns {out, end}.
-async function untilPrompt(machine, limit) {
+// panics, the limit (emulated cycles) is spent, or `done(frames)` says that the step is done.
+// Returns {out, end, frames}.
+async function untilPrompt(machine, limit, done = null) {
   const {vm} = machine, start = machine.out.length;
   for (let spent = 0; ; spent += CHUNK) {
     try { vm.run_cycles(CHUNK); } catch (error) {
       if (!(error instanceof WebAssembly.RuntimeError)) throw error;
       poisoned = true; machine.broken = true;
-      return {out: machine.out.slice(start), end: {broke: true}};
+      return {out: machine.out.slice(start), end: {broke: true}, frames: machine.frames};
     }
     machine.out += text(vm);
-    const out = machine.out.slice(start);
-    if (/panic: [^\n]*\n/.test(out)) { machine.broken = true; return {out, end: {panic: explainPanic(out, machine.symbols, machine.lines)}}; }
-    if (out.endsWith(PROMPT)) return {out: out.slice(0, -PROMPT.length), end: {prompt: true}};
-    if (spent > limit) return {out, end: {timeout: true}};
-    if (spent % (CHUNK * 4) === 0) { await pause(); if (stopping) return {out, end: {stopped: true}}; }
+    pump(machine);
+    const out = machine.out.slice(start), frames = machine.frames;
+    if (/panic: [^\n]*\n/.test(out)) { machine.broken = true; return {out, end: {panic: explainPanic(out, machine.symbols, machine.lines)}, frames}; }
+    if (done) { if (done(frames)) return {out, end: {prompt: true, answered: true}, frames}; }
+    else if (out.endsWith(PROMPT)) return {out: out.slice(0, -PROMPT.length), end: {prompt: true}, frames};
+    if (spent > limit) return {out, end: done ? {prompt: true, answered: false} : {timeout: true}, frames};
+    if (spent % (CHUNK * 4) === 0) { await pause(); if (stopping) return {out, end: {stopped: true}, frames}; }
   }
 }
 
 async function typeLine(machine, line, limit) {
+  machine.frames = [];
   for (const c of line + '\n') machine.vm.put_input(c.charCodeAt(0));
   const got = await untilPrompt(machine, limit);
   // The shell echoes what was typed: the transcript shows it once, as the command.
   if (got.out.startsWith(line + '\n')) got.out = got.out.slice(line.length + 1);
   return got;
+}
+
+// A step of the host's, which a lab's command can be instead of a line for the shell:
+//   {ping: {id, seq, data}}   the host pings xv6, and the step ends at the matching reply;
+//   {arp: {}}                 the host asks who has xv6's address, and the step ends at the reply;
+//   {udp: {port, from, data}} the host sends a UDP datagram to xv6's port;
+//   {frame: 'hex'}            the host sends these bytes as they are.
+// Each may have `wait`: how long the step runs, in millions of cycles, at most (20 by default).
+// The host first asks with ARP when it does not know xv6's hardware address. In the transcript
+// the step's `command` says what the host did, and its `out` has one line per frame on the wire,
+// "host: ..." or "xv6: ...", as network.mjs describes it, so that a lab's `expect` can check it.
+// What xv6 printed meanwhile is in `console`.
+async function netStep(machine, step, limit) {
+  const {host, vm} = machine, kind = ['ping', 'arp', 'udp', 'frame'].find(k => k in step);
+  if (!kind) throw refused('bad-step', 'A step of the host is ping, arp, udp or frame');
+  const args = step[kind] === true ? {} : step[kind] ?? {};
+  let sent, command, done = null;
+  if (kind === 'ping') {
+    sent = host.ping(args); command = `ping ${GUEST.ip}`;
+    const seq = host.seq;
+    done = frames => frames.some(f => f.from === 'xv6' && f.kind === 'echo-reply' && !f.problems.length && describe(fromHex(f.hex)).seq === seq && describe(fromHex(f.hex)).id === (args.id ?? 1));
+  } else if (kind === 'arp') {
+    sent = [host.arp()]; command = `arp ${GUEST.ip}`;
+    done = frames => frames.some(f => f.from === 'xv6' && f.kind === 'arp-reply' && !f.problems.length && describe(fromHex(f.hex)).sip === GUEST.ip);
+  } else if (kind === 'udp') {
+    if (!Number.isInteger(args.port)) throw refused('bad-step', 'A udp step needs a port');
+    sent = host.udp(args); command = `udp ${GUEST.ip}:${args.port} ${JSON.stringify(String(args.data ?? ''))}`;
+  } else {
+    sent = [fromHex(step.frame)]; command = `frame of ${sent[0].length} bytes`;
+  }
+  machine.frames = [];
+  for (const frame of sent) { vm.put_frame(frame); machine.frames.push(wire('host', frame, host)); }
+  const wait = Math.min(limit, (step.wait ?? 20) * 1e6);
+  // A step that waits for no answer runs for all of `wait`, then says what was on the wire.
+  const got = await untilPrompt(machine, wait, done ?? (() => false));
+  if (!done && got.end.answered === false) got.end = {prompt: true};
+  return {command, step, out: got.frames.map(f => `${f.from}: ${f.text}\n`).join(''), console: got.out, frames: got.frames, end: got.end};
 }
 
 async function labBuild({files = {}, programs = [], commands = [], limit = 600}) {
@@ -309,7 +371,7 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   const vm = WasmRiscv.new();
   vm.setup_program(new Uint8Array(built.image));
   vm.setup_filesystem(disk);
-  const machine = {vm, out: '', symbols: symbolsOf(built.image), lines: built.lines}, start = performance.now();
+  const machine = {vm, out: '', symbols: symbolsOf(built.image), lines: built.lines, host: new Host(), frames: []}, start = performance.now();
   // For the inspector: struct proc as the learner's headers lay it out. Without it, the rest still works.
   try {
     const helper = {...kernelFiles, 'kernel/inspect-layout.c': LAYOUT};
@@ -318,8 +380,8 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
   const boot = await untilPrompt(machine, limit * 1e6);
   const transcript = [];
   if (boot.end.prompt) for (const command of commands) {
-    const got = await typeLine(machine, command, limit * 1e6);
-    transcript.push({command, ...got});
+    const got = typeof command === 'string' ? {command, ...await typeLine(machine, command, limit * 1e6)} : await netStep(machine, command, limit * 1e6);
+    transcript.push(got);
     if (!got.end.prompt) break;
   }
   const last = transcript.at(-1)?.end ?? boot.end;
@@ -330,6 +392,14 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
 async function labType({line = '', limit = 600}) {
   if (!lab) throw refused('not-booted', 'Build and boot the kernel first');
   const got = await typeLine(lab, String(line), limit * 1e6);
+  if (!got.end.prompt) { if (!poisoned) lab.vm.free(); lab = null; }
+  return got;
+}
+
+// A step of the host's on the booted lab machine, as in a lab's commands: {step: {ping: {}}}.
+async function labSend({step = {}, limit = 600}) {
+  if (!lab) throw refused('not-booted', 'Build and boot the kernel first');
+  const got = await netStep(lab, step, limit * 1e6);
   if (!got.end.prompt) { if (!poisoned) lab.vm.free(); lab = null; }
   return got;
 }
@@ -355,6 +425,7 @@ async function labInspect({pid}) {
 const commands = {
   lab: labBuild,
   type: labType,
+  send: labSend,
   inspect: labInspect,
   async start(data, progress) {
     if (!assets) await load(progress);

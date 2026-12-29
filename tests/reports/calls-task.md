@@ -390,7 +390,7 @@
 + entry("getppid");
 ```
 
-- Shown: `"scause 0x000000000000000d\nsepc=0x0000000080003d90 stval=0x0000000000000038\npanic: kerneltrap\n"`
+- Shown: `"scause 0x000000000000000d\nsepc=0x0000000080003e18 stval=0x0000000000000038\npanic: kerneltrap\n"`
 - Hint (panic): The kernel stopped with a panic, at line 29 of `kernel/sysproc.c`. The kernel stopped inside `sys_getppid`: it read from an address that it may not use. Look at the pointer that it follows. The parent is `myproc()->parent`. (goes to kernel/sysproc.c:29)
 
 ### the parent pointer, not its pid
@@ -427,7 +427,7 @@
 + entry("getppid");
 ```
 
-- Shown: `"my pid is 3, my parent is -2147325920\nmy pid is 4, my parent is -2147325920\nmy pid is 6, my parent is -2147325560\n"`
+- Shown: `"my pid is 3, my parent is -2147321808\nmy pid is 4, my parent is -2147321808\nmy pid is 6, my parent is -2147321448\n"`
 - Hint (run): Not right yet. That number is far too big for a process ID: it looks like an address. `myproc()->parent` is where the parent’s `struct proc` is in memory. Give back its `pid`. [expects "my pid is 3, my parent is 2"]
 
 ### a missing semicolon
