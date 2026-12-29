@@ -317,8 +317,8 @@ ${Object.entries(lab.solution.changes).map(([file, changes]) => `<h3>${esc(file)
 }
 
 // What Run does in a kernel lesson: the kernel with the part in it, and the program it runs.
-const kernelRuns = ({file, commands = [], programs = []}, button = 'Run') => `<div class="kernel-runs">
-<p>${button} puts these lines into <code>${esc(file)}</code>, builds xv6 and starts it${!commands.length ? '' : commands.every(c => typeof c === 'string') ? `, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell` : `, and ${commands.map(c => typeof c === 'string' ? `types <code>${esc(c)}</code> at its shell` : `lets the host at the other end of the network card's wire send ${({ping: 'a ping', arp: 'an ARP request', udp: 'a UDP datagram', frame: 'a frame'})[Object.keys(c).find(k => k !== 'wait')] ?? 'a frame'}`).join(', then ')}`}.${programs.length === 1 ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : programs.length ? ' The programs:' : ''}</p>
+const kernelRuns = ({file, commands = [], programs = [], ready}, button = 'Run') => `<div class="kernel-runs">
+<p>${button} puts these lines into <code>${esc(file)}</code>${ready ? `, adds the lines that this chapter gives ready-made to it${(names => names.length ? ` and to ${names.slice(0, -1).join(', ')}${names.length > 1 ? ' and ' : ''}${names.at(-1)}` : '')(Object.keys(ready).filter(f => f !== file).map(f => `<code>${esc(f)}</code>`))}` : ''}, builds xv6 and starts it${!commands.length ? '' : commands.every(c => typeof c === 'string') ? `, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell` : `, and ${commands.map(c => typeof c === 'string' ? `types <code>${esc(c)}</code> at its shell` : `lets the host at the other end of the network card's wire send ${({ping: 'a ping', arp: 'an ARP request', udp: 'a UDP datagram', frame: 'a frame'})[Object.keys(c).find(k => k !== 'wait')] ?? 'a frame'}`).join(', then ')}`}.${programs.length === 1 ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : programs.length ? ' The programs:' : ''}</p>
 ${programs.map(p => (programs.length > 1 ? `<p><code>${esc(p.name)}</code>:</p>\n` : '') + plain(p.source.replace(/\n+$/, ''))).join('\n')}
 </div>`;
 
@@ -329,12 +329,23 @@ export function lessonPage(course, chapter, unit, sources) {
   const place = lesson ? `Lesson ${at + 1} of ${chapter.lessons.length}` : isTask(unit) ? 'Chapter task' : 'Optional';
   // A kernel lesson: its example and its program to fix stand in for lines of xv6's files. The page
   // gets each whole file, as the course has it, to put the part in.
+  // A part may name `ready`: [old text, new text] pairs for xv6's files, as a lab's `start`, that
+  // the page puts in before the part (Chapter 18's system calls). The part's own file is then the
+  // changed one, and the other files go with every run.
   const part = (it, what) => {
     if (!it) return it;
-    const original = sources[it.file];
+    const files = {};
+    for (const [file, pairs] of Object.entries(it.ready ?? {})) files[file] = pairs.reduce((text, [old, put]) => {
+      if (text === undefined) throw Error(`${key}: the course has no ${file}`);
+      if (text.split(old).length !== 2) throw Error(`${key}: the ${what}'s ready-made old text must be in ${file} once: ${JSON.stringify(old)}`);
+      return text.replace(old, () => put);
+    }, sources[file]);
+    const original = files[it.file] ?? sources[it.file];
     if (original === undefined) throw Error(`${key}: the course has no ${it.file}`);
     if (original.split(it.from).length !== 2) throw Error(`${key}: the ${what}'s \`from\` must be in ${it.file} once`);
-    return {...it, original};
+    const {ready, ...rest} = it;
+    delete files[it.file];
+    return {...rest, original, ...ready && {ready: files}};
   };
   const kernel = part(unit.kernel, 'example'), fix = unit.fix.lab ? {...unit.fix, lab: part(unit.fix.lab, 'fix')} : unit.fix;
   const file = kernel ? kernel.file : 'workbench.c', fixFile = fix.lab ? fix.lab.file : file;

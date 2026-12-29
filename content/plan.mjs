@@ -34,6 +34,6 @@ export const PLAN = [
   {title: 'The network', summary: 'What the kernel does when a program sends data to another machine: drive the network card, answer other machines, and carry short messages.', optional: true, chapters: [
     {folder: 'network-card'},
     {folder: 'ping'},
-    {folder: 'udp', title: 'Short messages', summary: 'Let programs send and receive short messages, called UDP datagrams, through the kernel.'},
+    {folder: 'udp'},
   ]},
 ];

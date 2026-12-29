@@ -3,12 +3,13 @@
 // that part into the file in place of xv6's own lines, builds that kernel, boots it, and types the
 // lesson's commands at its shell (the runtime's `lab` command). No page code, so tests can use it.
 //
-// A part is described by {file, from, programs, commands, limit, original}: `from` is the text of
-// xv6's file that the part stands in for, and `original` the whole file as the course has it.
+// A part is described by {file, from, programs, commands, limit, original, ready}: `from` is the text
+// of xv6's file that the part stands in for, `original` the whole file as the course has it, and
+// `ready` other files, whole, with lines that the chapter gives ready-made (Chapter 18's calls).
 import {labVerdict} from './lab-check.mjs';
 
 // The learner's file: xv6's own, with the part in place of `from`.
-export const fileWith = (part, source) => ({[part.file]: part.original.replace(part.from, () => source)});
+export const fileWith = (part, source) => ({...part.ready, [part.file]: part.original.replace(part.from, () => source)});
 
 // What the page asks the runtime for.
 export const labRequest = (part, source) => ({files: fileWith(part, source), programs: part.programs ?? [], commands: part.commands ?? [], ...part.limit && {limit: part.limit}});
