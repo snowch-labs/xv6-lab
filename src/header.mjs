@@ -33,7 +33,7 @@ document.getElementById('settings-course-rows').append(missing);
 const panel = document.getElementById('app-status-dialog');
 // The files here are the lessons, the tasks, the practice, and the learner's own programs in the playground.
 const parts = count => count === 1 ? '1 part of the course' : `${count} parts of the course`;
-mountWorkFile({appId: 'xv6-trial', name: 'xv6 trial', isWork: key => isWork(key) || key === PROGRAMS, after: '#course-status',
+mountWorkFile({appId: 'xv6-trial', name: 'xv6 Lab', isWork: key => isWork(key) || key === PROGRAMS, after: '#course-status',
   merge: (key, here, inFile) => key === PROGRAMS ? join(here, inFile) : null,
   workKept: () => !document.querySelector('main [data-storage].is-problem'), text: {
     exported: (file, count) => `Look in your downloads for the file ${file}. It has your work in ${parts(count)}.`,
@@ -51,7 +51,7 @@ const showSave = () => import('./kept.mjs').then(({showKept}) => showKept()).cat
 showSave();
 new MutationObserver(() => { if (panel.open && !missing.hidden) showSave(); }).observe(panel, {attributes: true, attributeFilter: ['open']});
 // It clears the lessons, tasks and practice. The programs in the playground are the learner's own and stay.
-mountCourseReset({appId: 'xv6-trial', name: 'xv6 trial', isWork, before: null, home: new URL('../', import.meta.url).href, text: {
+mountCourseReset({appId: 'xv6-trial', name: 'xv6 Lab', isWork, before: null, home: new URL('../', import.meta.url).href, text: {
   question: (name, count) => `Start ${name} again? This clears your programs, your answers and the done marks in ${count === 1 ? '1 lesson or task' : `${count} lessons and tasks`}. ` +
     'Your programs in the playground, your settings and other courses stay.',
 }});
