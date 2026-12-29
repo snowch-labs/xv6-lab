@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 9, 11 and 12 are written, and the projects of Parts 1 to 3.
+// The course's contents, in order. Chapters 1 to 12 are written, and the projects of Parts 1 to 3.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -59,6 +59,13 @@ import pagingOn from './boot/paging-on.mjs';
 import allocator from './boot/allocator.mjs';
 import firstProcess from './boot/first-process.mjs';
 import bootTask from './boot/task.mjs';
+import timer from './interrupts/timer.mjs';
+import controller from './interrupts/controller.mjs';
+import register from './interrupts/register.mjs';
+import ring from './interrupts/ring.mjs';
+import line from './interrupts/line.mjs';
+import disk from './interrupts/disk.mjs';
+import interruptsTask from './interrupts/task.mjs';
 import contextLesson from './switching/context.mjs';
 import yieldLesson from './switching/yield.mjs';
 import preempt from './switching/preempt.mjs';
@@ -81,7 +88,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 11 and 12, on switching between processes and on locks.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -159,6 +166,14 @@ const course = {
     lead: 'Before any program runs, the kernel sets itself up. Here you change xv6 to see each step as it starts: what runs before any process, the stack that C needs, the moment paging turns on, where pages come from, and how the first process is made by hand.',
     lessons: [noProcess, stackLesson, pagingOn, allocator, firstProcess],
     task: bootTask,
+  }, {
+    number: 10,
+    folder: 'interrupts',
+    title: 'Interrupts and devices',
+    summary: 'See how the timer, the serial port and the disk interrupt the kernel.',
+    lead: 'A device does its work on its own, and interrupts the kernel when it has something to say. Here you change xv6 to see what the timer\u2019s interrupt counts, how the kernel learns which device interrupted, what a device\u2019s register is, how output waits in a ring, how the console keeps a line until Enter, and how the disk reads a block into memory by itself.',
+    lessons: [timer, controller, register, ring, line, disk],
+    task: interruptsTask,
   }, {
     number: 11,
     folder: 'switching',
