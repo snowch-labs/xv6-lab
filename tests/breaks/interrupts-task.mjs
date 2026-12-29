@@ -41,6 +41,8 @@ export default (answer, given) => [
   ['no used_idx += 1', edit(answer, V, NEXT, '')],
   ['used_idx++', edit(answer, V, NEXT, '    disk.used_idx++;\n')],
   ['used_idx += 1 before the id', edit(edit(answer, V, NEXT, ''), V, ID, ID.replace('].id;\n', '].id;\n') + NEXT)],
+  ['used_idx += 1 at the top of the loop', edit(edit(answer, V, NEXT, ''), V, LOOP, LOOP + NEXT)],
+  ['used_idx++ at the top of the loop', edit(edit(answer, V, NEXT, ''), V, LOOP, LOOP + '    disk.used_idx++;\n')],
   ['b from info[0]', edit(answer, V, B, '    struct buf *b = disk.info[0].b;\n')],
   ['used->idx counted by the kernel', edit(answer, V, NEXT, '    disk.used->idx -= 1;\n')],
 ];
