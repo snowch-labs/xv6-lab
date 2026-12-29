@@ -91,7 +91,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nhi\n"`
-- Hint (run): Not right yet. The host asked, and no reply came: xv6 made the reply, but it never left. `e1000_transmit()` must give the descriptor to the card by moving the tail past it: `regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
+- Hint (run): Not right yet. The host asked, and no reply came: `e1000_transmit()` never moves the tail, so no frame can leave. It must give the descriptor to the card by moving the tail past it: `regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
 
 ### no lock
 
@@ -481,7 +481,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: IP 10.0.2.15 > 10.0.2.2 (the IP length says 1028 bytes, but the frame holds 46)\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
-- Hint (run): Not right yet. The ping with 1,000 bytes got no reply, or a cut one. Copy all `len` bytes, and set the descriptor’s `length` to `len`. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2"]
+- Hint (run): Not right yet. The ping with 1,000 bytes got no reply, or a cut one. The card sends `length` bytes: set the descriptor’s `length` to `len`, and copy all `len` bytes. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2"]
 
 ### cmd without RS
 
@@ -600,7 +600,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
-- Hint (require, general): Almost. Output is right, because this card sets DD again for each frame it sends. Still, clear the descriptor’s `status` before you give it to the card, so that DD says again when the card has sent this frame. (goes to kernel/e1000.c)
+- Hint (require, general): Almost. Output is right, because this card sets DD again for each frame it sends. Still, clear the descriptor’s `status` before you move the tail: once the tail has passed, the card may already have sent the frame and set DD, and a later store of 0 would wipe it out. Clear it first, so that DD says again when the card has sent this frame. (goes to kernel/e1000.c)
 
 ### no sync in send
 
@@ -679,7 +679,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nhi\n"`
-- Hint (run): Not right yet. The host asked, and no reply came: xv6 made the reply, but it never left. `e1000_transmit()` must give the descriptor to the card by moving the tail past it: `regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
+- Hint (run): Not right yet. The host asked, and no reply came: `e1000_transmit()` never moves the tail, so no frame can leave. It must give the descriptor to the card by moving the tail past it: `regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
 
 ### tail without %
 
@@ -1235,4 +1235,363 @@
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nhi\n"`
 - Hint (run): Not right yet. A frame got no reply. Send: fill the descriptor at the tail, then move the tail past it, `% TX_RING_SIZE`. Receive: take the descriptor after the tail, clear its `status`, and store `i` in the tail. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
+### length BUFSZ
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = BUFSZ;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- Hint (require, general): Almost. Output is right, because the host takes a frame of any length up to the buffer’s. But the card sends `length` bytes: set it to the frame’s own length, `len`. (goes to kernel/e1000.c)
+
+### no copy: the descriptor points at buf
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   tx_ring[i].addr = (uint64)buf;
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- Hint (require, general): Almost. Output is right, because this card sends each frame the moment the tail moves. But the caller may use `buf` again once `e1000_transmit()` returns, and a reply’s `buf` is a receive buffer that goes back to the card at once: copy the frame into the descriptor’s own buffer, `memmove(tx_bufs[i], buf, len);`. (goes to kernel/e1000.c)
+
+### receive tail moved before net_rx
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
++     net_rx(rx_bufs[i], rx_ring[i].length);
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- Hint (require, general): Almost. Output is right, because here the card writes nothing more while `net_rx()` runs. But once the tail has moved, the descriptor is the card’s, and it may write a new frame over this one: give it back after `net_rx()`. (goes to kernel/e1000.c)
+
+### status cleared after the tail
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   tx_ring[i].status = 0;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nhi\n"`
+- Hint (run): Not right yet. Sixteen frames went out, then no more: after once round the ring, `e1000_transmit()` found no descriptor that it could use. Set `cmd` to `E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS`, so that the card sets DD; clear `status` before the tail moves, not after; and move the tail with `% TX_RING_SIZE`. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16"]
+
+### i declared, then assigned
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- PASS: Done. The driver and the card take turns along both rings: every frame went out, and every frame that came in was taken.
+
+### release without acquire
+
+`kernel/e1000.c`:
+
+```diff
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in `release`: `e1000_lock` was let go while it was not held. Take it with `acquire(&e1000_lock);` before you let it go, once on each way out.
+
+### acquire after the load of the tail
+
+`kernel/e1000.c`:
+
+```diff
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   acquire(&e1000_lock);
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- Hint (require, general): Almost. Output is right, because here nothing else sends while a frame is sent. But two parts of the kernel may call `e1000_transmit()` at once: take `e1000_lock` before you load the tail, and let it go after you move it. (goes to kernel/e1000.c)
+
+### DD tested with & 1
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & 1) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], rx_ring[i].length);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- PASS: Done. The driver and the card take turns along both rings: every frame went out, and every frame that came in was taken.
+
+### net_rx of 60 bytes
+
+`kernel/e1000.c`:
+
+```diff
++   acquire(&e1000_lock);
++   // the next descriptor to fill
++   int i = regs[E1000_TDT];
++   if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++     // the card has not sent it yet
++     release(&e1000_lock);
++   memmove(tx_bufs[i], buf, len);
++   tx_ring[i].length = len;
++   tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++   tx_ring[i].status = 0;
++   // give it to the card
++   regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++   release(&e1000_lock);
++   return 0;
++   while(1){
++     // the next that the card fills
++     int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++     if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++       break;
++     net_rx(rx_bufs[i], 60);
++     // give it back
++     rx_ring[i].status = 0;
++     __sync_synchronize();
++     regs[E1000_RDT] = i;
+-   // Take e1000_lock. The descriptor at the tail is the next to fill.
+-   // If the card has not sent its frame yet, the ring is full: return -1.
+-   // Otherwise copy the frame into its buffer, fill in the descriptor,
+-   // give it to the card, and return 0.
+-   // Take each frame that the card has written, from the descriptor
+-   // after the tail; give it to net_rx(), and give the descriptor back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 3\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 4\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 4\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 5\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 5\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 6\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 6\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 7\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 7\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 8\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 8\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 9\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 9\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 10\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 10\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 11\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 11\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 12\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 12\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 13\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 13\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 14\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 14\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 15\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 15\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 16\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 16\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 17\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 17\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 18\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 18\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 19\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 19\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 20\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 20\nhi\n"`
+- Hint (run): Not right yet. The ping with 1,000 bytes got no reply. `net_rx()` must get the length that the card wrote: `rx_ring[i].length`. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2"]
 

@@ -15,7 +15,8 @@ const given = `    // registers at E1000_REGS
       (uint32 *)E1000_REGS);
 `;
 // The store to the command register, with the memory bit alone.
-const MEMORY_ONLY = String.raw`\bconfig\s*\[\s*1\s*\]\s*=\s*\(?\s*(?:1\s*<<\s*1|2|0x2)\s*\)?\s*;`;
+// ... with BAR0 still stored.
+const MEMORY_ONLY = String.raw`(?<![^])(?=[^]*\bconfig\s*\[\s*4\s*\]\s*=\s*E1000_REGS\s*;)[^]*\bconfig\s*\[\s*1\s*\]\s*=\s*\(?\s*(?:1\s*<<\s*1|2|0x2)\s*\)?\s*;`;
 
 export default {
   id: 'card-bus',
@@ -23,7 +24,7 @@ export default {
   objective: 'Say where a network card\u2019s registers are, and when it answers there.',
   intro: [
     'The machine\u2019s network card sends and receives frames: runs of bytes on a wire, here to one other machine, the host. The card sits on a PCI bus, which is where a computer\u2019s cards plug in. Each card on the bus has a few registers at a fixed address, its configuration: `pci_init()` in `kernel/pci.c` reads the first one, finds the card\u2019s number, 0x100e8086 (Intel\u2019s 82540EM, often called the E1000), and calls them `config`.',
-    'The registers that a driver uses have no address yet: the kernel chooses one. These lines stand in for the end of `pci_init()`. Line 2 stores that address, `E1000_REGS` (0x40000000), in the card\u2019s BAR0. Lines 5 and 8 load the same register of the card before and after line 7 stores into its command register.',
+    'The registers that a driver uses have no address yet: software chooses one. On most computers the firmware does it before the kernel starts; on this machine `pci_init()` does it. These lines stand in for the end of `pci_init()`. Line 2 stores that address, `E1000_REGS` (0x40000000), in the card\u2019s BAR0. Lines 5 and 8 load the same register of the card before and after line 7 stores into its command register.',
     {strong: 'The C here:', text: '`r[0x5400/4]` is the card\u2019s register at byte 0x5400: `r` points to registers of 4 bytes, so the index is the byte offset divided by 4. `%x` prints a number in hex. `1<<1` is bit 1, 2, and `1<<2` is bit 2, 4.'},
   ],
   focus: [5, 7, 8],
@@ -71,7 +72,7 @@ export default {
     ]}},
   ],
   tries: ['Add `printf("%x\\n", config[4]);` after line 2. Guess first: does BAR0 give back 0x40000000?'],
-  takeaway: 'A PCI card\u2019s registers are where the kernel puts them, in BAR0, and the card answers there only once its command register lets it. Bus master lets the card use RAM by itself.',
+  takeaway: 'A PCI card\u2019s registers are where software puts them, in BAR0 (here the kernel), and the card answers there only once its command register lets it. Bus master lets the card use RAM by itself.',
   fix: {
     lang: 'c',
     focus: [5],
@@ -79,7 +80,7 @@ export default {
     program: given,
     lab: {file: 'kernel/pci.c', from: BAR, commands: [{arp: {}}], limit: 100, expect: [ARP],
       hints: [
-        {stage: 'run', file: 'kernel/pci.c', source: MEMORY_ONLY, text: 'The host asked, and no reply came. The card answers at its registers: `e1000_init()` read its address. But to send the reply, the card must load the frame from RAM by itself. Which bit of the command register lets it?',
+        {stage: 'run', file: 'kernel/pci.c', source: MEMORY_ONLY, text: 'The host asked, and no reply came. The card answers at its registers now. But the question and the reply both pass through RAM: the card must store the question in the receive ring, and load the reply from the transmit ring, by itself. Which bit of the command register lets it?',
           more: 'Bit 2, bus master, lets the card use RAM: store `(1 << 1) | (1 << 2)` in `config[1]`.'},
         {stage: 'run', text: 'The host asked, and no reply came. Store where the registers go in BAR0, `config[4] = E1000_REGS;`, and both bits in the command register: memory, `1 << 1`, so that the card answers at its registers, and bus master, `1 << 2`, so that it can use RAM: `config[1] = (1 << 1) | (1 << 2);`.'},
         {stage: 'boot', text: 'It did not reach the shell. Store `E1000_REGS` in `config[4]`, then `(1 << 1) | (1 << 2)` in `config[1]`, then call `e1000_init()`.'},

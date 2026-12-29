@@ -28,7 +28,7 @@ export default {
   objective: 'Say where the driver finds a frame that the card received, and how it gives the place back.',
   intro: [
     'Receiving works the other way round. `e1000_init()` made a second ring of 16 descriptors, `rx_ring`, each with an empty buffer, and gave them to the card. The card writes each frame that comes in into the buffer of the descriptor at its head, RDH, sets that descriptor\u2019s `length` and its DD bit, and moves its head on. It stops before the tail, RDT, which the driver moves.',
-    'When a frame has come, the card interrupts, and `e1000_recv()` runs this loop. Line 3 chooses a descriptor by the tail, and line 7 hands its frame to the rest of the kernel, `net_rx()`, which makes any reply. In xv6, the loop then stores `i` in the tail. Here it does not: line 10 stands in for that store.',
+    'When a frame has come, the card interrupts, and `e1000_recv()` runs this loop. Line 3 chooses a descriptor by the tail, and lines 8 and 9 hand its frame to the rest of the kernel, `net_rx()`, which makes any reply. In xv6, the loop then stores `i` in the tail. Here it does not: line 10 stands in for that store.',
     {strong: 'The C here:', text: '`x & E1000_RXD_STAT_DD` is the DD bit of `x`. `break` leaves the loop.'},
   ],
   focus: [3, 10],
@@ -82,7 +82,7 @@ export default {
     program: given,
     lab: {file: 'kernel/e1000.c', from: RECV, commands, limit: 100, expect: [ARP, ping(1), ping(2)],
       require: [
-        {file: 'kernel/e1000.c', source: String.raw`\bE1000_RXD_STAT_DD\b`, text: 'Output is right here. Still, stop the loop at a descriptor whose DD bit is clear: the card has not written a frame there, and the loop would take one that is not there.'},
+        {file: 'kernel/e1000.c', source: String.raw`(?:\bE1000_RXD_STAT_DD\b|\.\s*status\s*&\s*(?:0x0?)?1\b)`, text: 'Output is right here. Still, stop the loop at a descriptor whose DD bit is clear: the card has not written a frame there, and the loop would take one that is not there.'},
         {file: 'kernel/e1000.c', source: String.raw`\brx_ring\s*\[[^\]]*\]\s*\.\s*status\s*=\s*0\s*;`, text: 'Output is right, because here only three frames came, fewer than the 16 descriptors. Clear each descriptor\u2019s `status` before you give it back: when the card comes round the ring to it again, DD must say whether it holds a new frame.'},
         {file: 'kernel/e1000.c', source: String.raw`\bnet_rx\s*\([^;]*\.\s*length\b`, text: 'Output is right, because `net_rx()` finds each packet\u2019s length in its own header. Still, give it the length that the card wrote: `rx_ring[i].length`.'},
         {file: 'kernel/e1000.c', source: String.raw`\bnet_rx\s*\([^]*\bregs\s*\[\s*E1000_RDT\s*\]\s*=(?!=)`, text: 'Output is right, because here the card writes nothing more while `net_rx()` runs. But once the tail has moved, the descriptor is the card\u2019s, and it may write a new frame over this one: give it back after `net_rx()`.'},
@@ -92,7 +92,6 @@ export default {
           more: 'The card stops before the tail, so take the descriptor after it: `int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;`.'},
         {stage: 'run', command: 'arp 10.0.2.15', file: 'kernel/e1000.c', source: NO_WRAP, text: 'The host asked, and no reply came. The tail starts at 15, so `regs[E1000_RDT] + 1` is 16: there is no descriptor 16. The ring has 16 places, 0 to 15, and after 15 comes 0: `% RX_RING_SIZE`.'},
         {stage: 'run', text: 'Not every frame got a reply. Take the descriptor after the tail, `(regs[E1000_RDT] + 1) % RX_RING_SIZE`; after `net_rx()`, clear its `status`, and give it back: `regs[E1000_RDT] = i;`.'},
-        {stage: 'endless', text: 'A step never ended: the loop may never stop. It stops at a descriptor whose DD bit is clear, so clear `status` of each descriptor that it took, and take the one after the tail.'},
         {stage: 'boot', text: 'It did not reach the shell. Take the descriptor after the tail, `(regs[E1000_RDT] + 1) % RX_RING_SIZE`, and stop when its DD bit is clear.'},
         {stage: 'panic', text: 'The kernel stopped. Take the descriptor after the tail, `(regs[E1000_RDT] + 1) % RX_RING_SIZE`, one of 0 to 15, and stop when its DD bit is clear.'},
       ]},

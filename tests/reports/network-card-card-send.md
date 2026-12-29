@@ -140,7 +140,7 @@
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, because this card sets DD again for each frame that it sends. Still, clear the status, `tx_ring[i].status = 0;`, before the tail moves, so that DD says again when the card has sent this frame. (general)
+- Hint (require): Almost. Output is right, because this card sets DD again for each frame that it sends. Still, clear the status, `tx_ring[i].status = 0;`, before the tail moves: once the tail has passed, the card may already have sent the frame and set DD, and a later store of 0 would wipe it out. Clear it first, so that DD says again when the card has sent this frame. (general)
 
 ### line 8 deleted
 
@@ -730,6 +730,44 @@
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (require): Almost. Output is right, because here only three frames went out. Without RS in `cmd`, the card does not set DD in a descriptor that it has sent, and once round the ring `e1000_transmit()` finds every descriptor busy: keep `E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS`. (general)
 
+### length BUFSZ
+
+```c
+  // fill it
+  memmove(tx_bufs[i], buf, len);
+  tx_ring[i].length = BUFSZ;
+  tx_ring[i].cmd =
+    E1000_TXD_CMD_EOP |
+    E1000_TXD_CMD_RS;
+  tx_ring[i].status = 0;
+  __sync_synchronize();
+  // then give it to the card
+  regs[E1000_TDT] =
+    (i + 1) % TX_RING_SIZE;
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, because the host takes a frame of any length up to the buffer’s. But the card sends `length` bytes: set it to the frame’s own length, `len`. (general)
+
+### status cleared after the tail
+
+```c
+  // fill it
+  memmove(tx_bufs[i], buf, len);
+  tx_ring[i].length = len;
+  tx_ring[i].cmd =
+    E1000_TXD_CMD_EOP |
+    E1000_TXD_CMD_RS;
+  __sync_synchronize();
+  // then give it to the card
+  regs[E1000_TDT] =
+    (i + 1) % TX_RING_SIZE;
+  tx_ring[i].status = 0;
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, because this card sets DD again for each frame that it sends. Still, clear the status, `tx_ring[i].status = 0;`, before the tail moves: once the tail has passed, the card may already have sent the frame and set DD, and a later store of 0 would wipe it out. Clear it first, so that DD says again when the card has sent this frame. (general)
+
 ### status = DD
 
 ```c
@@ -748,5 +786,5 @@
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 2\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 2\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, because this card sets DD again for each frame that it sends. Still, clear the status, `tx_ring[i].status = 0;`, before the tail moves, so that DD says again when the card has sent this frame. (general)
+- Hint (require): Almost. Output is right, because this card sets DD again for each frame that it sends. Still, clear the status, `tx_ring[i].status = 0;`, before the tail moves: once the tail has passed, the card may already have sent the frame and set DD, and a later store of 0 would wipe it out. Clear it first, so that DD says again when the card has sent this frame. (general)
 

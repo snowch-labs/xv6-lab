@@ -12,5 +12,6 @@ export default answer => edited(answer, [
   ['no store to the command register', [CMD, '']],
   ['no BAR0', ['    config[4] = E1000_REGS;\n', '']],
   ['the command before BAR0', ['    config[4] = E1000_REGS;\n    __sync_synchronize();\n    // the command register\n' + CMD, '    // the command register\n' + CMD + '    config[4] = E1000_REGS;\n    __sync_synchronize();\n']],
+  ['memory alone, and no BAR0', ['    config[4] = E1000_REGS;\n    __sync_synchronize();\n    // the command register\n' + CMD, '    __sync_synchronize();\n    // the command register\n    config[1] = (1 << 1);\n']],
   ['BAR0 into config[5]', ['    config[4] = E1000_REGS;\n', '    config[5] = E1000_REGS;\n']],
 ]);

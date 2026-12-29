@@ -51,4 +51,14 @@ export default (answer, given) => [
   ['no status = 0 in receive', edit(answer, E, RXSTATUS, '')],
   ['no store to the receive tail', edit(answer, E, GIVE, '')],
   ['receive tail one past', edit(answer, E, GIVE, '    regs[E1000_RDT] = (i + 1) % RX_RING_SIZE;\n')],
+  // From the first review.
+  ['length BUFSZ', edit(answer, E, LEN, '  tx_ring[i].length = BUFSZ;\n')],
+  ['no copy: the descriptor points at buf', edit(answer, E, COPY, '  tx_ring[i].addr = (uint64)buf;\n')],
+  ['receive tail moved before net_rx', edit(edit(answer, E, RX, ''), E, GIVE, GIVE + RX)],
+  ['status cleared after the tail', edit(edit(answer, E, TXSTATUS, ''), E, TAIL, TAIL + TXSTATUS)],
+  ['i declared, then assigned', edit(answer, E, '  int i = regs[E1000_TDT];\n', '  int i;\n  i = regs[E1000_TDT];\n')],
+  ['release without acquire', edit(answer, E, LOCK, '  // the next descriptor to fill\n')],
+  ['acquire after the load of the tail', edit(edit(answer, E, LOCK, '  // the next descriptor to fill\n'), E, '  int i = regs[E1000_TDT];\n', '  int i = regs[E1000_TDT];\n  acquire(&e1000_lock);\n')],
+  ['DD tested with & 1', edit(answer, E, '  if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){\n', '  if((tx_ring[i].status & 1) == 0){\n')],
+  ['net_rx of 60 bytes', edit(answer, E, RX, '    net_rx(rx_bufs[i], 60);\n')],
 ];

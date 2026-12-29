@@ -17,5 +17,7 @@ export default answer => edited(answer, [
   ['no length', ['  tx_ring[i].length = len;\n', '']],
   ['cmd without EOP', ['    E1000_TXD_CMD_EOP |\n    E1000_TXD_CMD_RS;\n', '    E1000_TXD_CMD_RS;\n']],
   ['cmd without RS', ['    E1000_TXD_CMD_EOP |\n    E1000_TXD_CMD_RS;\n', '    E1000_TXD_CMD_EOP;\n']],
+  ['length BUFSZ', ['  tx_ring[i].length = len;\n', '  tx_ring[i].length = BUFSZ;\n']],
+  ['status cleared after the tail', ['  tx_ring[i].status = 0;\n  __sync_synchronize();\n  // then give it to the card\n' + TAIL, '  __sync_synchronize();\n  // then give it to the card\n' + TAIL + '  tx_ring[i].status = 0;\n']],
   ['status = DD', ['  tx_ring[i].status = 0;\n', '  tx_ring[i].status =\n    E1000_TXD_STAT_DD;\n']],
 ]);
