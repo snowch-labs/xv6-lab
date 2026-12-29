@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 7 are written, and the projects of Parts 1 and 2.
+// The course's contents, in order. Chapters 1 to 8 are written, and the projects of Parts 1 and 2.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -46,6 +46,13 @@ import argumentsLesson from './traps/arguments.mjs';
 import result from './traps/result.mjs';
 import returnLesson from './traps/return.mjs';
 import trapsTask from './traps/task.mjs';
+import split from './page-tables/split.mjs';
+import walkLesson from './page-tables/walk.mjs';
+import guard from './page-tables/guard.mjs';
+import kernelMap from './page-tables/kernel-map.mjs';
+import trampoline from './page-tables/trampoline.mjs';
+import copyLesson from './page-tables/copy.mjs';
+import pageTablesTask from './page-tables/task.mjs';
 import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 
@@ -54,7 +61,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so is Chapter 7, the first optional chapter inside the kernel.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 and 8, the first optional chapters inside the kernel.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -116,6 +123,14 @@ const course = {
     lead: 'A system call leaves the program, runs in the kernel, and comes back. Here you change xv6 itself, line by line, to see each step of the way: how the kernel is entered, where it keeps the program\u2019s registers, how it finds the process and the function, and how it goes back.',
     lessons: [ecall, trapframe, processLesson, table, argumentsLesson, result, returnLesson],
     task: trapsTask,
+  }, {
+    number: 8,
+    folder: 'page-tables',
+    title: 'Page tables',
+    summary: 'Turn a program\u2019s address into a real one.',
+    lead: 'Each process has addresses of its own, and its page table turns each one into a place in the machine\u2019s memory. Here you change xv6 to see how an address is cut into parts, how a walk follows the table, which bits let a program use a page, what the kernel maps for itself, and how it copies a program\u2019s bytes page by page.',
+    lessons: [split, walkLesson, guard, kernelMap, trampoline, copyLesson],
+    task: pageTablesTask,
   }],
 };
 

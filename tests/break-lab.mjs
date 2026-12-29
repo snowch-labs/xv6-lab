@@ -13,7 +13,8 @@ const own = (await import(`./breaks/${chapter}-${id}.mjs`)).default;
 const browser = await chromium.launch(), page = await browser.newPage();
 await page.goto(url);
 await page.waitForSelector('article[data-ready]');
-const {given, original} = await page.evaluate(() => JSON.parse(document.querySelector('[data-lesson-data]').textContent).lab);
+// The lab as the page has it: its texts name other lessons by their numbers.
+const shown = await page.evaluate(() => JSON.parse(document.querySelector('[data-lesson-data]').textContent).lab), {given, original} = shown;
 const apply = (files, changes) => Object.fromEntries(Object.entries(files).map(([file, text]) => [file, (changes[file] ?? []).reduce((t, [a, b]) => { if (!t.includes(a)) throw Error(`${file}: no ${JSON.stringify(a)}`); return t.replace(a, b); }, text)]));
 const answer = apply(given, lab.solution.changes);
 const list = [['the files as given', given], ['the answer', answer], ...own(answer, given)];
@@ -38,7 +39,7 @@ const report = await page.evaluate(async ({list, lab}) => {
     out.push({name, changed: Object.keys(changed), said, shown});
   }
   return out;
-}, {list, lab: {...lab, given, original}});
+}, {list, lab: shown});
 await browser.close();
 const diff = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return y.filter(line => !x.includes(line)).map(l => `+ ${l}`).concat(x.filter(line => !y.includes(line)).map(l => `- ${l}`)).join('\n'); };
 for (const {name, changed, said, shown} of report) {

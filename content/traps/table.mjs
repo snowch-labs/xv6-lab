@@ -56,7 +56,7 @@ export default {
   },
   run: 'Choose Run. The page builds xv6 with these lines, starts it, and runs `g`. Then read Output.',
   why: [
-    'Output shows `10`: the timer had gone off 10 times since xv6 started. That is what `sys_uptime` gives back. On this machine the count is the same at each run, because its time is counted in its own steps.',
+    'Output shows a small number, about 10: how many times the timer had gone off since xv6 started. That is what `sys_uptime` gives back. On this machine the count is the same at each run of the same kernel, because its time is counted in its own steps.',
     'The program knows only the number, and the kernel knows only the table. The name `getpid` is in neither: the stub has 11 in it, and `syscalls[11]` was `sys_uptime`. So the program got the ticks, and could not tell.',
     'When the table has nothing at a place, `syscall()` prints `unknown sys call` with the number, and gives back -1. Chapter 1\u2019s task added a place to this table.',
   ],
@@ -66,7 +66,7 @@ export default {
     lang: 'c',
     focus: [3, 6],
     goal: ['The page runs a program `pt`, which calls `getpid()` and `uptime()`. It is process 3. xv6 takes about 10 ticks to start, and `pt` keeps what `uptime()` gave back in `t`, so `t > 5` should be true, which `printf` shows as 1. Output should show:', {code: 'pid 3\nticks 1'},
-      'Output shows `pid 11`: the ticks, not the process ID.'],
+      'Now the number after `pid` is the ticks, not the process ID.'],
     program: `[SYS_chdir]   sys_chdir,
 [SYS_dup]     sys_dup,
 [SYS_getpid]  sys_uptime,
