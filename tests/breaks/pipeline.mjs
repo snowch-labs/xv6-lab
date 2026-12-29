@@ -14,6 +14,7 @@ const STATUS = '  int sa, sb, s;\n  for (int i = 0; i < 2; i++) {\n    int pid =
 
 export default {
   left: answer => edited(answer, [
+    ['no pipe', ['  pipe(fds);\n', '']],
     ['no close(1) and no dup', ['    close(1);\n    dup(fds[1]);\n', '']],
     ['close(0) in place of close(1)', ['    close(1);\n', '    close(0);\n']],
     ['dup(fds[0]) in place of dup(fds[1])', ['    dup(fds[1]);\n', '    dup(fds[0]);\n']],
@@ -53,6 +54,8 @@ export default {
     ...COMMON,
   ]),
   unused: answer => apply(answer, [
+    ['the parent closes fds[0] in place of fds[1]', ['  close(fds[0]);\n  close(fds[1]);\n  wait(0);\n', '  close(fds[0]);\n  wait(0);\n']],
+    ['a and b keep their extra ends', ['    close(fds[0]);\n    close(fds[1]);\n    exec(a[0], a);\n', '    close(fds[0]);\n    exec(a[0], a);\n'], ['    close(fds[0]);\n    close(fds[1]);\n    exec(b[0], b);\n', '    close(fds[1]);\n    exec(b[0], b);\n']],
     ['the lists not changed', ['  char *a[] =\n    {"cat", "README", 0};\n  char *b[] = {"echo", "hi", 0};\n', '  char *a[] =\n    {"echo", "one", "two", 0};\n  char *b[] = {"wc", 0};\n']],
     ['only b changed', ['{"cat", "README", 0}', '{"echo", "one", "two", 0}']],
     ['a keeps its read end', ['    close(fds[0]);\n    close(fds[1]);\n    exec(a[0], a);\n', '    close(fds[1]);\n    exec(a[0], a);\n']],
@@ -69,6 +72,9 @@ export default {
     ...COMMON,
   ]),
   'wait-both': answer => edited(answer, [
+    ['no else: b\'s status never kept', ['    if (pid == left)\n      sa = s;\n    else\n      sb = s;\n', '    if (pid == left)\n      sa = s;\n']],
+    ['b: no exit(1) after exec', ['    exec(b[0], b);\n    exit(1);\n', '    exec(b[0], b);\n']],
+    ['the parent keeps its write end', ['  close(fds[0]);\n  close(fds[1]);\n  int sa', '  close(fds[0]);\n  int sa']],
     ['the first wait taken for a', [STATUS, '  int sa, sb;\n  wait(&sa);\n  wait(&sb);\n']],
     ['the first wait taken for b', [STATUS, '  int sa, sb;\n  wait(&sb);\n  wait(&sa);\n']],
     ['pid == right, else a', [STATUS, STATUS.replace('pid == left', 'pid == right').replace('      sa = s;\n    else\n      sb = s;\n', '      sb = s;\n    else\n      sa = s;\n')]],
@@ -82,6 +88,9 @@ export default {
     ...COMMON,
   ]),
   'cat-wc': answer => edited(answer, [
+    ['no else: b\'s status never kept', ['    if (pid == left)\n      sa = s;\n    else\n      sb = s;\n', '    if (pid == left)\n      sa = s;\n']],
+    ['b\'s status typed as an argument', ['printf("b: %d\\n", sb)', 'printf("b: %d\\n", 0)']],
+    ['a keeps its extra write end', ['    close(fds[0]);\n    close(fds[1]);\n    exec(a[0], a);\n', '    close(fds[0]);\n    exec(a[0], a);\n']],
     ['b not changed', ['{"wc", 0}', '{"echo", "hi", 0}']],
     ['b written as {"wc",0}', ['{"wc", 0}', '{"wc",0}']],
     ['b keeps its write end', ['    close(fds[1]);\n    exec(b[0], b);\n', '    exec(b[0], b);\n']],

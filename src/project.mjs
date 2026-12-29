@@ -24,6 +24,9 @@ function workIn(stored) {
   for (const name of ['done', 'shown']) if (stored[name] === true) work[name] = true;
   if (Number.isSafeInteger(stored.misses) && stored.misses > 0) work.misses = stored.misses;
   if (Number.isSafeInteger(stored.stage)) work.stage = Math.min(Math.max(stored.stage, 0), last);
+  // The step goes by its name, so that work saved before a step was added or moved stays on its step.
+  const named = steps.findIndex(({id}) => id === stored.step);
+  if (named >= 0) work.stage = named;
   return work;
 }
 const record = workIn(read(id));
@@ -52,7 +55,7 @@ function save(say = false) {
   if (news()) { enter(); return; }
   record.source = code.value;
   if (!worthKeeping() && !stored) return;
-  const kept = write(id, record), note = $('storage');
+  const kept = write(id, {...record, step: steps[record.stage].id}), note = $('storage');
   if (kept) { stored = true; seen = JSON.stringify(read(id)); }
   note.classList.toggle('is-problem', !kept);
   if (!kept) note.textContent = 'This browser does not keep your changes. Copy your program before you leave.';

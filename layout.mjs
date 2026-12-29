@@ -436,7 +436,8 @@ ${plain(part.code)}`).join('\n')}
 // first step begins with. src/project.mjs moves the editor and Run into the step that the learner is at.
 export function projectPage(course, project) {
   const {key, steps, finished} = project, [first] = steps, up = '../../';
-  const next = course.chapters[course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0)];
+  // The first chapter of the next part, by its number, if it is written.
+  const after = course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0) + 1, next = course.chapters.find(chapter => chapter.number === after);
   const more = (summary, body) => `<details class="step-more"><summary>${summary}</summary>${body}</details>`;
   const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
   const step = ({title, fix, help, outline}, i) => `<li class="step">
@@ -481,7 +482,7 @@ ${run}
 </div>
 <div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
 </div>
-<script type="application/json" data-lesson-data>${JSON.stringify({key, steps: steps.map(({fix}) => ({fix}))}).replace(/</g, '\\u003c')}</script>
+<script type="application/json" data-lesson-data>${JSON.stringify({key, steps: steps.map(({id, fix}) => ({id, fix}))}).replace(/</g, '\\u003c')}</script>
 </article>
 <nav class="pager" aria-label="Lessons"><a href="${up}">Contents</a><a href="${onward.href}">${esc(onward.text)}</a></nav>`});
 }

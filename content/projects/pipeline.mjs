@@ -61,8 +61,9 @@ const STATUS = `  int sa, sb, s;
 `;
 const NAMED = ['int left = fork();\n  if (left == 0) {', 'int right = fork();\n  if (right == 0) {'];
 
-const GIVEN = c(`${A_ECHO}${PIPE}
-  // Start a here.
+const GIVEN = c(`${A_ECHO}  int fds[2];
+
+  // Make the pipe, and start a.
 
 ${COUNT}`);
 const ONE = c(`${A_ECHO}${PIPE}${LEFT(false)}${COUNT}`);
@@ -106,6 +107,15 @@ const KEEP_A_CAT = KEEP('{"cat", "README", 0}', 'char *a[] = {"cat", "README", 0
 const KEEP_B_ECHO = KEEP('{"echo", "hi", 0}', 'char *b[] = {"echo", "hi", 0};');
 const KEEP_B_WC = KEEP('{"wc", 0}', 'char *b[] = {"wc", 0};');
 
+const WC_WAITS = 'Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and the program did not end: `wc` reads until every write end is closed. Which process still holds `fds[1]`: the parent, or `b` itself after `exec`?';
+const NO_PIPE = 'No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.';
+// Ends that no run can show: a child that keeps one after `dup` behaves the same.
+const TIDY = [
+  {source: NOT_IN_A(CLOSE(FDS(1))), text: 'In `a`\u2019s child, close `fds[1]` too after `dup`: `a` uses only its descriptor 1. No run can show this end, so the page looks for the line `close(fds[1]);` before `exec`.'},
+  {source: NOT_IN_B(CLOSE(FDS(0))), text: 'In `b`\u2019s child, close `fds[0]` too after `dup`: `b` uses only its descriptor 0. No run can show this end, so the page looks for the line `close(fds[0]);` before `exec`.'},
+];
+// A status typed in place of the one that `wait` gave.
+const STATUS_TYPED = {source: String.raw`\bprintf${S}\(${S}"[ab]:${S}(?:[01]\b|(?:[^"\\\n]|\\.)*"${S},${S}-?\d)`, text: 'Show the status that `wait` gave, with `%d` and its variable, not a number that you typed: the check also runs your program with other programs.'};
 const HOLDS_WRITE = 'The program did not end. `wc` reads until `read` gives back 0, and that needs every write end of the pipe closed. Which process still holds `fds[1]` while `wc` reads: the parent, or `b` itself after `exec`?';
 const KEYBOARD = 'The program did not end: `wc` waits for input from the keyboard, because its descriptor 0 is still the console. In `b`\u2019s child, close 0 before `dup(fds[0])`, so that the copy gets the number 0.';
 const READ_ERROR = '`wc` says `read error`: its descriptor 0 is not the read end of the pipe. Does `b`\u2019s child close 0 and then call `dup(fds[0])`, in that order? And does the parent keep `fds[0]` until both `fork` calls, so that `b` gets it?';
@@ -117,7 +127,7 @@ export default {
   title: 'Join two programs with a pipe',
   objective: 'Run `a | b`: two programs, joined by one pipe.',
   intro: [
-    'A shell runs `cat README | wc` with a pipe: `cat` writes into it, and `wc` reads from it. In this project you write that program yourself, with what Part 2 showed: `pipe`, `fork`, `close`, `dup`, `exec` and `wait`.',
+    'A shell runs `cat README | wc` with a pipe: `cat` writes into it, and `wc` reads from it. In this project you write that program yourself, with what Parts 1 and 2 showed: `fork`, `exec` and `wait`, and `pipe`, `close` and `dup`.',
     'You build one program in five steps. After each step you run it, and the page checks your work. The project is optional. You can stop at any time, because your program is kept in this browser.',
   ],
   finished: {
@@ -129,20 +139,23 @@ export default {
     title: 'Start `a` with its output on the pipe',
     goal: [
       'The list `a` holds the program `echo` and its arguments, as for `exec` in lesson {exec}. `a[0]` is its first text, `"echo"`, the name of the program.',
-      'Start `a` in a child, with its descriptor 1 as the write end of the pipe, as lesson {redirect} does. The parent is written for you: it reads the pipe until `read` gives back 0, and counts the bytes. Output should show:',
+      'Make the pipe with `pipe(fds)`, as in lesson {pipe}. Then start `a` in a child, with its descriptor 1 as the write end of the pipe, as lesson {redirect} does. The parent is written for you: it reads the pipe until `read` gives back 0, and counts the bytes. Output should show:',
       {code: '8 bytes'},
     ],
     help: [
       'Lesson {redirect} sends `echo`\u2019s output into a pipe with `close(1)` and `dup(fds[1])` before `exec`.',
       'If `exec` fails, the child goes on with the next line. End it there with `exit(1)`, as in lesson {exec-fails}.',
     ],
-    outline: ['fork a child', 'in the child: close descriptor 1', 'make a copy of the write end, which gets the number 1', 'run `a` with `exec(a[0], a)`', 'end the child with `exit(1)` in case `exec` fails'],
+    outline: ['make the pipe', 'fork a child', 'in the child: close descriptor 1', 'make a copy of the write end, which gets the number 1', 'run `a` with `exec(a[0], a)`', 'end the child with `exit(1)` in case `exec` fails'],
     program: GIVEN,
     expect: {out: '8 bytes'},
     // Other words, and another program: the bytes must come from `a`, through the pipe.
+    without: [TYPED('\\d')],
     also: [{change: ['{"echo", "one", "two", 0}', '{"cat", "README", 0}'], expect: {out: '2059 bytes'},
       general: 'Output is right here. But with `{"cat", "README", 0}` as `a`, the program should show `2059 bytes`, and it does not. Start the program that `a` names, `a[0]`, with the list `a`.'}],
     hints: [
+      {phase: 'output', source: NOT(String.raw`\bpipe${S}\(${S}fds${S}\)[^]*\bfork${S}\(`), text: NO_PIPE},
+      {phase: 'endless', source: NOT(String.raw`\bpipe${S}\(${S}fds${S}\)[^]*\bfork${S}\(`), text: 'The program did not end. ' + NO_PIPE},
       {phase: 'output', out: '^one two\\n0 bytes$', source: NOT_IN_A(CLOSE(1)), text: '`one two` is on the screen, and the pipe got 0 bytes: `echo` wrote to descriptor 1, the screen. In the child, close 1 before `dup(fds[1])`, so that the copy gets the number 1.'},
       {phase: 'output', out: '^one two\\n0 bytes$', source: NOT_IN_A(String.raw`\bdup${S}\(${S}${FDS(1)}`), text: '`one two` is on the screen, and the pipe got 0 bytes: `echo` wrote to descriptor 1, the screen. After `close(1);` the child should call `dup(fds[1])`, so that 1 is the write end of the pipe.'},
       {phase: 'output', out: '^0 bytes$', source: IN_A(String.raw`\bdup${S}\(${S}${FDS(0)}`), text: 'The pipe got 0 bytes. `dup(fds[0])` gave `echo` the read end as its output, and a `write` to the read end gives back -1. Its output should be the write end, `fds[1]`.'},
@@ -175,7 +188,7 @@ export default {
     ],
     outline: ['the list `b` under `a`', 'fork a second child', 'in it: close 0, and copy the read end', 'close the write end that this child does not use', 'run `b`, and `exit(1)` after it', 'in the parent: close the write end, and wait twice'],
     expect: {out: '1 2 8 '},
-    // README is larger than the pipe, so `a` and `b` must run at the same time.
+    // README is larger than the pipe, so `a` and `b` must both be running, and take turns.
     also: [{change: ['{"echo", "one", "two", 0}', '{"cat", "README", 0}'], expect: {out: '45 295 2059 '},
       general: 'Output is right here. But with `{"cat", "README", 0}` as `a`, the program should show `45 295 2059`, and it does not. README has 2059 bytes and the pipe holds 512, so `cat` waits for room until `wc` reads. Does the parent start `b` before it waits?'},
     {change: ['{"wc", 0}', '{"cat", 0}'], expect: {out: 'one two'},
@@ -206,7 +219,7 @@ export default {
     goal: [
       'What if `b` does not read? Change the lists to these:',
       {code: 'char *a[] =\n  {"cat", "README", 0};\nchar *b[] = {"echo", "hi", 0};'},
-      '`echo hi` writes `hi` and ends without reading. `cat` fills the pipe, which holds 512 bytes, and then waits for room. While any read end is open, the kernel lets it wait. Once every read end is closed, its next `write` gives back -1, and `cat` says `write error` and ends.',
+      '`echo hi` writes `hi` and ends without reading. `cat` fills the pipe, which holds 512 bytes, and then waits for room. While any read end is open, the kernel lets it wait. Once every read end is closed, the `write` that `cat` waits in gives back -1, and `cat` says `write error` and ends.',
       'Close every end that a process does not use: in each child, both ends after `dup`, and in the parent, both ends after the two `fork` calls. Output should show:',
       {code: 'hi\ncat: write error'},
     ],
@@ -219,12 +232,12 @@ export default {
     also: [{change: ['{"echo", "hi", 0}', '{"echo", "bye", 0}'], expect: {out: 'bye\ncat: write error'},
       general: 'Output is right here. But with `{"echo", "bye", 0}` as `b`, the program should show `bye` and then `cat: write error`, and it does not. Let the two programs show their words.'},
     {change: ['{"echo", "hi", 0}', '{"wc", 0}'], expect: {out: '45 295 2059 '},
-      hints: [{out: '^wc: read error', text: 'Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and `wc` said `read error`: its descriptor 0 was not the read end. Does the parent close `fds[0]` only after both `fork` calls, so that `b` still gets it?'}],
-      general: 'Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, and it does not. Each child should still get its end of the pipe: close the ends in the parent only after both `fork` calls.'}],
-    without: [KEEP_A_CAT, KEEP_B_ECHO, TYPED(WORDS)],
+      hints: [{out: '^wc: read error', text: 'Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and `wc` said `read error`: its descriptor 0 was not the read end. Does the parent close `fds[0]` only after both `fork` calls, so that `b` still gets it?'},
+        {out: '^$', ended: 'other', text: WC_WAITS}],
+      general: 'Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, and it does not. Does `b` get the read end as its descriptor 0, and is every write end closed once `cat` ends?'}],
+    without: [KEEP_A_CAT, KEEP_B_ECHO, TYPED(WORDS), ...TIDY],
     hints: [
-      {phase: 'output', out: '^hi$', text: 'Output shows only `hi`: `a` wrote too little to fill the pipe, so it never waited for room. Change `a` to the list in the goal, `{"cat", "README", 0}`.'},
-      {phase: 'output', out: '^1 2 8 $', text: 'Output still shows `wc`\u2019s count of `echo one two`. Change the two lists to the ones in the goal.'},
+      {phase: 'output', out: '^hi$', text: 'Output shows only `hi`, so `cat` said nothing. Does `a`\u2019s child run `exec(a[0], a);` after `dup`, with `exit(1)` only after it?'},
       {phase: 'endless', source: NOT_IN_PARENT(CLOSE(FDS(0))), text: HOLDS_READ,
         more: 'Close `fds[0]` in the parent, after both `fork` calls and before `wait`.'},
       {phase: 'endless', source: NOT_IN_A(CLOSE(FDS(0))), text: HOLDS_READ,
@@ -253,10 +266,14 @@ export default {
     outline: ['keep the ID of each child: `int left = fork();`, `int right = fork();`', 'in the parent: `wait(&s)` twice, and keep the ID it gives back', 'if that ID is `left`, its status is `a`\u2019s, else `b`\u2019s', 'then show `a:` and `b:` with `printf("a: %d\\n", sa);`'],
     expect: {out: 'hi\ncat: write error\na: 1\nb: 0'},
     also: [{change: ['{"echo", "hi", 0}', '{"wc", 0}'], expect: {out: '45 295 2059 \na: 0\nb: 0'},
-      general: 'Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, then `a: 0` and `b: 0`, and it does not. Show the status that each `wait` put into its variable.'}],
-    without: [KEEP_A_CAT, KEEP_B_ECHO, TYPED(WORDS), {source: String.raw`\bprintf${S}\(${S}"[ab]:${S}[01]\b`, text: 'Show the status that `wait` gave, with `%d`, not a number that you typed: the check also runs your program with other programs.'}],
+      hints: [{out: '^$', ended: 'other', text: WC_WAITS.replace('`echo hi`, which does not read', 'these programs')},
+        {out: 'wc: read error', text: READ_ERROR}],
+      general: 'Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, then `a: 0` and `b: 0`, and it does not. Does `wc` get the read end and see every write end closed, and does the parent show the status that each `wait` gave?'},
+    {change: ['{"echo", "hi", 0}', '{"nope", 0}'], expect: {out: 'cat: write error\na: 1\nb: 1'},
+      general: 'Output is right here. But with `{"nope", 0}` as `b`, a program that is not there, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`\u2019s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?'}],
+    without: [KEEP_A_CAT, KEEP_B_ECHO, STATUS_TYPED, TYPED(WORDS), ...TIDY],
     hints: [
-      {phase: 'output', out: '\\na: 0\\nb: 1$', text: 'The two numbers are the wrong way round: `b`, `echo`, ended first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.'},
+      {phase: 'output', out: '\\na: 0\\nb: 1$', text: 'The two numbers are the wrong way round: `cat` ends with 1 here, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`, which `fork` gave for `a`.'},
       {phase: 'output', out: '^hi\\ncat: write error$', text: 'The parent does not say yet how the two ended. After the waits, show `a:` and `b:` with their exit status.'},
       {phase: 'endless', source: String.raw`\bwait${S}\([^]*\bfork${S}\(`, text: 'The program did not end. The parent waits before it starts `b`. `cat` cannot end while no one reads, so that `wait` never comes back. Start both children first, then close the ends, then wait.'},
       {phase: 'endless', text: 'The program did not end. Does the parent start both children, close both ends, and only then wait twice?'},
@@ -264,16 +281,16 @@ export default {
     general: 'Output should show exactly this:',
     answer: FOUR,
     why: 'The parent keeps each child\u2019s ID from `fork`, and each `wait` gives back the ID of the child that ended, so its status goes to the right program.',
-    pass: 'The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.',
+    pass: 'The parent waited for both, and showed how each ended. The page also tried `wc` and `nope` as `b`. Step 5 tries a case where `a` ends first.',
   }, {
     id: 'cat-wc',
     title: 'Run `cat README | wc`',
     goal: [
       'Now the real pipeline. Change `b` back to `wc`:',
       {code: 'char *b[] = {"wc", 0};'},
-      'README has 2059 bytes, and the pipe holds 512. So `cat` and `wc` run at the same time: `cat` waits for room while `wc` reads, many times over. Output should show:',
+      'README has 2059 bytes, and the pipe holds 512. So `cat` and `wc` are both running, and take turns on the one processor: `cat` waits for room while `wc` reads, many times over. Output should show:',
       {code: '45 295 2059\na: 0\nb: 0'},
-      'The page also runs your program with `echo hi` as `b` again, and with `{"nope", 0}` as `a`, a program that is not there. Then `exec` fails, `a`\u2019s child ends with `exit(1)`, and `wc` reads an empty pipe to its end. Here `a` ends first. Output should then show:',
+      'The page also runs your program with `echo hi` and `{"nope", 0}` as `b`, and with `{"nope", 0}` as `a`. There is no program `nope`. Then `exec` fails, `a`\u2019s child ends with `exit(1)`, and `wc` reads an empty pipe to its end. Here `a` ends first. Output should then show:',
       {code: '0 0 0\na: 1\nb: 0'},
     ],
     help: ['The list `b` changes. If the program does not end, look at where the parent waits and closes.', 'When `exec` fails, the child goes on with the line after it. Without `exit(1)` there, it runs the parent\u2019s lines too.'],
@@ -282,14 +299,15 @@ export default {
     also: [{change: ['{"cat", "README", 0}', '{"echo", "one", "two", 0}'], expect: {out: '1 2 8 \na: 0\nb: 0'},
       general: 'Output is right here. But with `{"echo", "one", "two", 0}` as `a`, the program should show `1 2 8`, then `a: 0` and `b: 0`, and it does not. Let `wc` show its count, and show the status that `wait` gave.'},
     {change: ['{"wc", 0}', '{"echo", "hi", 0}'], expect: {out: 'hi\ncat: write error\na: 1\nb: 0'},
-      hints: [{out: '\\na: 0\\nb: 1$', text: 'With `echo hi` as `b`, the two numbers are the wrong way round: there `b` ends first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.'}],
+      hints: [{out: '\\na: 0\\nb: 1$', text: 'With `echo hi` as `b`, the two numbers are the wrong way round: `cat` ends with 1 there, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`.'}],
       general: 'Output is right here. But with `{"echo", "hi", 0}` as `b`, as in step 4, the program should show `hi`, `cat: write error`, `a: 1` and `b: 0`, and it does not. Does each status go to the child whose ID `wait` gave back, and does every process close the ends that it does not use?'},
+    {change: ['{"wc", 0}', '{"nope", 0}'], expect: {out: 'cat: write error\na: 1\nb: 1'},
+      general: 'Output is right here. But with `{"nope", 0}` as `b`, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`\u2019s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?'},
     {change: ['{"cat", "README", 0}', '{"nope", 0}'], expect: {out: '0 0 0 \na: 1\nb: 0'},
-      hints: [{out: '\\na: 0\\nb: 1$', text: 'With `nope` as `a`, the two numbers are the wrong way round: here `a` ended first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.'}],
+      hints: [{out: '\\na: 0\\nb: 1$', text: 'With `nope` as `a`, the two numbers are the wrong way round: `a`\u2019s child ends with 1 there, and `wc` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`.'}],
       general: 'Output is right here. But with `{"nope", 0}` as `a`, a program that is not there, the program should show `0 0 0`, then `a: 1` and `b: 0`, and it does not. Does `a`\u2019s child end with `exit(1)` right after `exec`, and does each status go to the child whose ID `wait` gave back?'}],
-    without: [KEEP_A_CAT, KEEP_B_WC, TYPED('\\d|' + WORDS), {source: String.raw`\bprintf${S}\(${S}"[ab]:${S}[01]\b`, text: 'Show the status that `wait` gave, with `%d`, not a number that you typed: the check also runs your program with other programs.'}],
+    without: [KEEP_A_CAT, KEEP_B_WC, STATUS_TYPED, TYPED('\\d|' + WORDS), ...TIDY],
     hints: [
-      {phase: 'output', out: '^hi\\ncat: write error', text: 'Output still shows `echo hi`. Change `b` to the list in the goal.'},
       {phase: 'output', out: 'wc: read error', text: READ_ERROR},
       {phase: 'endless', source: String.raw`\bwait${S}\([^]*\bfork${S}\(`, text: 'The program did not end. The parent waits before it starts `b`, and `cat` cannot end until someone reads. Start both children first, then close the ends, then wait.'},
       {phase: 'endless', source: String.raw`${TWO_CHILDREN}${NOT_IN_B(CLOSE(0)).slice(1)}`, text: KEYBOARD},
@@ -298,6 +316,6 @@ export default {
     general: 'Output should show exactly this:',
     answer: FIVE,
     why: 'With `b` as `wc`, the same program runs `cat README | wc`: `cat` writes into the pipe while `wc` reads from it.',
-    pass: 'Your program runs `cat README | wc`, as a shell does: one pipe, two programs that run at the same time, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.',
+    pass: 'Your program runs `cat README | wc`, as a shell does: one pipe, two programs that are running together, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.',
   }],
 };

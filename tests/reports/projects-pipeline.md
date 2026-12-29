@@ -12,9 +12,8 @@ main(void)
   char *a[] =
     {"echo", "one", "two", 0};
   int fds[2];
-  pipe(fds);
 
-  // Start a here.
+  // Make the pipe, and start a.
 
   close(fds[1]);
   char buf[10];
@@ -31,7 +30,7 @@ main(void)
 ```
 
 - Output: `"0 bytes\n"`
-- Hint (output): Nothing wrote into the pipe yet. Where the comment says, start `a` in a child: `fork`, and in the child `exec(a[0], a)`.
+- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
 
 ### the answer
 
@@ -68,6 +67,41 @@ main(void)
 
 - Output: `"8 bytes\n"`
 - PASS (pass): `echo` wrote its 8 bytes into the pipe, and the parent read them. The page also tried `cat README` as `a`.
+
+### line 10 deleted
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "one", "two", 0};
+  int fds[2];
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  close(fds[1]);
+  char buf[10];
+  int all = 0;
+  int n = read(fds[0], buf, 10);
+  while (n > 0) {
+    all = all + n;
+    n = read(fds[0], buf, 10);
+  }
+  printf("%d bytes\n", all);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"0 bytes\none two\n"`
+- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
 
 ### line 11 deleted
 
@@ -226,6 +260,43 @@ main(void)
     close(1);
     dup(fds[1]);
     exec(a[0], a);
+  }
+  close(fds[1]);
+  char buf[10];
+  int all = 0;
+  int n = read(fds[0], buf, 10);
+  while (n > 0) {
+    all = all + n;
+    n = read(fds[0], buf, 10);
+  }
+  printf("%d bytes\n", all);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"8 bytes\n"`
+- PASS (pass): `echo` wrote its 8 bytes into the pipe, and the parent read them. The page also tried `cat README` as `a`.
+
+### line 10 twice
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "one", "two", 0};
+  int fds[2];
+  pipe(fds);
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    exec(a[0], a);
+    exit(1);
   }
   close(fds[1]);
   char buf[10];
@@ -429,6 +500,42 @@ main(void)
 - Output: `"8 bytes\n"`
 - PASS (pass): `echo` wrote its 8 bytes into the pipe, and the parent read them. The page also tried `cat README` as `a`.
 
+### lines 10 and 11 swapped
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "one", "two", 0};
+  int fds[2];
+  if (fork() == 0) {
+  pipe(fds);
+    close(1);
+    dup(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  close(fds[1]);
+  char buf[10];
+  int all = 0;
+  int n = read(fds[0], buf, 10);
+  while (n > 0) {
+    all = all + n;
+    n = read(fds[0], buf, 10);
+  }
+  printf("%d bytes\n", all);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"0 bytes\n"`
+- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
+
 ### lines 11 and 12 swapped
 
 ```c
@@ -608,6 +715,41 @@ main(void)
 
 - Output: `""`
 - Hint (status): The program did not end as it should. Each process should end with `exit(0)`.
+
+### no pipe
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"echo", "one", "two", 0};
+  int fds[2];
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  close(fds[1]);
+  char buf[10];
+  int all = 0;
+  int n = read(fds[0], buf, 10);
+  while (n > 0) {
+    all = all + n;
+    n = read(fds[0], buf, 10);
+  }
+  printf("%d bytes\n", all);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"0 bytes\none two\n"`
+- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
 
 ### no close(1) and no dup
 
@@ -1001,7 +1143,7 @@ main(void)
 ```
 
 - Output: `"8 bytes\n"`
-- Hint (also): Output is right here. But with `{"cat", "README", 0}` as `a`, the program should show `2059 bytes`, and it does not. Start the program that `a` names, `a[0]`, with the list `a`.
+- Hint (without): Let the programs show these words, not a `printf` or a `write` of your own: the check also runs your program with other programs as `a` and `b`.
 
 ### if (fork() != 0)
 
@@ -3053,7 +3195,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\n"`
-- PASS (pass): When `echo` ended, no read end was left open, so `cat` stopped with `write error` and did not wait for ever.
+- Hint (without): In `b`’s child, close `fds[0]` too after `dup`: `b` uses only its descriptor 0. No run can show this end, so the page looks for the line `close(fds[0]);` before `exec`.
 
 ### line 28 deleted
 
@@ -3511,6 +3653,85 @@ main(void)
 - Output: `"hi\ncat: write error\n"`
 - PASS (pass): When `echo` ended, no read end was left open, so `cat` stopped with `write error` and did not wait for ever.
 
+### the parent closes fds[0] in place of fds[1]
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"echo", "hi", 0};
+  int fds[2];
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  if (fork() == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  wait(0);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"hi\ncat: write error\n"`
+- Hint (also): Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and the program did not end: `wc` reads until every write end is closed. Which process still holds `fds[1]`: the parent, or `b` itself after `exec`?
+
+### a and b keep their extra ends
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"echo", "hi", 0};
+  int fds[2];
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    exec(a[0], a);
+    exit(1);
+  }
+  if (fork() == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  wait(0);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"hi\ncat: write error\n"`
+- Hint (without): In `a`’s child, close `fds[1]` too after `dup`: `a` uses only its descriptor 1. No run can show this end, so the page looks for the line `close(fds[1]);` before `exec`.
+
 ### the lists not changed
 
 ```c
@@ -3753,7 +3974,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\n"`
-- PASS (pass): When `echo` ended, no read end was left open, so `cat` stopped with `write error` and did not wait for ever.
+- Hint (without): In `b`’s child, close `fds[0]` too after `dup`: `b` uses only its descriptor 0. No run can show this end, so the page looks for the line `close(fds[0]);` before `exec`.
 
 ### a keeps its extra write end
 
@@ -3793,7 +4014,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\n"`
-- PASS (pass): When `echo` ended, no read end was left open, so `cat` stopped with `write error` and did not wait for ever.
+- Hint (without): In `a`’s child, close `fds[1]` too after `dup`: `a` uses only its descriptor 1. No run can show this end, so the page looks for the line `close(fds[1]);` before `exec`.
 
 ### the parent closes its read end after the waits
 
@@ -3875,7 +4096,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\n"`
-- Hint (also): Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, and it does not. Each child should still get its end of the pipe: close the ends in the parent only after both `fork` calls.
+- Hint (also): Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, and it does not. Does `b` get the read end as its descriptor 0, and is every write end closed once `cat` ends?
 
 ### b written as {"echo","hi",0}
 
@@ -4338,7 +4559,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- PASS (pass): The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.
+- PASS (pass): The parent waited for both, and showed how each ended. The page also tried `wc` and `nope` as `b`. Step 5 tries a case where `a` ends first.
 
 ### line 12 deleted
 
@@ -5404,7 +5625,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- PASS (pass): The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.
+- Hint (also): Output is right here. But with `{"nope", 0}` as `b`, a program that is not there, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`’s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?
 
 ### line 36 twice
 
@@ -5868,7 +6089,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- PASS (pass): The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.
+- PASS (pass): The parent waited for both, and showed how each ended. The page also tried `wc` and `nope` as `b`. Step 5 tries a case where `a` ends first.
 
 ### lines 32 and 33 swapped
 
@@ -6329,6 +6550,155 @@ main(void)
 - Output: `"hi\ncat: write error\na: 1\n"`
 - Hint (output): Output should show exactly this:
 
+### no else: b's status never kept
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"echo", "hi", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
+- Hint (also): Output is right here. But with `{"nope", 0}` as `b`, a program that is not there, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`’s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?
+
+### b: no exit(1) after exec
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"echo", "hi", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+    else
+      sb = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
+- Hint (also): Output is right here. But with `{"nope", 0}` as `b`, a program that is not there, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`’s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?
+
+### the parent keeps its write end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"echo", "hi", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+    else
+      sb = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
+- Hint (also): Your program is right for these programs. But the page also tried `wc` as `b`, and the program did not end: `wc` reads until every write end is closed. Which process still holds `fds[1]`: the parent, or `b` itself after `exec`?
+
 ### the first wait taken for a
 
 ```c
@@ -6373,7 +6743,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 0\nb: 1\n"`
-- Hint (output): The two numbers are the wrong way round: `b`, `echo`, ended first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.
+- Hint (output): The two numbers are the wrong way round: `cat` ends with 1 here, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`, which `fork` gave for `a`.
 
 ### the first wait taken for b
 
@@ -6419,7 +6789,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- PASS (pass): The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.
+- PASS (pass): The parent waited for both, and showed how each ended. The page also tried `wc` and `nope` as `b`. Step 5 tries a case where `a` ends first.
 
 ### pid == right, else a
 
@@ -6470,7 +6840,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- PASS (pass): The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.
+- PASS (pass): The parent waited for both, and showed how each ended. The page also tried `wc` and `nope` as `b`. Step 5 tries a case where `a` ends first.
 
 ### no printf
 
@@ -6570,7 +6940,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- Hint (without): Show the status that `wait` gave, with `%d`, not a number that you typed: the check also runs your program with other programs.
+- Hint (without): Show the status that `wait` gave, with `%d` and its variable, not a number that you typed: the check also runs your program with other programs.
 
 ### the loop once
 
@@ -6775,7 +7145,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 0\nb: 1\n"`
-- Hint (output): The two numbers are the wrong way round: `b`, `echo`, ended first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.
+- Hint (output): The two numbers are the wrong way round: `cat` ends with 1 here, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`, which `fork` gave for `a`.
 
 ### the IDs swapped
 
@@ -6826,7 +7196,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 0\nb: 1\n"`
-- Hint (output): The two numbers are the wrong way round: `b`, `echo`, ended first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.
+- Hint (output): The two numbers are the wrong way round: `cat` ends with 1 here, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`, which `fork` gave for `a`.
 
 ### exit(1) in place of exit(0)
 
@@ -6978,7 +7348,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- PASS (pass): The parent waited for both, and gave each status to the right program, though `b` ended first. The page also tried `wc` as `b`.
+- PASS (pass): The parent waited for both, and showed how each ended. The page also tried `wc` and `nope` as `b`. Step 5 tries a case where `a` ends first.
 
 ### stdio.h in place of user.h
 
@@ -7184,7 +7554,7 @@ main(void)
 ```
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
-- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that run at the same time, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
+- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that are running together, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
 
 ### line 9 deleted
 
@@ -7337,7 +7707,157 @@ main(void)
 ```
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
-- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that run at the same time, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
+- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that are running together, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
+
+### no else: b's status never kept
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"wc", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `"45 295 2059 \na: 0\nb: 0\n"`
+- Hint (also): Output is right here. But with `{"nope", 0}` as `b`, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`’s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?
+
+### b's status typed as an argument
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"wc", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+    else
+      sb = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", 0);
+  exit(0);
+}
+```
+
+- Output: `"45 295 2059 \na: 0\nb: 0\n"`
+- Hint (without): Show the status that `wait` gave, with `%d` and its variable, not a number that you typed: the check also runs your program with other programs.
+
+### a keeps its extra write end
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"wc", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+    else
+      sb = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `"45 295 2059 \na: 0\nb: 0\n"`
+- Hint (without): In `a`’s child, close `fds[1]` too after `dup`: `a` uses only its descriptor 1. No run can show this end, so the page looks for the line `close(fds[1]);` before `exec`.
 
 ### b not changed
 
@@ -7639,7 +8159,7 @@ main(void)
 ```
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
-- Hint (also): With `echo hi` as `b`, the two numbers are the wrong way round: there `b` ends first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.
+- Hint (also): With `echo hi` as `b`, the two numbers are the wrong way round: `cat` ends with 1 there, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`.
 
 ### the first wait taken for b
 
@@ -7685,7 +8205,7 @@ main(void)
 ```
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
-- Hint (also): With `nope` as `a`, the two numbers are the wrong way round: here `a` ended first, so the first `wait` gave its status. Compare the ID that `wait` gives back with `left`, and keep the status for `a` only when they are the same.
+- Hint (also): With `nope` as `a`, the two numbers are the wrong way round: `a`’s child ends with 1 there, and `wc` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`.
 
 ### b closes 1 in place of 0
 
@@ -7887,7 +8407,7 @@ main(void)
 ```
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
-- Hint (without): Let the programs show these words, not a `printf` or a `write` of your own: the check also runs your program with other programs as `a` and `b`.
+- Hint (without): Show the status that `wait` gave, with `%d` and its variable, not a number that you typed: the check also runs your program with other programs.
 
 ### exit(1) in place of exit(0)
 
@@ -8039,7 +8559,7 @@ main(void)
 ```
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
-- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that run at the same time, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
+- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that are running together, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
 
 ### stdio.h in place of user.h
 
