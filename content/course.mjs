@@ -123,7 +123,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapters 13 to 15, all of Part 5: the file system on disk, the log that keeps it whole, and loading a program. Of Part 6, the network, Chapters 16 to 18 are ready: a network card driver, answering a ping, and short messages, called UDP datagrams.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Parts 1 and 2 are the main course: you use what the kernel gives a program, and write small parts of the kernel yourself. The optional Parts 3 to 6 follow the kernel inside: system calls and page tables, devices and locks, the file system on disk, and the network.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
