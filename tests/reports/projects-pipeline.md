@@ -30,7 +30,7 @@ main(void)
 ```
 
 - Output: `"0 bytes\n"`
-- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
+- Hint (output): No pipe is made before `fork()`. Call `pipe(fds);` first, before you start `a`: `fork` copies both ends into the child.
 
 ### the answer
 
@@ -101,7 +101,7 @@ main(void)
 ```
 
 - Output: `"0 bytes\none two\n"`
-- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
+- Hint (output): No pipe is made before `fork()`. Call `pipe(fds);` first, before you start `a`: `fork` copies both ends into the child.
 
 ### line 11 deleted
 
@@ -534,7 +534,7 @@ main(void)
 ```
 
 - Output: `"0 bytes\n"`
-- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
+- Hint (output): No pipe is made before `fork()`. Call `pipe(fds);` first, before you start `a`: `fork` copies both ends into the child.
 
 ### lines 11 and 12 swapped
 
@@ -749,7 +749,7 @@ main(void)
 ```
 
 - Output: `"0 bytes\none two\n"`
-- Hint (output): No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.
+- Hint (output): No pipe is made before `fork()`. Call `pipe(fds);` first, before you start `a`: `fork` copies both ends into the child.
 
 ### no close(1) and no dup
 
@@ -1143,7 +1143,7 @@ main(void)
 ```
 
 - Output: `"8 bytes\n"`
-- Hint (without): Let the programs show these words, not a `printf` or a `write` of your own: the check also runs your program with other programs as `a` and `b`.
+- Hint (without): Let the parent show the count that it read, with `%d` and `all`: the check also runs your program with another program as `a`.
 
 ### if (fork() != 0)
 
@@ -3653,6 +3653,44 @@ main(void)
 - Output: `"hi\ncat: write error\n"`
 - PASS (pass): When `echo` ended, no read end was left open, so `cat` stopped with `write error` and did not wait for ever.
 
+### the step 2 program with only the lists changed
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"echo", "hi", 0};
+  int fds[2];
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  if (fork() == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[1]);
+  wait(0);
+  wait(0);
+  exit(0);
+}
+```
+
+- Output: `"hi\n"` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
+- Hint (endless): The program did not end. `echo hi` does not read, and ends. `cat` waits for room in the pipe while a read end is open anywhere, and the pipe holds only 512 bytes. Which process still holds `fds[0]`: the parent, or `a` itself after `exec`?
+- Again: Close `fds[0]` in the parent, after both `fork` calls and before `wait`.
+
 ### the parent closes fds[0] in place of fds[1]
 
 ```c
@@ -3691,7 +3729,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\n"`
-- Hint (also): Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and the program did not end: `wc` reads until every write end is closed. Which process still holds `fds[1]`: the parent, or `b` itself after `exec`?
+- Hint (also): Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and the program did not end. `wc` waits while any write end is open, or for the keyboard if its descriptor 0 is still the console. Does every process close `fds[1]` before `wc` reads, and does `b`’s child close 0 before `dup(fds[0])`?
 
 ### a and b keep their extra ends
 
@@ -6697,7 +6735,7 @@ main(void)
 ```
 
 - Output: `"hi\ncat: write error\na: 1\nb: 0\n"`
-- Hint (also): Your program is right for these programs. But the page also tried `wc` as `b`, and the program did not end: `wc` reads until every write end is closed. Which process still holds `fds[1]`: the parent, or `b` itself after `exec`?
+- Hint (also): Your program is right for `cat README` and `echo hi`. But the page also tried `wc` as `b`, and the program did not end. `wc` waits while any write end is open, or for the keyboard if its descriptor 0 is still the console. Does every process close `fds[1]` before `wc` reads, and does `b`’s child close 0 before `dup(fds[0])`?
 
 ### the first wait taken for a
 
@@ -7708,6 +7746,106 @@ main(void)
 
 - Output: `"45 295 2059 \na: 0\nb: 0\n"`
 - PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that are running together, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
+
+### if (0 == left) and if (0 == right)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"wc", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (0 == left) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    close(0);
+    dup(fds[0]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+    else
+      sb = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `"45 295 2059 \na: 0\nb: 0\n"`
+- PASS (pass): Your program runs `cat README | wc`, as a shell does: one pipe, two programs that are running together, every unused end closed, and both waited for. It also says how each ended when `a` cannot start.
+
+### b keeps its extra read end, no close(0)
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *a[] =
+    {"cat", "README", 0};
+  char *b[] = {"wc", 0};
+  int fds[2];
+  pipe(fds);
+  int left = fork();
+  if (left == 0) {
+    close(1);
+    dup(fds[1]);
+    close(fds[0]);
+    close(fds[1]);
+    exec(a[0], a);
+    exit(1);
+  }
+  int right = fork();
+  if (right == 0) {
+    dup(fds[0]);
+    close(fds[1]);
+    exec(b[0], b);
+    exit(1);
+  }
+  close(fds[0]);
+  close(fds[1]);
+  int sa, sb, s;
+  for (int i = 0; i < 2; i++) {
+    int pid = wait(&s);
+    if (pid == left)
+      sa = s;
+    else
+      sb = s;
+  }
+  printf("a: %d\n", sa);
+  printf("b: %d\n", sb);
+  exit(0);
+}
+```
+
+- Output: `""` · End: The program was still running after 60 million steps of the simulated computer, so it was stopped.
+- Hint (endless): The program did not end: `wc` waits for input from the keyboard, because its descriptor 0 is still the console. In `b`’s child, close 0 before `dup(fds[0])`, so that the copy gets the number 0.
 
 ### no else: b's status never kept
 

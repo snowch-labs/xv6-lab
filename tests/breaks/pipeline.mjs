@@ -54,6 +54,7 @@ export default {
     ...COMMON,
   ]),
   unused: answer => apply(answer, [
+    ['the step 2 program with only the lists changed', ['    close(fds[0]);\n    close(fds[1]);\n    exec(a[0], a);\n', '    exec(a[0], a);\n'], ['    close(fds[0]);\n    close(fds[1]);\n    exec(b[0], b);\n', '    close(fds[1]);\n    exec(b[0], b);\n'], ['  close(fds[0]);\n  close(fds[1]);\n  wait(0);\n', '  close(fds[1]);\n  wait(0);\n']],
     ['the parent closes fds[0] in place of fds[1]', ['  close(fds[0]);\n  close(fds[1]);\n  wait(0);\n', '  close(fds[0]);\n  wait(0);\n']],
     ['a and b keep their extra ends', ['    close(fds[0]);\n    close(fds[1]);\n    exec(a[0], a);\n', '    close(fds[0]);\n    exec(a[0], a);\n'], ['    close(fds[0]);\n    close(fds[1]);\n    exec(b[0], b);\n', '    close(fds[1]);\n    exec(b[0], b);\n']],
     ['the lists not changed', ['  char *a[] =\n    {"cat", "README", 0};\n  char *b[] = {"echo", "hi", 0};\n', '  char *a[] =\n    {"echo", "one", "two", 0};\n  char *b[] = {"wc", 0};\n']],
@@ -88,6 +89,8 @@ export default {
     ...COMMON,
   ]),
   'cat-wc': answer => edited(answer, [
+    ['if (0 == left) and if (0 == right)', ['if (left == 0)', 'if (0 == left)']],
+    ['b keeps its extra read end, no close(0)', ['    close(0);\n    dup(fds[0]);\n    close(fds[0]);\n', '    dup(fds[0]);\n']],
     ['no else: b\'s status never kept', ['    if (pid == left)\n      sa = s;\n    else\n      sb = s;\n', '    if (pid == left)\n      sa = s;\n']],
     ['b\'s status typed as an argument', ['printf("b: %d\\n", sb)', 'printf("b: %d\\n", 0)']],
     ['a keeps its extra write end', ['    close(fds[0]);\n    close(fds[1]);\n    exec(a[0], a);\n', '    close(fds[0]);\n    exec(a[0], a);\n']],

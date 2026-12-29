@@ -83,9 +83,11 @@ const FDS = n => String.raw`fds${S}\[${S}${n}${S}\]`;
 const CLOSE = what => String.raw`\bclose${S}\(${S}${what}${S}\)`;
 // A child's block runs from `== 0) {` to its `exec`: a line after `exec` does not run when `exec` works.
 // The first block is a's, and the second is b's.
-const BLOCK = String.raw`==${S}0${S}\)${S}\{(?:(?!\bexec${S}\()[^}])*`;
-const IN_A = pattern => String.raw`^(?:(?!==${S}0${S}\)${S}\{)[^])*${BLOCK}${pattern}`;
-const IN_B = pattern => String.raw`^(?:(?!==${S}0${S}\)${S}\{)[^])*${BLOCK}[^]*?${BLOCK}${pattern}`;
+// A child's block starts with `== 0) {`, or `0 == left) {`.
+const HEAD = String.raw`(?:==${S}0|\b0${S}==${S}\w+)${S}\)${S}\{`;
+const BLOCK = String.raw`${HEAD}(?:(?!\bexec${S}\()[^}])*`;
+const IN_A = pattern => String.raw`^(?:(?!${HEAD})[^])*${BLOCK}${pattern}`;
+const IN_B = pattern => String.raw`^(?:(?!${HEAD})[^])*${BLOCK}[^]*?${BLOCK}${pattern}`;
 const NOT = pattern => String.raw`^(?<![^])(?![^]*${pattern})`;
 const NOT_IN_A = pattern => String.raw`^(?<![^])(?!${IN_A(pattern).slice(1)})`;
 const NOT_IN_B = pattern => String.raw`^(?<![^])(?!${IN_B(pattern).slice(1)})`;
@@ -107,12 +109,13 @@ const KEEP_A_CAT = KEEP('{"cat", "README", 0}', 'char *a[] = {"cat", "README", 0
 const KEEP_B_ECHO = KEEP('{"echo", "hi", 0}', 'char *b[] = {"echo", "hi", 0};');
 const KEEP_B_WC = KEEP('{"wc", 0}', 'char *b[] = {"wc", 0};');
 
-const WC_WAITS = 'Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and the program did not end: `wc` reads until every write end is closed. Which process still holds `fds[1]`: the parent, or `b` itself after `exec`?';
-const NO_PIPE = 'No pipe is made before `fork()`, so the child gets no end of it. Call `pipe(fds);` first: `fork` copies both ends into the child.';
-// Ends that no run can show: a child that keeps one after `dup` behaves the same.
-const TIDY = [
-  {source: NOT_IN_A(CLOSE(FDS(1))), text: 'In `a`\u2019s child, close `fds[1]` too after `dup`: `a` uses only its descriptor 1. No run can show this end, so the page looks for the line `close(fds[1]);` before `exec`.'},
-  {source: NOT_IN_B(CLOSE(FDS(0))), text: 'In `b`\u2019s child, close `fds[0]` too after `dup`: `b` uses only its descriptor 0. No run can show this end, so the page looks for the line `close(fds[0]);` before `exec`.'},
+const WC_WAITS = 'Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and the program did not end. `wc` waits while any write end is open, or for the keyboard if its descriptor 0 is still the console. Does every process close `fds[1]` before `wc` reads, and does `b`\u2019s child close 0 before `dup(fds[0])`?';
+const NO_PIPE = 'No pipe is made before `fork()`. Call `pipe(fds);` first, before you start `a`: `fork` copies both ends into the child.';
+// Ends that no run can show: a child that keeps one after `dup` behaves the same. The rule speaks
+// only when the run showed the right Output (`out`), so that it never hides why a run went wrong.
+const TIDY = out => [
+  {source: NOT_IN_A(CLOSE(FDS(1))), text: 'In `a`\u2019s child, close `fds[1]` too after `dup`: `a` uses only its descriptor 1. No run can show this end, so the page looks for the line `close(fds[1]);` before `exec`.', out},
+  {source: NOT_IN_B(CLOSE(FDS(0))), text: 'In `b`\u2019s child, close `fds[0]` too after `dup`: `b` uses only its descriptor 0. No run can show this end, so the page looks for the line `close(fds[0]);` before `exec`.', out},
 ];
 // A status typed in place of the one that `wait` gave.
 const STATUS_TYPED = {source: String.raw`\bprintf${S}\(${S}"[ab]:${S}(?:[01]\b|(?:[^"\\\n]|\\.)*"${S},${S}-?\d)`, text: 'Show the status that `wait` gave, with `%d` and its variable, not a number that you typed: the check also runs your program with other programs.'};
@@ -150,7 +153,7 @@ export default {
     program: GIVEN,
     expect: {out: '8 bytes'},
     // Other words, and another program: the bytes must come from `a`, through the pipe.
-    without: [TYPED('\\d')],
+    without: [{...TYPED('\\d'), text: 'Let the parent show the count that it read, with `%d` and `all`: the check also runs your program with another program as `a`.'}],
     also: [{change: ['{"echo", "one", "two", 0}', '{"cat", "README", 0}'], expect: {out: '2059 bytes'},
       general: 'Output is right here. But with `{"cat", "README", 0}` as `a`, the program should show `2059 bytes`, and it does not. Start the program that `a` names, `a[0]`, with the list `a`.'}],
     hints: [
@@ -166,7 +169,7 @@ export default {
       {phase: 'output', out: '^0 bytes$', source: IN_A(String.raw`\bexit${S}\([^;]*;(?:(?!\bexec${S}\()[^}])*\bexec`), text: 'The pipe got 0 bytes: the child calls `exit(1)` before `exec`, so it ends before `a` runs. `exit(1)` belongs after `exec`, for the case that `exec` fails.'},
       {phase: 'output', out: '^0 bytes$', source: IN_A(String.raw`${CLOSE(FDS(1))}(?:(?!\bexec${S}\()[^}])*\bdup${S}\(${S}${FDS(1)}`), text: 'The pipe got 0 bytes. The child closes `fds[1]` before `dup(fds[1])`, so there is nothing left to copy. Close `fds[1]` only after `dup`.'},
       {phase: 'output', out: '^0 bytes$', source: `(?=${IN_A(CLOSE(1))})${NOT_IN_A(String.raw`\bdup${S}\(${S}${FDS(1)}`).slice(1)}`, text: 'The pipe got 0 bytes. The child closes 1, but does not make the write end its new descriptor 1 before `exec`, so `echo` has no output. Call `dup(fds[1])` after `close(1)`.'},
-      {phase: 'output', out: '^$', source: String.raw`^(?:(?!==${S}0${S}\)${S}\{)[^])*${CLOSE(1)}`, text: 'Output is empty. `close(1)` stands before the child\u2019s block, so the parent closed its own descriptor 1 too, and its `printf` went nowhere. Move `close(1);` into the child\u2019s block.'},
+      {phase: 'output', out: '^$', source: String.raw`^(?:(?!${HEAD})[^])*${CLOSE(1)}`, text: 'Output is empty. `close(1)` stands before the child\u2019s block, so the parent closed its own descriptor 1 too, and its `printf` went nowhere. Move `close(1);` into the child\u2019s block.'},
       {phase: 'endless', source: NOT_IN_PARENT(CLOSE(FDS(1))), text: 'The program did not end. The parent keeps its own write end open, so its `read` never gives back 0. Keep `close(fds[1]);` in the parent, before it reads.'},
     ],
     general: 'Output should show exactly this:',
@@ -235,7 +238,7 @@ export default {
       hints: [{out: '^wc: read error', text: 'Your program is right for `echo hi`, which does not read. But the page also tried `wc` as `b`, and `wc` said `read error`: its descriptor 0 was not the read end. Does the parent close `fds[0]` only after both `fork` calls, so that `b` still gets it?'},
         {out: '^$', ended: 'other', text: WC_WAITS}],
       general: 'Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, and it does not. Does `b` get the read end as its descriptor 0, and is every write end closed once `cat` ends?'}],
-    without: [KEEP_A_CAT, KEEP_B_ECHO, TYPED(WORDS), ...TIDY],
+    without: [KEEP_A_CAT, KEEP_B_ECHO, TYPED(WORDS), ...TIDY('^hi\\ncat: write error\\n?$')],
     hints: [
       {phase: 'output', out: '^hi$', text: 'Output shows only `hi`, so `cat` said nothing. Does `a`\u2019s child run `exec(a[0], a);` after `dup`, with `exit(1)` only after it?'},
       {phase: 'endless', source: NOT_IN_PARENT(CLOSE(FDS(0))), text: HOLDS_READ,
@@ -266,12 +269,12 @@ export default {
     outline: ['keep the ID of each child: `int left = fork();`, `int right = fork();`', 'in the parent: `wait(&s)` twice, and keep the ID it gives back', 'if that ID is `left`, its status is `a`\u2019s, else `b`\u2019s', 'then show `a:` and `b:` with `printf("a: %d\\n", sa);`'],
     expect: {out: 'hi\ncat: write error\na: 1\nb: 0'},
     also: [{change: ['{"echo", "hi", 0}', '{"wc", 0}'], expect: {out: '45 295 2059 \na: 0\nb: 0'},
-      hints: [{out: '^$', ended: 'other', text: WC_WAITS.replace('`echo hi`, which does not read', 'these programs')},
+      hints: [{out: '^$', ended: 'other', text: WC_WAITS.replace('`echo hi`, which does not read', '`cat README` and `echo hi`')},
         {out: 'wc: read error', text: READ_ERROR}],
       general: 'Output is right here. But with `{"wc", 0}` as `b`, the program should show `45 295 2059`, then `a: 0` and `b: 0`, and it does not. Does `wc` get the read end and see every write end closed, and does the parent show the status that each `wait` gave?'},
     {change: ['{"echo", "hi", 0}', '{"nope", 0}'], expect: {out: 'cat: write error\na: 1\nb: 1'},
       general: 'Output is right here. But with `{"nope", 0}` as `b`, a program that is not there, the program should show `cat: write error`, `a: 1` and `b: 1`, and it does not. Does `b`\u2019s child end with `exit(1)` after `exec`, and does the parent keep the status of `b` too?'}],
-    without: [KEEP_A_CAT, KEEP_B_ECHO, STATUS_TYPED, TYPED(WORDS), ...TIDY],
+    without: [KEEP_A_CAT, KEEP_B_ECHO, STATUS_TYPED, TYPED(WORDS), ...TIDY('^hi\\ncat: write error\\na: 1\\nb: 0\\n?$')],
     hints: [
       {phase: 'output', out: '\\na: 0\\nb: 1$', text: 'The two numbers are the wrong way round: `cat` ends with 1 here, and `echo` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`, which `fork` gave for `a`.'},
       {phase: 'output', out: '^hi\\ncat: write error$', text: 'The parent does not say yet how the two ended. After the waits, show `a:` and `b:` with their exit status.'},
@@ -306,7 +309,7 @@ export default {
     {change: ['{"cat", "README", 0}', '{"nope", 0}'], expect: {out: '0 0 0 \na: 1\nb: 0'},
       hints: [{out: '\\na: 0\\nb: 1$', text: 'With `nope` as `a`, the two numbers are the wrong way round: `a`\u2019s child ends with 1 there, and `wc` with 0. Give each status to the child whose ID `wait` gave back: compare that ID with `left`.'}],
       general: 'Output is right here. But with `{"nope", 0}` as `a`, a program that is not there, the program should show `0 0 0`, then `a: 1` and `b: 0`, and it does not. Does `a`\u2019s child end with `exit(1)` right after `exec`, and does each status go to the child whose ID `wait` gave back?'}],
-    without: [KEEP_A_CAT, KEEP_B_WC, STATUS_TYPED, TYPED('\\d|' + WORDS), ...TIDY],
+    without: [KEEP_A_CAT, KEEP_B_WC, STATUS_TYPED, TYPED('\\d|' + WORDS), ...TIDY('^45 295 2059 \\na: 0\\nb: 0\\n?$')],
     hints: [
       {phase: 'output', out: 'wc: read error', text: READ_ERROR},
       {phase: 'endless', source: String.raw`\bwait${S}\([^]*\bfork${S}\(`, text: 'The program did not end. The parent waits before it starts `b`, and `cat` cannot end until someone reads. Start both children first, then close the ends, then wait.'},
