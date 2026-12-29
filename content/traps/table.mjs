@@ -66,7 +66,7 @@ export default {
     lang: 'c',
     focus: [3, 6],
     goal: ['The page runs a program `pt`, which calls `getpid()` and `uptime()`. It is process 3. xv6 takes about 10 ticks to start, and `pt` keeps what `uptime()` gave back in `t`, so `t > 5` should be true, which `printf` shows as 1. Output should show:', {code: 'pid 3\nticks 1'},
-      'Output shows `pid 10`: the ticks, not the process ID.'],
+      'Output shows `pid 11`: the ticks, not the process ID.'],
     program: `[SYS_chdir]   sys_chdir,
 [SYS_dup]     sys_dup,
 [SYS_getpid]  sys_uptime,
