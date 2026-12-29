@@ -66,7 +66,7 @@ export default {
     ]}},
     '`kernel/uart.c` names each register by its distance from `UART0`: `ReadReg(LSR)` loads from 0x10000005. The line status register, LSR, says what the others hold, so the kernel reads it first.',
   ],
-  tries: ['Add a line `printf("%d\\n", r[5]);` after line 7, which prints LSR. Guess first: is bit 5, 32, set right after the store?'],
+  tries: ['Add `char s = r[5];` after line 5, which loads LSR, and `printf("%d\\n", s);` at the end. Guess first: right after the store, is bit 5 set, which says that THR can take a byte?'],
   takeaway: 'A device\u2019s registers have addresses, but they are not memory: a load or a store there goes to the device. A store can send a byte, a load can take one, and a status register says what the others hold.',
   fix: {
     lang: 'c',

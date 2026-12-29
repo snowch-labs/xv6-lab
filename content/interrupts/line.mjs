@@ -63,7 +63,7 @@ export default {
     'At Enter, the `\\n` went in, and `consoleintr()` moved `cons.w` up to `cons.e` and woke the reader. Only then could the shell read its line: `echo hi` and `\\n`, one byte at a time.',
     'So a program reads from the console a whole line at a time, edited. xv6\u2019s own Backspace works as line 3 does, but on a screen it shows by moving back: `consputc(BACKSPACE)`.',
   ],
-  tries: ['The page could type `echo ab##cd`. Guess first: what would `echo` print?'],
+  tries: ['Change line 3 to `cons.e -= 2;`, so that `#` takes back two keys. Guess first: what does `echo` print now?'],
   takeaway: 'The console keeps what is typed until Enter, where it can still be edited, and a `read()` waits. At Enter the whole line becomes readable at once.',
   fix: {
     lang: 'c',
@@ -78,7 +78,7 @@ export default {
       hints: [
         {stage: 'endless', file: 'kernel/console.c', source: String.raw`(?<![^])(?![^]*\bcons\s*\.\s*w\s*\+?=(?!=))`, text: 'At Enter, the shell\u2019s `read()` woke, but `cons.w` had not moved, so it found nothing to get, and slept again.',
           more: 'Before `wakeup(&cons.r);`, move the end of what a read may get up to the end of what was typed: `cons.w = cons.e;`.'},
-        {stage: 'endless', file: 'kernel/console.c', source: String.raw`(?<![^])(?![^]*\bif\s*\([^{]*'\\n')`, text: 'The test of the `if` no longer looks for Enter, so the reader is woken only when the ring is full. Keep `c == \'\\n\'` in it.'},
+        {stage: 'endless', file: 'kernel/console.c', source: String.raw`\bcons\s*\.\s*buf\s*\[\s*cons\s*\.\s*e\s*\+\+[^\]]*\]\s*=\s*c\s*;(?![^}]*'\\n')`, text: 'The test of the `if` no longer looks for Enter, so Enter does not wake the reader. Keep `c == \'\\n\'` in it.'},
         {stage: 'endless', text: 'At Enter, set `cons.w = cons.e;` and then `wakeup(&cons.r);`, in the braces of the `if`.'},
         {stage: 'boot', text: 'It did not reach the shell. Keep the test as it was, and add only `cons.w = cons.e;` in its braces.'},
         {stage: 'panic', text: 'The kernel stopped. Keep the test as it was, and add only `cons.w = cons.e;` in its braces.'},
