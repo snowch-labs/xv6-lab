@@ -2,7 +2,7 @@
 
 ### the files that the step begins with
 
-- Shown: `"hi~\nx ab~~\n"`
+- Shown: `"hi~\na~ b~~\n"`
 - Hint (run): Not right yet. No `exec:` line: the `~` of `hi~` was not seen. In the loop of `exec()` that copies each argument, after its `copyout()`, look at each byte of `argv[argc]`, the argument of this turn, and print for each `~`. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### the answer
@@ -17,7 +17,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
 
 ### kernel/exec.c: line 88 deleted
@@ -31,7 +31,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
 
 ### kernel/exec.c: line 89 deleted
@@ -59,7 +59,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003ff0\nexec: ~ at 0x0000000000003ff1\nexec: ~ at 0x0000000000003ff2\nexec: ~ at 0x0000000000003ff3\nexec: ~ at 0x0000000000003fe0\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003ff0\nexec: ~ at 0x0000000000003ff1\nexec: ~ at 0x0000000000003ff2\nexec: ~ at 0x0000000000003ff3\nexec: ~ at 0x0000000000003fe0\nexec: ~ at 0x0000000000003fd0\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003ff0\nexec: ~ at 0x0000000000003ff1\nexec: ~ at 0x0000000000003ff2\nexec: ~ at 0x0000000000003ff3\nexec: ~ at 0x0000000000003fe0\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003ff0\nexec: ~ at 0x0000000000003ff1\nexec: ~ at 0x0000000000003ff2\nexec: ~ at 0x0000000000003ff3\nexec: ~ at 0x0000000000003fe0\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd0\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - Hint (run): Not right yet. `hi~` has one `~`, but more than one line was printed. Print once for each byte that is `~`: one loop over the argument, with the test `argv[argc][k] == '~'`. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### kernel/exec.c: line 91 deleted
@@ -103,7 +103,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
 
 ### kernel/exec.c: line 89 twice
@@ -119,7 +119,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nexec: ~ at 0x0000000000003fe2\nexec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nexec: ~ at 0x0000000000003fe2\nexec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - Hint (run): Not right yet. `hi~` has one `~`, but more than one line was printed. Print once for each byte that is `~`: one loop over the argument, with the test `argv[argc][k] == '~'`. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### kernel/exec.c: line 90 twice
@@ -135,7 +135,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
 
 ### kernel/exec.c: line 91 twice
@@ -182,7 +182,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
 
 ### kernel/exec.c: lines 89 and 90 swapped
@@ -257,7 +257,7 @@
 +                (void *)sp);
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe0\nhi~\nexec: ~ at 0x0000000000003fd0\nexec: ~ at 0x0000000000003fd0\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe0\nhi~\nexec: ~ at 0x0000000000003fe0\nexec: ~ at 0x0000000000003fd0\nexec: ~ at 0x0000000000003fd0\na~ b~~\n"`
 - Hint (run): Not right yet. 0x3fe0 is where `hi~` starts, not where its `~` is. The `~` is byte 2 of the argument: print `sp + k`, with the place `k` of the byte. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### the loop before sp moves down
@@ -272,7 +272,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003ff2\nhi~\nexec: ~ at 0x0000000000003fe2\nexec: ~ at 0x0000000000003fe3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003ff2\nhi~\nexec: ~ at 0x0000000000003ff1\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fe2\na~ b~~\n"`
 - Hint (run): Not right yet. 0x3ff2 is above the argument: the line was printed before `sp` moved down for `hi~`. Look at the bytes after the `copyout()` of this argument, when `sp` is where it went. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### the loop stops at the first ~
@@ -289,8 +289,8 @@
 +       }
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nx ab~~\n"`
-- Hint (run): Not right yet. `ab~~` has two `~`, and only one line was printed. Do not stop at the first `~`: look at every byte of the argument, to its end. [expects "exec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\na~ b~~\n"`
+- Hint (run): Not right yet. `a~ b~~` has three `~`, and fewer lines were printed. Look at every byte of every argument, to its end, in the loop that copies each argument, and do not stop at the first `~`. [expects "exec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~"]
 
 ### argv[0] in place of argv[argc]
 
@@ -304,7 +304,7 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"hi~\nx ab~~\n"`
+- Shown: `"hi~\na~ b~~\n"`
 - Hint (run): Not right yet. No `exec:` line: the `~` of `hi~` was not seen. In the loop of `exec()` that copies each argument, after its `copyout()`, look at each byte of `argv[argc]`, the argument of this turn, and print for each `~`. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### the address with %d
@@ -319,7 +319,7 @@
 +                (int)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 16354\nhi~\nexec: ~ at 16338\nexec: ~ at 16339\nx ab~~\n"`
+- Shown: `"exec: ~ at 16354\nhi~\nexec: ~ at 16353\nexec: ~ at 16337\nexec: ~ at 16338\na~ b~~\n"`
 - Hint (run): Not right yet. The address is not printed as an address. Print it with `%p`, which writes `0x` and 16 hex digits: `printf("exec: ~ at %p\n", (void *)(sp + k));`. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### the address with %x
@@ -334,7 +334,7 @@
 +                (int)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 3fe2\nhi~\nexec: ~ at 3fd2\nexec: ~ at 3fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 3fe2\nhi~\nexec: ~ at 3fe1\nexec: ~ at 3fd1\nexec: ~ at 3fd2\na~ b~~\n"`
 - Hint (run): Not right yet. The address is not printed as an address. Print it with `%p`, which writes `0x` and 16 hex digits: `printf("exec: ~ at %p\n", (void *)(sp + k));`. [expects "exec: ~ at 0x0000000000003fe2\nhi~"]
 
 ### right: a while loop and a pointer
@@ -352,7 +352,7 @@
 +     }
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
 
 ### right: the loop to strlen()
@@ -367,8 +367,22 @@
 +                (void *)(sp + k));
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
 - PASS: Done. The byte is on `echo`’s stack now, in its `argv`. Next, `echo` writes it into the pipe.
+
+### only the last argument, after the loop
+
+`kernel/exec.c`:
+
+```diff
++   for(int k = 0; argv[argc-1][k]; k++)
++     if(argv[argc-1][k] == '~')
++       printf("exec: ~ at %p\n",
++              (void *)(sp + k));
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\nhi~\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~\n"`
+- Hint (run): Not right yet. `a~ b~~` has three `~`, and fewer lines were printed. Look at every byte of every argument, to its end, in the loop that copies each argument, and do not stop at the first `~`. [expects "exec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~"]
 
 ## Step 2: Through the pipe
 
@@ -808,6 +822,22 @@
 
 - Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nhi~\npipe: pid 6 puts ~ at 8\npipe: pid 7 takes ~ from 8\nread 521\n"`
 - PASS: Done. The byte went from `echo` to `cat` through the pipe’s buffer. Next, `cat` writes it into a file.
+
+### piperead() prints i, its place in the reader's buffer
+
+`kernel/pipe.c`:
+
+```diff
++       if(ch == '~')
++         printf("pipe: pid %d puts ~ at %d\n",
++                pr->pid, pi->nwrite % PIPESIZE);
++     if(pi->data[pi->nread % PIPESIZE] == '~')
++       printf("pipe: pid %d takes ~ from %d\n",
++              pr->pid, i);
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nhi~\npipe: pid 6 puts ~ at 8\npipe: pid 7 takes ~ from 2\nread 521\n"`
+- Hint (run): Not right yet. The `~` went in at place 8, so it comes out from place 8. `wrap`’s reader takes 7 bytes at a time: the place in the pipe’s buffer is not the place in the reader’s own buffer, `i`. Print `pi->nread % PIPESIZE`. [expects "pipe: pid 6 puts ~ at 8\npipe: pid 7 takes ~ from 8\nread 521"]
 
 ## Step 3: Into a block of a file
 
@@ -1836,12 +1866,56 @@
 - Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nexec: ~ at 0x0000000000003fe2\npipe: pid 7 puts ~ at 2\npipe: pid 8 takes ~ from 2\nfile: offset 2, block 257, byte 2\n\nxv6 kernel is booting\n\ninit: starting sh\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nok~\n"`
 - PASS: Done. The byte went into the log and home, and a power cut at either point left the file whole. Last, it comes back.
 
+### the values swapped in write_log()
+
+`kernel/fs.c`:
+
+```diff
++         markblock = bp->blockno;
+```
+
+`kernel/log.c`:
+
+```diff
++     if(log.lh.block[tail] == markblock)
++       printf("log: log block %d to block %d\n",
++              log.start+tail+1, markblock);
++     if(log.lh.block[tail] == markblock)
++       printf("log: block %d to log block %d\n",
++              log.start+tail+1, markblock);
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 4 to log block 256\nlog: log block 4 to block 256\nexec: ~ at 0x0000000000003fe2\npipe: pid 7 puts ~ at 2\npipe: pid 8 takes ~ from 2\nfile: offset 2, block 257, byte 2\n\nxv6 kernel is booting\n\ninit: starting sh\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 4 to log block 257\n\nxv6 kernel is booting\n\ninit: starting sh\nok~\n"`
+- Hint (run): Not right yet. The two numbers of a `log:` line are swapped: block 256 holds the `~`, and log block 4 is where it goes in the log. Give `printf` its values in the order of the line: `log: block 256 to log block 4`, then `log: log block 4 to block 256`. [expects "exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256"]
+
+### the values swapped in install_trans()
+
+`kernel/fs.c`:
+
+```diff
++         markblock = bp->blockno;
+```
+
+`kernel/log.c`:
+
+```diff
++     if(log.lh.block[tail] == markblock)
++       printf("log: log block %d to block %d\n",
++              markblock, log.start+tail+1);
++     if(log.lh.block[tail] == markblock)
++       printf("log: block %d to log block %d\n",
++              markblock, log.start+tail+1);
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 256 to block 4\nexec: ~ at 0x0000000000003fe2\npipe: pid 7 puts ~ at 2\npipe: pid 8 takes ~ from 2\nfile: offset 2, block 257, byte 2\n\nxv6 kernel is booting\n\ninit: starting sh\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nok~\n"`
+- Hint (run): Not right yet. The two numbers of a `log:` line are swapped: block 256 holds the `~`, and log block 4 is where it goes in the log. Give `printf` its values in the order of the line: `log: block 256 to log block 4`, then `log: log block 4 to block 256`. [expects "exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256"]
+
 ## Step 5: Back from the disk
 
 ### the files that the step begins with
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nok~\n"`
-- Hint (run): Not right yet. No `back:` line: the `~` went back to `cat` unseen. In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `bp->data[off % BSIZE + k]` when `user_dst` is 1, and print for each `~`. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 276\n~\n"`
+- Hint (run): Not right yet. No `back:` line: the `~` went back to `cat` unseen. In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `bp->data[off % BSIZE + k]` when `user_dst` is 1, and print for each `~`. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### the answer
 
@@ -1863,7 +1937,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/fs.c: line 469 deleted
@@ -1885,7 +1959,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/fs.c: line 470 deleted
@@ -1929,8 +2003,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 0, cache\nback: block 256, byte 1, cache\nback: block 256, byte 2, cache\nback: block 256, byte 3, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 0, disk\nback: block 256, byte 1, disk\nback: block 256, byte 2, disk\nback: block 256, byte 3, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 t…"`
-- Hint (run): Not right yet. `f` has one `~`, but more than one line was printed. Print once for each byte that is `~`, in one loop over the `m` bytes of this turn. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 0, cache\nback: block 273, byte 1, cache\nback: block 273, byte 2, cache\nback: block 273, byte 3, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 0, disk\nback: block 273, byte 1, disk\nback: block 273, byte 2, disk\nback: block 273, byte 3, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 t…"`
+- Hint (run): Not right yet. `f` has one `~`, but more than one line was printed. Print once for each byte that is `~`, in one loop over the `m` bytes of this turn. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### kernel/fs.c: line 472 deleted
 
@@ -1973,8 +2047,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block -2147367194, byte 2, (null)\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367199, byte 2, (null)\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367194, byte 2, (null)\nok~\n"`
-- Hint (run): Not right yet. Block 256 holds the `~`, as step 3 showed. Print `bp->blockno`, the block of the buffer that `readi()` copies from. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block -2147367194, byte 2, (null)\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367199, byte 2, (null)\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367194, byte 2, (null)\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block…"`
+- Hint (run): Not right yet. Block 273 holds the `~`, as step 3 showed. Print `bp->blockno`, the block of the buffer that `readi()` copies from. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### kernel/fs.c: line 474 deleted
 
@@ -2019,7 +2093,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/fs.c: line 470 twice
@@ -2043,8 +2117,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nback: block 256, byte 2, cache\nback: block 256, byte 2, cache\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nback: block 256, byte 2, disk\nback: block 256, byte 2, disk\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 t…"`
-- Hint (run): Not right yet. `f` has one `~`, but more than one line was printed. Print once for each byte that is `~`, in one loop over the `m` bytes of this turn. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nback: block 273, byte 2, cache\nback: block 273, byte 2, cache\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nback: block 273, byte 2, disk\nback: block 273, byte 2, disk\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 t…"`
+- Hint (run): Not right yet. `f` has one `~`, but more than one line was printed. Print once for each byte that is `~`, in one loop over the `m` bytes of this turn. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### kernel/fs.c: line 471 twice
 
@@ -2067,7 +2141,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/fs.c: line 472 twice
@@ -2115,7 +2189,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, panic: acquire\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, panic: acquire\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, panic: acquire\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, panic: acquire\n"`
 - Hint (panic): The kernel stopped with a panic. The kernel stopped in the middle of the `back:` line, where `%s` stands: `printf` took a number for the address of a string. Give `printf` one value for each `%`, in order: `bp->blockno`, `off % BSIZE + k`, then the word, `"disk"` or `"cache"`.
 
 ### kernel/fs.c: line 474 twice
@@ -2162,7 +2236,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/fs.c: lines 470 and 471 swapped
@@ -2231,8 +2305,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block -2147367194, byte 2, (null)\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367199, byte 2, (null)\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367194, byte 2, (null)\nok~\n"`
-- Hint (run): Not right yet. Block 256 holds the `~`, as step 3 showed. Print `bp->blockno`, the block of the buffer that `readi()` copies from. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block -2147367194, byte 2, (null)\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367199, byte 2, (null)\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block -2147367194, byte 2, (null)\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block…"`
+- Hint (run): Not right yet. Block 273 holds the `~`, as step 3 showed. Print `bp->blockno`, the block of the buffer that `readi()` copies from. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### kernel/fs.c: lines 473 and 474 swapped
 
@@ -2299,8 +2373,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, disk\nok~\n"`
-- Hint (run): Not right yet. The first `cat f` should find block 256 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 256 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 2…"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 273 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### kernel/bio.c: line 102 deleted
 
@@ -2321,8 +2395,8 @@
 +   b->fromdisk = 0;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
-- Hint (run): Not right yet. After the reboot the cache is empty, so `bread()` read block 256 from the disk, yet the line says `cache`. Set `b->fromdisk = 1;` inside `if(!b->valid)`, where `bread()` reads the block with `virtio_disk_rw()`. [expects "back: block 256, byte 2, disk\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to bloc…"`
+- Hint (run): Not right yet. After the reboot the cache is empty, so `bread()` read block 273 from the disk, yet the line says `cache`. Does `bread()` set `b->fromdisk = 1;` inside `if(!b->valid)`, where it reads the block with `virtio_disk_rw()`, with nothing setting it back to 0 after? And does `readi()` choose the word by `bp->fromdisk`? [expects "back: block 273, byte 2, disk\nhi~"]
 
 ### kernel/bio.c: line 98 twice
 
@@ -2345,7 +2419,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/bio.c: line 102 twice
@@ -2369,7 +2443,7 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
 
 ### kernel/bio.c: lines 98 and 99 swapped
@@ -2392,8 +2466,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, disk\nok~\n"`
-- Hint (run): Not right yet. The first `cat f` should find block 256 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 2…"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### kernel/bio.c: lines 102 and 103 swapped
 
@@ -2415,8 +2489,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, disk\nok~\n"`
-- Hint (run): Not right yet. The first `cat f` should find block 256 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 2…"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### fromdisk never set back to 0
 
@@ -2437,8 +2511,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, disk\nok~\n"`
-- Hint (run): Not right yet. The first `cat f` should find block 256 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 256 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 2…"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 273 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### fromdisk never set to 1
 
@@ -2459,8 +2533,8 @@
 +   b->fromdisk = 0;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
-- Hint (run): Not right yet. After the reboot the cache is empty, so `bread()` read block 256 from the disk, yet the line says `cache`. Set `b->fromdisk = 1;` inside `if(!b->valid)`, where `bread()` reads the block with `virtio_disk_rw()`. [expects "back: block 256, byte 2, disk\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to bloc…"`
+- Hint (run): Not right yet. After the reboot the cache is empty, so `bread()` read block 273 from the disk, yet the line says `cache`. Does `bread()` set `b->fromdisk = 1;` inside `if(!b->valid)`, where it reads the block with `virtio_disk_rw()`, with nothing setting it back to 0 after? And does `readi()` choose the word by `bp->fromdisk`? [expects "back: block 273, byte 2, disk\nhi~"]
 
 ### fromdisk set after the read, from b->valid
 
@@ -2481,8 +2555,8 @@
 +   b->fromdisk = !b->valid;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
-- Hint (run): Not right yet. After the reboot the cache is empty, so `bread()` read block 256 from the disk, yet the line says `cache`. Set `b->fromdisk = 1;` inside `if(!b->valid)`, where `bread()` reads the block with `virtio_disk_rw()`. [expects "back: block 256, byte 2, disk\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to bloc…"`
+- Hint (run): Not right yet. After the reboot the cache is empty, so `bread()` read block 273 from the disk, yet the line says `cache`. Does `bread()` set `b->fromdisk = 1;` inside `if(!b->valid)`, where it reads the block with `virtio_disk_rw()`, with nothing setting it back to 0 after? And does `readi()` choose the word by `bp->fromdisk`? [expects "back: block 273, byte 2, disk\nhi~"]
 
 ### no user_dst test
 
@@ -2503,8 +2577,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, disk\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh…"`
-- Hint (run): Not right yet. Lines were printed as xv6 started: `exec` loads `init` and `sh` with `readi()`, into the kernel’s memory, and their files have bytes `~` in them. Print only when the bytes go to a process: when `user_dst` is 1.
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, disk\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh…"`
+- Hint (run): Not right yet. Lines were printed as xv6 started: `exec` loads `init` and `sh` with `readi()`, and their files have bytes `~` in them. It gives `readi()` a kernel address, the new program’s page, so `user_dst` is 0. Print only when `dst` is a process’s address: when `user_dst` is 1.
 
 ### the test of user_dst the wrong way
 
@@ -2526,8 +2600,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nhi~\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, d…"`
-- Hint (run): Not right yet. No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when the bytes go to a process, as for `cat`: print only then. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nhi~\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, d…"`
+- Hint (run): Not right yet. No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when the bytes go to a process, as for `cat`: print only then. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### the words swapped
 
@@ -2549,8 +2623,8 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, disk\nok~\n"`
-- Hint (run): Not right yet. The first `cat f` should find block 256 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, cache\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block …"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### fromdisk set in bget(), for a new buffer
 
@@ -2571,8 +2645,8 @@
 +       b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, disk\nok~\n"`
-- Hint (run): Not right yet. The first `cat f` should find block 256 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 256 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it. [expects "back: block 256, byte 2, cache\nhi~"]
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 2…"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 273 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### right: the print after either_copyout()
 
@@ -2594,6 +2668,98 @@
 +     b->fromdisk = 1;
 ```
 
-- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 256, byte 2\nlog: block 256 to log block 4\nlog: log block 4 to block 256\nback: block 256, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 256, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 257, byte 2\nlog: block 257 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 257, byte 2, cache\nok~\n"`
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
 - PASS: Done. The byte went from `echo`’s stack through the pipe, a block of the file and the log to the disk, and came back to `cat`, from the cache or from the disk.
+
+### the place in the block by k
+
+`kernel/fs.c`:
+
+```diff
++     // the byte ~, copied to a process
++     for(int k = 0; user_dst && k < m; k++)
++       if(bp->data[off % BSIZE + k] == '~')
++         printf("back: block %d, byte %d, %s\n",
++                bp->blockno, k,
++                bp->fromdisk ? "disk" : "cache");
+```
+
+`kernel/bio.c`:
+
+```diff
++   b->fromdisk = 0;
++     b->fromdisk = 1;
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
+- Hint (run): Not right yet. `far`’s second read starts at offset 1026, at place 2 of the block, so its bytes are at `bp->data[off % BSIZE + k]`, and the `~` is at byte 6. Look there, and print `off % BSIZE + k`: not `k`, and not `off + k`, which is its place in the file. [expects "file: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 276\nback: block 276, byte 6, cache\n~"]
+
+### the place in the block by off + k
+
+`kernel/fs.c`:
+
+```diff
++     // the byte ~, copied to a process
++     for(int k = 0; user_dst && k < m; k++)
++       if(bp->data[off % BSIZE + k] == '~')
++         printf("back: block %d, byte %d, %s\n",
++                bp->blockno, off + k,
++                bp->fromdisk ? "disk" : "cache");
+```
+
+`kernel/bio.c`:
+
+```diff
++   b->fromdisk = 0;
++     b->fromdisk = 1;
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
+- Hint (run): Not right yet. `far`’s second read starts at offset 1026, at place 2 of the block, so its bytes are at `bp->data[off % BSIZE + k]`, and the `~` is at byte 6. Look there, and print `off % BSIZE + k`: not `k`, and not `off + k`, which is its place in the file. [expects "file: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 276\nback: block 276, byte 6, cache\n~"]
+
+### the loop from the start of the buffer, the place by k
+
+`kernel/fs.c`:
+
+```diff
++     // the byte ~, copied to a process
++     for(int k = 0; user_dst && k < m; k++)
++       if(bp->data[k] == '~')
++         printf("back: block %d, byte %d, %s\n",
++                bp->blockno, k,
++                bp->fromdisk ? "disk" : "cache");
+```
+
+`kernel/bio.c`:
+
+```diff
++   b->fromdisk = 0;
++     b->fromdisk = 1;
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, cache\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, cache\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block…"`
+- Hint (run): Not right yet. No `back:` line for `far`: its `~` was not seen. Its second read starts at offset 1026, at place 2 of the block, so the bytes of that turn are at `bp->data[off % BSIZE + k]`, not at the start of the buffer. [expects "file: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 276\nback: block 276, byte 6, cache\n~"]
+
+### the word chosen by bp->valid
+
+`kernel/fs.c`:
+
+```diff
++     // the byte ~, copied to a process
++     for(int k = 0; user_dst && k < m; k++)
++       if(bp->data[off % BSIZE + k] == '~')
++         printf("back: block %d, byte %d, %s\n",
++                bp->blockno, off % BSIZE + k,
++                bp->valid ? "disk" : "cache");
+```
+
+`kernel/bio.c`:
+
+```diff
++   b->fromdisk = 0;
++     b->fromdisk = 1;
+```
+
+- Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nback: block 273, byte 2, disk\nhi~\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 273, byte 2, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\ninit: starting sh\nback: block 274, byte 2, disk\nok~\nfile: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 2…"`
+- Hint (run): Not right yet. The first `cat f` should find block 273 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0. [expects "back: block 273, byte 2, cache\nhi~"]
 
