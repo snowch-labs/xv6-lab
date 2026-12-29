@@ -209,14 +209,14 @@ the topics of that chapter: it asks the learner to use what the chapter's lesson
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
 own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, and Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`. A chapter is not ready without its task. The projects come with the parts
-that need them: Part 2 has one, below.
+that need them: Parts 1 and 2 have one each, below.
 
 ## How to write a project
 
 A project stands at the end of a part, in a row of its own on the home page. It is optional, and it
 does not count in the course's progress: its row says Optional, or how many steps are done. It is
 one C program that the learner builds in four or five steps, and `projects/pipeline.mjs` is the
-model. `course.mjs` lists the projects, each with its `part`, counted from 0 in `plan.mjs`. Its page
+model (`projects/starter.mjs`, for Part 1, is the other). `course.mjs` lists the projects, each with its `part`, counted from 0 in `plan.mjs`. Its page
 is `projects/<id>/`, and the learner's work is kept under that name. `src/project.mjs` runs it: the
 editor and Run go with the learner to the step that is open, and "Start this project again" clears
 the project alone. The form is the RISC-V course's, as the shared guide describes it under "Practice
@@ -230,7 +230,7 @@ after the lessons".
   with their `phase`, `general` and `pass` (see Fields). A goal names the lines that the learner
   types, such as a new list for `exec`. An `also` item whose old text the learner types needs a
   `without` rule that asks for that text exactly, so that the learner knows why.
-- **Use only what Part 2 and the parts before it showed,** and say on the line what a new piece of C
+- **Use only what the project's part and the parts before it showed,** and say on the line what a new piece of C
   means, as a lesson does.
 - **The report.** `node tests/break-project.mjs http://127.0.0.1:8347/xv6-lab/projects/<id>/` checks
   every step: the program that it begins with, its answer, and the answer with each line that the
