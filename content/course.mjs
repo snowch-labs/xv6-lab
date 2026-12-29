@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 9 are written, and the projects of Parts 1 to 3.
+// The course's contents, in order. Chapters 1 to 9 and 12 are written, and the projects of Parts 1 to 3.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -59,6 +59,14 @@ import pagingOn from './boot/paging-on.mjs';
 import allocator from './boot/allocator.mjs';
 import firstProcess from './boot/first-process.mjs';
 import bootTask from './boot/task.mjs';
+import lockOwner from './locks/lock-owner.mjs';
+import lockNesting from './locks/lock-nesting.mjs';
+import lockWhole from './locks/lock-whole.mjs';
+import lockSleep from './locks/lock-sleep.mjs';
+import lockChannel from './locks/lock-channel.mjs';
+import lockOrder from './locks/lock-order.mjs';
+import lockPipe from './locks/lock-pipe.mjs';
+import locksTask from './locks/task.mjs';
 import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 import watch from './projects/watch.mjs';
@@ -68,7 +76,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapter 12, on locks.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -146,6 +154,14 @@ const course = {
     lead: 'Before any program runs, the kernel sets itself up. Here you change xv6 to see each step as it starts: what runs before any process, the stack that C needs, the moment paging turns on, where pages come from, and how the first process is made by hand.',
     lessons: [noProcess, stackLesson, pagingOn, allocator, firstProcess],
     task: bootTask,
+  }, {
+    number: 12,
+    folder: 'locks',
+    title: 'Locks',
+    summary: 'Keep two parts of the kernel from changing the same thing at once.',
+    lead: 'Many processes run the same kernel, and change the same records. Here you change xv6\u2019s locks to see what each part of them is for: the swap that claims a lock, interrupts kept off, a change seen whole, a lock to hold while waiting, the channel of a wakeup, one order of locks, and the pipe\u2019s lock.',
+    lessons: [lockOwner, lockNesting, lockWhole, lockSleep, lockChannel, lockOrder, lockPipe],
+    task: locksTask,
   }],
 };
 
