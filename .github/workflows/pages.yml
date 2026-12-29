@@ -27,6 +27,8 @@ jobs:
           node --version
       - name: The runtime, from public source
         run: sh tools/runtime-assets.sh
+      - name: The host at the other end of the network card's wire
+        run: node tests/network.mjs
       - name: The site
         run: node build.mjs
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -56,9 +58,9 @@ jobs:
         run: |
           set -eu
           base=https://snowch-labs.github.io/xv6-lab/
-          for path in '' processes/fork/ calls/task/ projects/pipeline/ app/lesson.mjs app/lab.mjs app/project.mjs runtime/v0.0.9/frame.html runtime/v0.0.9/NOTICE.html \
-              runtime/v0.0.9/tcc.wasm runtime/v0.0.9/kernel.bin runtime/v0.0.9/fs.bin runtime/v0.0.9/tcc-source.tar.gz \
-              runtime/v0.0.9/kernel-sources.json runtime/v0.0.9/kernel-objects.tar runtime/v0.0.9/kernel-lab.mjs runtime/v0.0.9/kernel-lines.mjs; do
+          for path in '' processes/fork/ calls/task/ projects/pipeline/ app/lesson.mjs app/lab.mjs app/project.mjs runtime/v0.0.10/frame.html runtime/v0.0.10/NOTICE.html \
+              runtime/v0.0.10/tcc.wasm runtime/v0.0.10/kernel.bin runtime/v0.0.10/fs.bin runtime/v0.0.10/tcc-source.tar.gz \
+              runtime/v0.0.10/kernel-sources.json runtime/v0.0.10/kernel-objects.tar runtime/v0.0.10/kernel-lab.mjs runtime/v0.0.10/kernel-lines.mjs runtime/v0.0.10/network.mjs; do
             for try in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "$base$path") && [ "$code" = 200 ] && break
               sleep 10

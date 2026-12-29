@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index 328f9c6..2b5a00a 100644
+index 328f9c6..0351bf0 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -11,6 +11,7 @@ OBJS = \
@@ -10,7 +10,19 @@ index 328f9c6..2b5a00a 100644
    $K/vm.o \
    $K/proc.o \
    $K/swtch.o \
-@@ -56,8 +57,10 @@ LD = $(TOOLPREFIX)ld
+@@ -28,7 +29,10 @@ OBJS = \
+   $K/sysfile.o \
+   $K/kernelvec.o \
+   $K/plic.o \
+-  $K/virtio_disk.o
++  $K/virtio_disk.o \
++  $K/pci.o \
++  $K/e1000.o \
++  $K/net.o
+ 
+ # riscv64-unknown-elf- or riscv64-linux-gnu-
+ # perhaps in /opt/riscv/bin
+@@ -56,8 +60,10 @@ LD = $(TOOLPREFIX)ld
  OBJCOPY = $(TOOLPREFIX)objcopy
  OBJDUMP = $(TOOLPREFIX)objdump
  
@@ -22,7 +34,7 @@ index 328f9c6..2b5a00a 100644
  CFLAGS += -mcmodel=medany
  CFLAGS += -ffreestanding -fno-common -nostdlib -mno-relax
  CFLAGS += -I.
-@@ -71,6 +74,8 @@ ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]nopie'),)
+@@ -71,6 +77,8 @@ ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]nopie'),)
  CFLAGS += -fno-pie -nopie
  endif
  
@@ -31,7 +43,7 @@ index 328f9c6..2b5a00a 100644
  LDFLAGS = -z max-page-size=4096
  
  $K/kernel: $(OBJS) $K/kernel.ld $U/initcode
-@@ -116,6 +121,8 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
+@@ -116,6 +124,8 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
  .PRECIOUS: %.o
  
  UPROGS=\
@@ -40,7 +52,7 @@ index 328f9c6..2b5a00a 100644
  	$U/_cat\
  	$U/_echo\
  	$U/_forktest\
-@@ -132,6 +139,7 @@ UPROGS=\
+@@ -132,6 +142,7 @@ UPROGS=\
  	$U/_grind\
  	$U/_wc\
  	$U/_zombie\
@@ -48,7 +60,7 @@ index 328f9c6..2b5a00a 100644
  
  fs.img: mkfs/mkfs README $(UPROGS)
  	mkfs/mkfs fs.img README $(UPROGS)
-@@ -170,3 +178,7 @@ qemu-gdb: $K/kernel .gdbinit fs.img
+@@ -170,3 +181,7 @@ qemu-gdb: $K/kernel .gdbinit fs.img
  	@echo "*** Now run 'gdb' in another window." 1>&2
  	$(QEMU) $(QEMUOPTS) -S $(QEMUGDB)
  
@@ -56,6 +68,266 @@ index 328f9c6..2b5a00a 100644
 +# Browser workbench base: immutable xv6 user library plus an incremental-link slot.
 +$U/_workbench: $U/workbench.o $U/workbench-slot.o $(ULIB)
 +	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $@ $^
+diff --git a/kernel/defs.h b/kernel/defs.h
+index 41098f4..67f1785 100644
+--- a/kernel/defs.h
++++ b/kernel/defs.h
+@@ -183,5 +183,17 @@ void            virtio_disk_init(void);
+ void            virtio_disk_rw(struct buf *, int);
+ void            virtio_disk_intr(void);
+ 
++// pci.c
++void            pci_init(void);
++
++// e1000.c
++void            e1000_init(uint32 *);
++int             e1000_transmit(char *, int);
++void            e1000_intr(void);
++
++// net.c
++void            net_init(uint8 *);
++void            net_rx(char *, int);
++
+ // number of elements in fixed-size array
+ #define NELEM(x) (sizeof(x)/sizeof((x)[0]))
+diff --git a/kernel/e1000.c b/kernel/e1000.c
+new file mode 100644
+index 0000000..842556f
+--- /dev/null
++++ b/kernel/e1000.c
+@@ -0,0 +1,149 @@
++// A driver for the Intel 82540EM network card ("E1000").
++// The card sends and receives frames through two rings of descriptors in memory.
++// Each descriptor names a buffer. The driver and the card take turns along a ring:
++// the driver moves a ring's tail (TDT, RDT), and the card moves its head (TDH, RDH).
++
++#include "types.h"
++#include "param.h"
++#include "memlayout.h"
++#include "riscv.h"
++#include "spinlock.h"
++#include "proc.h"
++#include "defs.h"
++#include "e1000_dev.h"
++
++#define TX_RING_SIZE 16
++#define RX_RING_SIZE 16
++#define BUFSZ 2048
++
++static struct tx_desc tx_ring[TX_RING_SIZE] __attribute__((aligned(16)));
++static char tx_bufs[TX_RING_SIZE][BUFSZ];
++static struct rx_desc rx_ring[RX_RING_SIZE] __attribute__((aligned(16)));
++static char rx_bufs[RX_RING_SIZE][BUFSZ];
++
++// The card's registers; pci_init() maps them.
++static volatile uint32 *regs;
++
++struct spinlock e1000_lock;
++
++// Sets up the card: its rings, its hardware address, and its interrupt.
++// pci_init() calls it, with the address of the registers.
++void
++e1000_init(uint32 *xregs)
++{
++  int i;
++
++  initlock(&e1000_lock, "e1000");
++
++  regs = xregs;
++
++  // Reset the card, with its interrupts off.
++  regs[E1000_IMC] = 0xffffffff;
++  regs[E1000_CTL] |= E1000_CTL_RST;
++  regs[E1000_IMC] = 0xffffffff;
++  __sync_synchronize();
++
++  // The transmit ring: every descriptor is done, so the driver may fill it.
++  memset(tx_ring, 0, sizeof(tx_ring));
++  for(i = 0; i < TX_RING_SIZE; i++){
++    tx_ring[i].addr = (uint64) tx_bufs[i];
++    tx_ring[i].status = E1000_TXD_STAT_DD;
++  }
++  regs[E1000_TDBAL] = (uint64) tx_ring;
++  regs[E1000_TDBAH] = (uint64) tx_ring >> 32;
++  regs[E1000_TDLEN] = sizeof(tx_ring);
++  regs[E1000_TDH] = regs[E1000_TDT] = 0;
++
++  // The receive ring: the card may fill every descriptor but the one at the tail.
++  memset(rx_ring, 0, sizeof(rx_ring));
++  for(i = 0; i < RX_RING_SIZE; i++)
++    rx_ring[i].addr = (uint64) rx_bufs[i];
++  regs[E1000_RDBAL] = (uint64) rx_ring;
++  regs[E1000_RDBAH] = (uint64) rx_ring >> 32;
++  regs[E1000_RDLEN] = sizeof(rx_ring);
++  regs[E1000_RDH] = 0;
++  regs[E1000_RDT] = RX_RING_SIZE - 1;
++
++  // The card's hardware address, which it loaded from its EEPROM into receive address 0.
++  uint8 mac[6];
++  uint32 low = regs[E1000_RA], high = regs[E1000_RA+1];
++  for(i = 0; i < 4; i++)
++    mac[i] = low >> (8*i);
++  mac[4] = high;
++  mac[5] = high >> 8;
++  net_init(mac);
++
++  // No multicast.
++  for(i = 0; i < 4096/32; i++)
++    regs[E1000_MTA + i] = 0;
++
++  // Transmitter and receiver on.
++  regs[E1000_TCTL] = E1000_TCTL_EN | E1000_TCTL_PSP |
++    (0x10 << E1000_TCTL_CT_SHIFT) | (0x40 << E1000_TCTL_COLD_SHIFT);
++  regs[E1000_TIPG] = 10 | (8<<10) | (6<<20);
++  regs[E1000_RCTL] = E1000_RCTL_EN | E1000_RCTL_BAM | E1000_RCTL_SZ_2048 | E1000_RCTL_SECRC;
++
++  // An interrupt for each frame received, at once.
++  regs[E1000_RDTR] = 0;
++  regs[E1000_RADV] = 0;
++  regs[E1000_IMS] = E1000_ICR_RXT0;
++}
++
++// Sends a frame of len bytes. The bytes are copied, so buf may be used again.
++// Returns 0, or -1 when the ring is full or the frame is too long.
++int
++e1000_transmit(char *buf, int len)
++{
++  if(len <= 0 || len > BUFSZ)
++    return -1;
++
++  acquire(&e1000_lock);
++
++  // The card has not yet sent the frame of the next descriptor: the ring is full.
++  int i = regs[E1000_TDT];
++  if((tx_ring[i].status & E1000_TXD_STAT_DD) == 0){
++    release(&e1000_lock);
++    return -1;
++  }
++
++  memmove(tx_bufs[i], buf, len);
++  tx_ring[i].length = len;
++  tx_ring[i].cmd = E1000_TXD_CMD_EOP | E1000_TXD_CMD_RS;
++  tx_ring[i].status = 0;
++  __sync_synchronize();
++
++  // Moving the tail gives the descriptor to the card.
++  regs[E1000_TDT] = (i + 1) % TX_RING_SIZE;
++
++  release(&e1000_lock);
++  return 0;
++}
++
++// Takes each frame that the card received, and gives its descriptor back.
++// Only the interrupt calls it, so it needs no lock: the PLIC does not give
++// the card's interrupt to a second CPU before the first completes it.
++static void
++e1000_recv(void)
++{
++  while(1){
++    // The descriptor after the tail is the next that the card fills.
++    int i = (regs[E1000_RDT] + 1) % RX_RING_SIZE;
++    if((rx_ring[i].status & E1000_RXD_STAT_DD) == 0)
++      break;
++
++    net_rx(rx_bufs[i], rx_ring[i].length);
++
++    rx_ring[i].status = 0;
++    __sync_synchronize();
++    regs[E1000_RDT] = i;
++  }
++}
++
++void
++e1000_intr(void)
++{
++  // Clear the causes, so that the card can interrupt again.
++  regs[E1000_ICR] = 0xffffffff;
++
++  e1000_recv();
++}
+diff --git a/kernel/e1000_dev.h b/kernel/e1000_dev.h
+new file mode 100644
+index 0000000..a7ff437
+--- /dev/null
++++ b/kernel/e1000_dev.h
+@@ -0,0 +1,77 @@
++// The registers and descriptors of the Intel 82540EM network card ("E1000"), as the
++// "PCI/PCI-X Family of Gigabit Ethernet Controllers Software Developer's Manual" names
++// them. Registers are 32 bits wide; these are their byte offsets in BAR0, divided by 4,
++// so that they index a uint32 array of the registers.
++
++#define E1000_CTL      (0x00000/4)  // device control
++#define E1000_STATUS   (0x00008/4)  // device status: bit 1 is "link up"
++#define E1000_ICR      (0x000C0/4)  // interrupt cause: reading it clears it
++#define E1000_IMS      (0x000D0/4)  // interrupt mask set: which causes interrupt
++#define E1000_IMC      (0x000D8/4)  // interrupt mask clear
++#define E1000_RCTL     (0x00100/4)  // receive control
++#define E1000_TCTL     (0x00400/4)  // transmit control
++#define E1000_TIPG     (0x00410/4)  // transmit inter-packet gap
++#define E1000_RDBAL    (0x02800/4)  // receive ring: base address, low and high
++#define E1000_RDBAH    (0x02804/4)
++#define E1000_RDLEN    (0x02808/4)  // receive ring: length in bytes
++#define E1000_RDH      (0x02810/4)  // receive ring: head (the card's)
++#define E1000_RDT      (0x02818/4)  // receive ring: tail (the driver's)
++#define E1000_RDTR     (0x02820/4)  // receive delay timer
++#define E1000_RADV     (0x0282C/4)  // receive interrupt absolute delay timer
++#define E1000_TDBAL    (0x03800/4)  // transmit ring: base address, low and high
++#define E1000_TDBAH    (0x03804/4)
++#define E1000_TDLEN    (0x03808/4)  // transmit ring: length in bytes
++#define E1000_TDH      (0x03810/4)  // transmit ring: head (the card's)
++#define E1000_TDT      (0x03818/4)  // transmit ring: tail (the driver's)
++#define E1000_MTA      (0x05200/4)  // multicast table array: 128 registers
++#define E1000_RA       (0x05400/4)  // receive address 0, low and high: the card's own
++
++// Device control
++#define E1000_CTL_RST    0x04000000  // reset the card
++
++// Transmit control
++#define E1000_TCTL_EN    0x00000002  // transmitter on
++#define E1000_TCTL_PSP   0x00000008  // pad short packets
++#define E1000_TCTL_CT_SHIFT    4     // collision threshold
++#define E1000_TCTL_COLD_SHIFT  12    // collision distance
++
++// Receive control
++#define E1000_RCTL_EN    0x00000002  // receiver on
++#define E1000_RCTL_BAM   0x00008000  // take broadcast frames
++#define E1000_RCTL_SZ_2048 0x00000000  // buffers of 2048 bytes
++#define E1000_RCTL_SECRC 0x04000000  // strip the Ethernet CRC
++
++// Interrupt causes
++#define E1000_ICR_TXDW   0x00000001  // a transmit descriptor was written back
++#define E1000_ICR_RXT0   0x00000080  // a frame was received
++
++// Receive address high: the address is valid
++#define E1000_RAH_AV     0x80000000
++
++// A transmit descriptor, in the legacy format.
++#define E1000_TXD_CMD_EOP  0x01  // the end of a frame
++#define E1000_TXD_CMD_RS   0x08  // report status: set DD when sent
++#define E1000_TXD_STAT_DD  0x01  // descriptor done
++struct tx_desc
++{
++  uint64 addr;    // where the bytes are
++  uint16 length;  // how many
++  uint8 cso;
++  uint8 cmd;
++  uint8 status;
++  uint8 css;
++  uint16 special;
++};
++
++// A receive descriptor.
++#define E1000_RXD_STAT_DD  0x01  // descriptor done: the card wrote a frame here
++#define E1000_RXD_STAT_EOP 0x02  // the end of a frame
++struct rx_desc
++{
++  uint64 addr;    // where the card writes the frame
++  uint16 length;  // how many bytes it wrote
++  uint16 csum;
++  uint8 status;
++  uint8 errors;
++  uint16 special;
++};
 diff --git a/kernel/kernel.ld b/kernel/kernel.ld
 index ee04f22..b0bb290 100644
 --- a/kernel/kernel.ld
@@ -83,11 +355,45 @@ index ee04f22..b0bb290 100644
    }
  
    .bss : {
+diff --git a/kernel/main.c b/kernel/main.c
+index 5d7ad49..eddcc86 100644
+--- a/kernel/main.c
++++ b/kernel/main.c
+@@ -28,6 +28,7 @@ main()
+     iinit();         // inode cache
+     fileinit();      // file table
+     virtio_disk_init(); // emulated hard disk
++    pci_init();      // network card
+     userinit();      // first user process
+     __sync_synchronize();
+     started = 1;
 diff --git a/kernel/memlayout.h b/kernel/memlayout.h
-index 776f98c..c8748d2 100644
+index 776f98c..f435ddd 100644
 --- a/kernel/memlayout.h
 +++ b/kernel/memlayout.h
-@@ -45,7 +45,7 @@
+@@ -8,6 +8,8 @@
+ // 0C000000 -- PLIC
+ // 10000000 -- uart0 
+ // 10001000 -- virtio disk 
++// 30000000 -- PCI configuration space (ECAM)
++// 40000000 -- the network card's registers, where pci_init() puts them
+ // 80000000 -- boot ROM jumps here in machine mode
+ //             -kernel loads the kernel here
+ // unused RAM after 80000000.
+@@ -25,6 +27,12 @@
+ #define VIRTIO0 0x10001000
+ #define VIRTIO0_IRQ 1
+ 
++// PCI configuration space, and where pci_init() puts the network card's
++// registers. qemu's virt machine wires PCI device 1's interrupt to IRQ 33.
++#define PCIE_ECAM 0x30000000L
++#define E1000_REGS 0x40000000L
++#define E1000_IRQ 33
++
+ // core local interruptor (CLINT), which contains the timer.
+ #define CLINT 0x2000000L
+ #define CLINT_MTIMECMP(hartid) (CLINT + 0x4000 + 8*(hartid))
+@@ -45,7 +53,7 @@
  // for use by the kernel and user pages
  // from physical address 0x80000000 to PHYSTOP.
  #define KERNBASE 0x80000000L
@@ -96,6 +402,310 @@ index 776f98c..c8748d2 100644
  
  // map the trampoline page to the highest address,
  // in both user and kernel space.
+diff --git a/kernel/net.c b/kernel/net.c
+new file mode 100644
+index 0000000..dd7b2f8
+--- /dev/null
++++ b/kernel/net.c
+@@ -0,0 +1,139 @@
++// The network above the card: this kernel tells another machine its hardware
++// address when asked (ARP), and answers a ping (an ICMP echo request).
++// The other machine is the host at 10.0.2.2; this one is 10.0.2.15.
++
++#include "types.h"
++#include "param.h"
++#include "memlayout.h"
++#include "riscv.h"
++#include "spinlock.h"
++#include "proc.h"
++#include "defs.h"
++#include "net.h"
++
++static uint8 local_mac[ETHADDR_LEN];  // the card's hardware address
++static uint32 local_ip = MAKE_IP_ADDR(10, 0, 2, 15);
++
++// e1000_init() gives the card's hardware address.
++void
++net_init(uint8 *mac)
++{
++  memmove(local_mac, mac, ETHADDR_LEN);
++}
++
++// The Internet checksum (RFC 1071): the ones' complement of the
++// ones' complement sum of the 16-bit words.
++static uint16
++in_cksum(const uint8 *addr, int len)
++{
++  uint32 sum = 0;
++
++  while(len > 1){
++    sum += (addr[0] << 8) | addr[1];
++    addr += 2;
++    len -= 2;
++  }
++  if(len == 1)
++    sum += addr[0] << 8;
++
++  while(sum >> 16)
++    sum = (sum & 0xffff) + (sum >> 16);
++
++  return htons(~sum & 0xffff);
++}
++
++// Sends a frame back to where `eth` came from, from this card.
++static void
++reply(struct eth *eth, int len)
++{
++  memmove(eth->dhost, eth->shost, ETHADDR_LEN);
++  memmove(eth->shost, local_mac, ETHADDR_LEN);
++  e1000_transmit((char *)eth, len);
++}
++
++// Who has this machine's IP address? Answer with its hardware address.
++static void
++arp_rx(struct eth *eth, int len)
++{
++  struct arp *arp = (struct arp *)(eth + 1);
++
++  if(len < sizeof(struct eth) + sizeof(struct arp))
++    return;
++  if(ntohs(arp->hrd) != ARP_HRD_ETHER || ntohs(arp->pro) != ETHTYPE_IP ||
++     arp->hln != ETHADDR_LEN || arp->pln != 4)
++    return;
++  if(ntohs(arp->op) != ARP_OP_REQUEST || ntohl(arp->tip) != local_ip)
++    return;
++
++  // The reply goes to the sender, and says: local_ip is at local_mac.
++  arp->op = htons(ARP_OP_REPLY);
++  memmove(arp->tha, arp->sha, ETHADDR_LEN);
++  arp->tip = arp->sip;
++  memmove(arp->sha, local_mac, ETHADDR_LEN);
++  arp->sip = htonl(local_ip);
++  reply(eth, len);
++}
++
++// An echo request gets an echo reply, with the same id, sequence number and data.
++static void
++icmp_rx(struct eth *eth, struct ip *ip, int len)
++{
++  int hlen = (ip->ip_vhl & 0xf) * 4;
++  int n = ntohs(ip->ip_len) - hlen;  // the ICMP message's length
++  struct icmp *icmp = (struct icmp *)((uint8 *)ip + hlen);
++
++  if(n < sizeof(struct icmp) || icmp->type != ICMP_ECHOREQUEST)
++    return;
++  if(in_cksum((uint8 *)icmp, n) != 0)
++    return;
++
++  icmp->type = ICMP_ECHOREPLY;
++  icmp->sum = 0;
++  icmp->sum = in_cksum((uint8 *)icmp, n);
++
++  uint32 from = ip->ip_src;
++  ip->ip_src = ip->ip_dst;
++  ip->ip_dst = from;
++  ip->ip_ttl = 64;
++  ip->ip_sum = 0;
++  ip->ip_sum = in_cksum((uint8 *)ip, hlen);
++
++  reply(eth, len);
++}
++
++static void
++ip_rx(struct eth *eth, int len)
++{
++  struct ip *ip = (struct ip *)(eth + 1);
++
++  if(len < sizeof(struct eth) + sizeof(struct ip))
++    return;
++  int hlen = (ip->ip_vhl & 0xf) * 4;
++  if((ip->ip_vhl >> 4) != 4 || hlen < sizeof(struct ip))
++    return;
++  if(ntohs(ip->ip_len) < hlen || sizeof(struct eth) + ntohs(ip->ip_len) > len)
++    return;
++  if(in_cksum((uint8 *)ip, hlen) != 0 || ntohl(ip->ip_dst) != local_ip)
++    return;
++  // Only whole packets: not a fragment.
++  if(ntohs(ip->ip_off) & 0x3fff)
++    return;
++
++  if(ip->ip_p == IPPROTO_ICMP)
++    icmp_rx(eth, ip, sizeof(struct eth) + ntohs(ip->ip_len));
++}
++
++// The card received a frame of len bytes. It may be changed, and is not kept.
++void
++net_rx(char *buf, int len)
++{
++  struct eth *eth = (struct eth *)buf;
++
++  if(len < sizeof(struct eth))
++    return;
++
++  if(ntohs(eth->type) == ETHTYPE_ARP)
++    arp_rx(eth, len);
++  else if(ntohs(eth->type) == ETHTYPE_IP)
++    ip_rx(eth, len);
++}
+diff --git a/kernel/net.h b/kernel/net.h
+new file mode 100644
+index 0000000..3bb9d35
+--- /dev/null
++++ b/kernel/net.h
+@@ -0,0 +1,81 @@
++// The network: Ethernet frames, with ARP, or IP and ICMP in them.
++// Every field of more than one byte is in network byte order (big-endian).
++
++#define ETHADDR_LEN 6
++
++// An Ethernet header.
++struct eth {
++  uint8  dhost[ETHADDR_LEN];  // to
++  uint8  shost[ETHADDR_LEN];  // from
++  uint16 type;
++} __attribute__((packed));
++
++#define ETHTYPE_IP  0x0800
++#define ETHTYPE_ARP 0x0806
++
++// An ARP message, for IPv4 over Ethernet.
++struct arp {
++  uint16 hrd;  // hardware: 1 for Ethernet
++  uint16 pro;  // protocol: ETHTYPE_IP
++  uint8  hln;  // 6
++  uint8  pln;  // 4
++  uint16 op;
++  uint8  sha[ETHADDR_LEN];  // sender's hardware address
++  uint32 sip;               // sender's IP address
++  uint8  tha[ETHADDR_LEN];  // target's hardware address
++  uint32 tip;               // target's IP address
++} __attribute__((packed));
++
++#define ARP_HRD_ETHER 1
++#define ARP_OP_REQUEST 1  // who has tip? tell sip
++#define ARP_OP_REPLY   2  // sip is at sha
++
++// An IPv4 header, without options.
++struct ip {
++  uint8  ip_vhl;  // version << 4 | header length in 32-bit words
++  uint8  ip_tos;
++  uint16 ip_len;  // the whole packet, in bytes
++  uint16 ip_id;
++  uint16 ip_off;
++  uint8  ip_ttl;
++  uint8  ip_p;    // protocol
++  uint16 ip_sum;  // checksum of the header
++  uint32 ip_src, ip_dst;
++} __attribute__((packed));
++
++#define IPPROTO_ICMP 1
++#define IPPROTO_UDP  17
++
++#define MAKE_IP_ADDR(a, b, c, d) \
++  (((uint32)(a) << 24) | ((uint32)(b) << 16) | ((uint32)(c) << 8) | (uint32)(d))
++
++// An ICMP header, as an echo request or reply has it.
++struct icmp {
++  uint8  type;
++  uint8  code;
++  uint16 sum;  // checksum of the ICMP message
++  uint16 id;
++  uint16 seq;
++} __attribute__((packed));
++
++#define ICMP_ECHOREPLY   0
++#define ICMP_ECHOREQUEST 8
++
++static inline uint16 bswaps(uint16 val)
++{
++  return (((val & 0x00ffU) << 8) |
++          ((val & 0xff00U) >> 8));
++}
++
++static inline uint32 bswapl(uint32 val)
++{
++  return (((val & 0x000000ffUL) << 24) |
++          ((val & 0x0000ff00UL) << 8) |
++          ((val & 0x00ff0000UL) >> 8) |
++          ((val & 0xff000000UL) >> 24));
++}
++
++#define ntohs bswaps
++#define ntohl bswapl
++#define htons bswaps
++#define htonl bswapl
+diff --git a/kernel/pci.c b/kernel/pci.c
+new file mode 100644
+index 0000000..9752dd9
+--- /dev/null
++++ b/kernel/pci.c
+@@ -0,0 +1,32 @@
++// The PCI bus, as qemu's virt machine has it: the configuration space of
++// each device is at PCIE_ECAM + (bus << 20) + (device << 15) + (function << 12).
++
++#include "types.h"
++#include "param.h"
++#include "memlayout.h"
++#include "riscv.h"
++#include "defs.h"
++
++// Finds the network card on bus 0, puts its registers at E1000_REGS, and starts its driver.
++void
++pci_init(void)
++{
++  for(int dev = 0; dev < 32; dev++){
++    volatile uint32 *config = (volatile uint32 *)(PCIE_ECAM + (dev << 15));
++
++    // The first register holds the device's number and its vendor's: 82540EM, Intel.
++    if(config[0] != 0x100e8086)
++      continue;
++
++    // BAR0 says where the card's registers are in physical memory.
++    config[4] = E1000_REGS;
++    __sync_synchronize();
++
++    // Command register: answer at those addresses (memory), and use memory (bus master).
++    config[1] = (1 << 1) | (1 << 2);
++    __sync_synchronize();
++
++    e1000_init((uint32 *)E1000_REGS);
++    return;
++  }
++}
+diff --git a/kernel/plic.c b/kernel/plic.c
+index 5acba39..6856b6e 100644
+--- a/kernel/plic.c
++++ b/kernel/plic.c
+@@ -14,6 +14,7 @@ plicinit(void)
+   // set desired IRQ priorities non-zero (otherwise disabled).
+   *(uint32*)(PLIC + UART0_IRQ*4) = 1;
+   *(uint32*)(PLIC + VIRTIO0_IRQ*4) = 1;
++  *(uint32*)(PLIC + E1000_IRQ*4) = 1;
+ }
+ 
+ void
+@@ -23,6 +24,8 @@ plicinithart(void)
+   
+   // set uart's enable bit for this hart's S-mode. 
+   *(uint32*)PLIC_SENABLE(hart)= (1 << UART0_IRQ) | (1 << VIRTIO0_IRQ);
++  // and the network card's: IRQs 32 to 63 have the next word.
++  *(uint32*)(PLIC_SENABLE(hart) + 4) = 1 << (E1000_IRQ - 32);
+ 
+   // set this hart's S-mode priority threshold to 0.
+   *(uint32*)PLIC_SPRIORITY(hart) = 0;
+diff --git a/kernel/trap.c b/kernel/trap.c
+index a63249e..0f74d69 100644
+--- a/kernel/trap.c
++++ b/kernel/trap.c
+@@ -189,6 +189,8 @@ devintr()
+       uartintr();
+     } else if(irq == VIRTIO0_IRQ){
+       virtio_disk_intr();
++    } else if(irq == E1000_IRQ){
++      e1000_intr();
+     } else if(irq){
+       printf("unexpected interrupt irq=%d\n", irq);
+     }
 diff --git a/kernel/virtio_disk.c b/kernel/virtio_disk.c
 index cca44cb..5792a0f 100644
 --- a/kernel/virtio_disk.c
@@ -112,6 +722,21 @@ index cca44cb..5792a0f 100644
 +{
 +  return disk.desc;
 +}
+diff --git a/kernel/vm.c b/kernel/vm.c
+index b47f111..6ac567f 100644
+--- a/kernel/vm.c
++++ b/kernel/vm.c
+@@ -30,6 +30,10 @@ kvmmake(void)
+   // virtio mmio disk interface
+   kvmmap(kpgtbl, VIRTIO0, VIRTIO0, PGSIZE, PTE_R | PTE_W);
+ 
++  // PCI configuration space of bus 0, and the network card's registers
++  kvmmap(kpgtbl, PCIE_ECAM, PCIE_ECAM, 0x100000, PTE_R | PTE_W);
++  kvmmap(kpgtbl, E1000_REGS, E1000_REGS, 0x20000, PTE_R | PTE_W);
++
+   // PLIC
+   kvmmap(kpgtbl, PLIC, PLIC, 0x400000, PTE_R | PTE_W);
+ 
 diff --git a/kernel/workbench.c b/kernel/workbench.c
 new file mode 100644
 index 0000000..5ec06da
@@ -215,7 +840,7 @@ index 0000000..44da43d
 +}
 diff --git a/user/workbench-slot.S b/user/workbench-slot.S
 new file mode 100644
-index 0000000..6689930
+index 0000000..8165534
 --- /dev/null
 +++ b/user/workbench-slot.S
 @@ -0,0 +1,8 @@

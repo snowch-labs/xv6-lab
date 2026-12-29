@@ -14,7 +14,7 @@
 #   kernel labs the kernel's sources (kernel-sources.json) and objects (kernel-objects.tar).
 # - The emulator (MIT): takahirox/riscv-rust at 8ee69d7 with tools/emulator/riscv-rust.patch
 #   (four corrections, a way to read zero bytes of output, a count of the cycles that a run to a
-#   breakpoint took, and the Cargo lockfile; its
+#   breakpoint took, a network card: an Intel 82540EM on a PCI bus, and the Cargo lockfile; its
 #   tests run first). riscv_emu_rust_wasm*, and its source.
 # - The C compiler (LGPL-2.1-or-later): TinyCC, from compiler/build.sh.
 # Every file has an extension that says what it is, because a host serves a file by its extension.
@@ -85,7 +85,7 @@ echo 'CFLAGS += -fno-merge-constants' >> "$work/linkcheck/Makefile"
 make -s -C "$work/linkcheck" TOOLPREFIX=riscv64-linux-gnu- kernel/kernel >/dev/null
 sed 's|^  PROVIDE(end = .);|&\n  /DISCARD/ : { *(.eh_frame) }|' "$work/linkcheck/kernel/kernel.ld" > "$work/linkcheck/noeh.ld"
 (cd "$work/linkcheck" && riscv64-linux-gnu-ld -z max-page-size=4096 -T noeh.ld -o gnu-image \
-  $(sed -n '/^OBJS/,/^$/p' Makefile | grep -o '[a-z_]*\.o' | sed 's|^|kernel/|'))
+  $(sed -n '/^OBJS/,/^$/p' Makefile | grep -o '[a-z0-9_]*\.o' | sed 's|^|kernel/|'))
 node "$here/tests/kernel-link.mjs" "$work/linkcheck" "$work/linkcheck/gnu-image"
 
 echo "== emulator"

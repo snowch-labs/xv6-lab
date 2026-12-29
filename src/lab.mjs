@@ -105,7 +105,9 @@ answerButton.addEventListener('click', () => { record.shown = true; save(); draw
 function console_(lines) { output.textContent = lines; output.scrollTop = output.scrollHeight; }
 function transcript(reply) {
   const parts = [reply.boot?.out ?? ''];
-  for (const run of reply.transcript ?? []) parts.push(`$ ${run.command}\n${run.out}`);
+  // A step of the host at the other end of the network card's wire is not a shell command: it shows
+  // what the host did, the frames on the wire, and what xv6 printed meanwhile.
+  for (const run of reply.transcript ?? []) parts.push(run.step ? `[host] ${run.command}\n${run.out}${run.console ?? ''}` : `$ ${run.command}\n${run.out}`);
   return parts.join('');
 }
 async function build() {
