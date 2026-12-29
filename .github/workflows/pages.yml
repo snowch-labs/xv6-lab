@@ -76,7 +76,7 @@ jobs:
         run: |
           set -eu
           base=https://snowch-labs.github.io/xv6-lab/
-          for path in '' processes/fork/ calls/task/ projects/starter/ projects/pipeline/ app/lesson.mjs app/lab.mjs app/project.mjs runtime/v0.0.10/frame.html runtime/v0.0.10/NOTICE.html \
+          for path in '' processes/fork/ calls/task/ projects/starter/ projects/pipeline/ projects/watch/ app/lesson.mjs app/lab.mjs app/project.mjs app/kernel-project.mjs runtime/v0.0.10/frame.html runtime/v0.0.10/NOTICE.html \
               runtime/v0.0.10/tcc.wasm runtime/v0.0.10/kernel.bin runtime/v0.0.10/fs.bin runtime/v0.0.10/tcc-source.tar.gz \
               runtime/v0.0.10/kernel-sources.json runtime/v0.0.10/kernel-objects.tar runtime/v0.0.10/kernel-lab.mjs runtime/v0.0.10/kernel-lines.mjs runtime/v0.0.10/network.mjs; do
             for try in 1 2 3 4 5 6; do

@@ -29,7 +29,8 @@ It breaks the answer in many small ways, runs each program on the real kernel, a
 hint that each one gets. The breaks that every lesson gets are in the script, and a lesson's own
 are in `tests/breaks/`. A person reads the report: every hint must be true. A chapter task that
 changes the kernel has `tests/break-lab.mjs`, and a project `tests/break-project.mjs`, with the
-address of its page (`.../projects/pipeline/`).
+address of its page (`.../projects/pipeline/`). A kernel project, such as `.../projects/watch/`, goes
+through the same script: it builds and boots each broken kernel, step by step.
 
 To check the course without a connection (it builds the site itself, and needs the runtime's
 files):
