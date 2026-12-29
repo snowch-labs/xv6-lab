@@ -5,7 +5,7 @@
 // lab-check.mjs, with its own programs, commands, output and hints. Without a runtime the page
 // stays as it is: the steps, all open, and the files as the project gives them.
 import {available, mountMachineLine, mountRunner, work} from './machine.mjs';
-import {labVerdict} from './lab-check.mjs';
+import {labVerdict, marked} from './lab-check.mjs';
 import {TRIES} from './answer.mjs';
 import {forget, key, read, write} from './records.mjs';
 import {feedback, fitBox} from './workbench.mjs';
@@ -188,9 +188,13 @@ function startAgain() {
 }
 
 // ---- Build, boot and check ----------------------------------------------------------------------
+// A reboot shows the power going off and coming back, in the page's own words, as a chapter task's
+// Output does (lab.mjs, lab-check.mjs).
 function transcript(reply) {
-  return [reply.boot?.out ?? '', ...(reply.transcript ?? []).map(run => `$ ${run.command}\n${run.out}`)].join('');
+  return [reply.boot?.out ?? '', ...(reply.transcript ?? []).map(run => run.reboot ? marked(run) : `$ ${run.command}\n${marked(run)}`)].join('');
 }
+// The commands, as the status line names them: a command that the power cuts short by its line.
+const named = command => typeof command === 'string' ? command : 'line' in command ? command.line : 'a reboot';
 async function build() {
   if (busy) return;
   if (news()) enter();
@@ -211,7 +215,7 @@ async function build() {
     const verdict = labVerdict(lab, reply, built);
     output.textContent = reply.ok ? transcript(reply) : reply.out;
     output.scrollTop = output.scrollHeight;
-    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.join(', ')}.` : 'The build stopped.';
+    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(named).join(', ')}.` : 'The build stopped.';
     const head = verdict.pass ? (record.stage === last ? 'Your kernel is right.' : `Step ${record.stage + 1} done.`) : verdict.head;
     feedback(hint, verdict.pass, head, verdict.text, verdict.expect);
     hint.hidden = false;
