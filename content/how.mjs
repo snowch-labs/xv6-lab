@@ -27,5 +27,5 @@ export const HOW = {
     {title: 'What makes this possible in a browser?', text: 'WebAssembly does. It is a form of program that every modern browser can run, so you have nothing to install.',
       link: {name: 'The web page of WebAssembly', href: 'https://webassembly.org/'}},
   ],
-  work: 'Your programs run on your own device, and the course does not send them anywhere. Your work is kept in this browser.',
+  work: 'Your programs run on your own device, and the course does not send them anywhere. Your work is kept in this browser. Save the course in Settings, and every lesson works without a connection, programs too.',
 };

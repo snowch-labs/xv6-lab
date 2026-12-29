@@ -55,7 +55,7 @@ const course = {
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
   lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so is Chapter 7, the first optional chapter inside the kernel.',
-  facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
+  facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.

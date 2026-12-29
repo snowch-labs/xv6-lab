@@ -31,6 +31,17 @@ are in `tests/breaks/`. A person reads the report: every hint must be true. A ch
 changes the kernel has `tests/break-lab.mjs`, and a project `tests/break-project.mjs`, with the
 address of its page (`.../projects/pipeline/`).
 
+To check the course without a connection (it builds the site itself, and needs the runtime's
+files):
+
+```sh
+node tests/offline-browser.mjs
+```
+
+It saves the course in Settings, ends every connection, opens every page, and runs a program in
+a lesson from the saved copy. The build writes `course-files.json`, the list of every file that
+Settings saves: the lessons, and the runtime's files with them.
+
 ## The runtime
 
 The runtime runs the learner's program: TinyCC compiles it in the browser, and a RISC-V
