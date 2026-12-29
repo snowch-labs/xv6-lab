@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Every chapter of the course in order, by part, also the ones that are not written yet. Chapters 1
-// to 13, 15 and 17 are written. The rest is the plan of the course.
+// to 13, 15, 16 and 17 are written. The rest is the plan of the course.
 export const PLAN = [
   {title: 'Programs and processes', summary: 'Ask the kernel for work, make processes, and run other programs.', chapters: [
     {folder: 'calls', title: 'Programs ask the kernel', summary: 'Write with a system call, end a program, and check what a call gives back.'},
@@ -28,11 +28,11 @@ export const PLAN = [
     {folder: 'loading'},
   ]},
   // Kept small: a driver, ARP, answering a ping, then UDP. TCP is left out. It needs interrupts and
-  // locks, and a network card in the emulator, which the runtime does not have yet: a virtio-net
-  // device, built like the virtio disk, is a smaller job than an E1000, which needs a PCI bus. This
-  // part also needs C Foundry's "Structs" and "Bits and bytes", as parts 3 to 5 do (issue 21).
+  // locks. The emulator's network card, from runtime v0.0.10, is an E1000 on a PCI bus, as in MIT's
+  // net lab. This part also needs C Foundry's "Structs" and "Bits and bytes", as parts 3 to 5 do
+  // (issue 21).
   {title: 'The network', summary: 'What the kernel does when a program sends data to another machine: drive the network card, answer other machines, and carry short messages.', optional: true, chapters: [
-    {folder: 'network-card', title: 'A network card driver', summary: 'Send and receive frames with the card\u2019s buffers and its interrupts.'},
+    {folder: 'network-card'},
     {folder: 'ping'},
     {folder: 'udp', title: 'Short messages', summary: 'Let programs send and receive short messages, called UDP datagrams, through the kernel.'},
   ]},
