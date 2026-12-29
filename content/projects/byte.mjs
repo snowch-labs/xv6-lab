@@ -12,7 +12,8 @@ const c = body => `#include "kernel/types.h"
 
 ${body}`;
 
-// Step 2: 520 bytes, then `~`, through one pipe of 512 bytes: the place goes round.
+// Step 2: 520 bytes, then `~`, through one pipe of 512 bytes: the place goes round. The reader takes
+// 7 bytes at a time, so the read that takes the `~` does not start at place 0.
 const WRAP = c(`char b[521];
 
 int
@@ -25,7 +26,7 @@ main(void)
   if(fork() == 0){
     close(fds[1]);
     while((n = read(fds[0],
-           b, 521)) > 0)
+           b, 7)) > 0)
       t += n;
     printf("read %d\\n", t);
     exit(0);
@@ -55,15 +56,36 @@ main(void)
 }
 `);
 
+// Step 5: the `~` read back from the middle of a block: 1026 bytes, then 5, so the second read starts
+// at place 2 of the file's second block.
+const FAR = c(`char b[1031];
+
+int
+main(void)
+{
+  memset(b, 'a', 1030);
+  b[1030] = '~';
+  int fd = open("t",
+    O_CREATE|O_WRONLY);
+  write(fd, b, 1031);
+  close(fd);
+  fd = open("t", O_RDONLY);
+  read(fd, b, 1026);
+  read(fd, b, 5);
+  printf("%c\\n", b[4]);
+  exit(0);
+}
+`);
+
 // What each step shows, on the kernel of that step's answer: one entry for each command.
 const EXEC = 'exec: ~ at 0x0000000000003fe2';
-const OUT1 = [`${EXEC}\nhi~`, 'exec: ~ at 0x0000000000003fd2\nexec: ~ at 0x0000000000003fd3\nx ab~~'];
+const OUT1 = [`${EXEC}\nhi~`, 'exec: ~ at 0x0000000000003fe1\nexec: ~ at 0x0000000000003fd1\nexec: ~ at 0x0000000000003fd2\na~ b~~'];
 const OUT2 = [`${EXEC}\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nhi~`, 'pipe: pid 6 puts ~ at 8\npipe: pid 7 takes ~ from 8\nread 521'];
 const TRAIL = (a, b, block) => `${EXEC}\npipe: pid ${a} puts ~ at 2\npipe: pid ${b} takes ~ from 2\nfile: offset 2, block ${block}, byte 2`;
 const LOGGED = block => `\nlog: block ${block} to log block 4`, HOMED = block => `\nlog: log block 4 to block ${block}`;
 const OUT3 = [TRAIL(4, 5, 273), 'file: offset 1030, block 275, byte 6'];
 const OUT4 = [TRAIL(4, 5, 256) + LOGGED(256) + HOMED(256), TRAIL(7, 8, 257), '', '', TRAIL(5, 6, 257) + LOGGED(257), '', 'ok~'];
-const OUT5 = [TRAIL(4, 5, 256) + LOGGED(256) + HOMED(256), 'back: block 256, byte 2, cache\nhi~', '', 'back: block 256, byte 2, disk\nhi~', TRAIL(5, 6, 257) + LOGGED(257), '', 'back: block 257, byte 2, cache\nok~'];
+const OUT5 = [TRAIL(4, 5, 273) + LOGGED(273) + HOMED(273), 'back: block 273, byte 2, cache\nhi~', '', 'back: block 273, byte 2, disk\nhi~', TRAIL(5, 6, 274) + LOGGED(274), '', 'back: block 274, byte 2, cache\nok~', 'file: offset 1030, block 276, byte 6\nlog: block 276 to log block 5\nlog: log block 5 to block 276\nback: block 276, byte 6, cache\n~'];
 
 // The lines that the project gives ready-made (lab.start).
 const WRITEI_HEAD = '// Write data to inode.\n';
@@ -141,9 +163,9 @@ const BACK_ANSWER = `    // the byte ~, copied to a process
 // What a step shows, as the page's Output shows it: each command after `$`, and each reboot in the
 // page's own words (src/lab-check.mjs).
 const show = (commands, outs) => commands.map((command, i) => (command.reboot ? '[the power goes off]\n[the power comes back, and xv6 starts again]' : `$ ${command.line ?? command}`) + (outs[i] ? `\n${outs[i]}` : '')).join('\n');
-const C1 = ['echo hi~', 'echo x ab~~'], C2 = ['echo hi~ | cat', 'wrap'], C3 = ['echo hi~ | cat > f', 'big'];
+const C1 = ['echo hi~', 'echo a~ b~~'], C2 = ['echo hi~ | cat', 'wrap'], C3 = ['echo hi~ | cat > f', 'big'];
 const C4 = ['echo hi~ | cat > f', {line: 'echo yo~ | cat > g', writes: 9}, {reboot: {}}, 'cat g', {line: 'echo ok~ | cat > h', writes: 13}, {reboot: {}}, 'cat h'];
-const C5 = ['echo hi~ | cat > f', 'cat f', {reboot: {}}, 'cat f', {line: 'echo ok~ | cat > h', writes: 13}, {reboot: {}}, 'cat h'];
+const C5 = ['echo hi~ | cat > f', 'cat f', {reboot: {}}, 'cat f', {line: 'echo ok~ | cat > h', writes: 13}, {reboot: {}}, 'cat h', 'far'];
 
 // Patterns for hints: the body of a function, from its `{` to the `}` that starts a line.
 const IN = String.raw`(?:(?!\n\})[^])*`;
@@ -192,7 +214,7 @@ export default {
       {code: show(C1, OUT1)},
       {list: [
         'The new stack is the page below 0x4000. `exec` puts `echo` at the top, then `hi~` below it, each at an address that is a multiple of 16: `hi~` starts at 0x3fe0, so its `~` is at 0x3fe2.',
-        'An argument with two `~` gives two lines, one for each byte.',
+        '`echo a~ b~~` gives three lines: one for each `~`, in each argument.',
       ]},
       {strong: 'The C here:', text: '`argv[argc][k]` is the byte at place `k` of the argument; a string ends with a byte 0. `%p` prints an address, here `sp + k`, as 16 hex digits. Give it `(void *)(sp + k)`.'},
     ],
@@ -209,7 +231,7 @@ export default {
       {stage: 'run', command: 'echo hi~', out: '^exec: ~ at 0x0+3fe0\\n', text: '0x3fe0 is where `hi~` starts, not where its `~` is. The `~` is byte 2 of the argument: print `sp + k`, with the place `k` of the byte.'},
       {stage: 'run', command: 'echo hi~', out: '^exec: ~ at 0x0+3ff2\\n', text: '0x3ff2 is above the argument: the line was printed before `sp` moved down for `hi~`. Look at the bytes after the `copyout()` of this argument, when `sp` is where it went.'},
       {stage: 'run', command: 'echo hi~', out: '^exec: [^\\n]*\\nexec: ', text: '`hi~` has one `~`, but more than one line was printed. Print once for each byte that is `~`: one loop over the argument, with the test `argv[argc][k] == \'~\'`.'},
-      {stage: 'run', command: 'echo x ab~~', out: '^exec: [^\\n]*\\nx ab~~', text: '`ab~~` has two `~`, and only one line was printed. Do not stop at the first `~`: look at every byte of the argument, to its end.'},
+      {stage: 'run', command: 'echo a~ b~~', out: '^(?:exec: [^\\n]*\\n){0,2}a~ b~~', text: '`a~ b~~` has three `~`, and fewer lines were printed. Look at every byte of every argument, to its end, in the loop that copies each argument, and do not stop at the first `~`.'},
     ],
     answer: {'kernel/exec.c': [[ARG, ARG_ANSWER]]},
     why: 'After `copyout()`, the argument starts at `sp` on the new stack, so a `~` at place `k` of it is at `sp + k`.',
@@ -319,6 +341,7 @@ export default {
       {stage: 'run', command: 'echo hi~ | cat > f', out: '^(?:(?!log: )[^\\n]*\\n)*$', file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*${WRITEI}${IN}\bmarkblock\s*=)`, text: 'No `log:` line: the log does not know which block holds the `~`. In `writei()`, where you print the `file:` line, also keep the block\u2019s number: `markblock = bp->blockno;`.'},
       {stage: 'run', command: 'echo hi~ | cat > f', out: '^(?:(?!log: )[^\\n]*\\n)*$', file: 'kernel/fs.c', source: String.raw`${WRITEI}${IN}\bmarkblock\s*=(?!\s*bp\s*->\s*blockno\b)`, text: 'No `log:` line. `log.lh.block[]` holds the numbers of blocks on the disk, such as 256, so `markblock` must hold one too: `markblock = bp->blockno;`, the block that `writei()` has just filled.'},
       {stage: 'run', command: 'echo hi~ | cat > f', out: '^(?:(?!log: )[^\\n]*\\n)*$', text: 'No `log:` line. In `write_log()` and `install_trans()`, test each block of the transaction, `log.lh.block[tail] == markblock`, and print for that one, after its `bwrite()`.'},
+      {stage: 'run', command: 'echo hi~ | cat > f', out: '(?:log: block 4 to log block 256\\n|log: log block 256 to block 4\\n)', text: 'The two numbers of a `log:` line are swapped: block 256 holds the `~`, and log block 4 is where it goes in the log. Give `printf` its values in the order of the line: `log: block 256 to log block 4`, then `log: log block 4 to block 256`.'},
       {stage: 'run', command: 'echo hi~ | cat > f', out: '(?:log: block (?!256 )\\d+ to|log: log block \\d+ to block (?!256\\n)\\d+)', text: 'A `log:` line names a block that does not hold the `~`: the transaction has others too, such as the bitmap and the inode\u2019s block, and so have the transactions that made the file. Print only when `log.lh.block[tail] == markblock`, and keep `markblock` in `writei()` only where you print the `~`.'},
       {stage: 'run', command: 'echo hi~ | cat > f', out: '(?:to log block 3\\n|log: log block 3 to)', text: '`log block 3` is the first block of the log, and block 256 is the second of its transaction. Block `log.start` holds the header, so the block for place `tail` is `log.start + tail + 1`.'},
       {stage: 'run', command: 'echo hi~ | cat > f', out: 'byte 2\\nlog: log block', text: 'The line of `write_log()` is missing: print it there, after `bwrite(to)`, for the block whose number is `markblock`.'},
@@ -336,14 +359,15 @@ export default {
     goal: [
       '`cat f` reads the byte back: `readi()` in `kernel/fs.c` copies it from the block\u2019s buffer into `cat`\u2019s memory. `bread()` in `kernel/bio.c` gives that buffer. It reads the block from the disk only when the cache does not have it (lesson {block-cache}).',
       '`struct buf` in `kernel/buf.h` has a field `fromdisk` now. In `bread()`, set it to 1 when `bread()` reads the block from the disk, and to 0 when the cache had it.',
-      'In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `off % BSIZE` in the buffer, as in step 3, but only when the bytes go to a process, `user_dst`: `exec` reads each program\u2019s file with `readi()` too, into the kernel\u2019s memory, and the files of `init` and `sh` have bytes `~` in them. For each `~`, print:',
-      {code: 'back: block 256, byte 2, cache'},
+      'In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `off % BSIZE` in the buffer, as in step 3, but only when the bytes go to a process, `user_dst`: `exec` reads each program\u2019s file with `readi()` too, and gives it a kernel address, the new program\u2019s page, so there `user_dst` is 0; the files of `init` and `sh` have bytes `~` in them. For each `~`, print:',
+      {code: 'back: block 273, byte 2, cache'},
       'or `disk` in place of `cache`. The page builds your kernel, and runs these commands. They should show this:',
       {code: show(C5, OUT5)},
       {list: [
-        'The first `cat f` finds block 256 in the cache: the commit wrote it to the disk, and kept it.',
+        'The first `cat f` finds block 273 in the cache: the commit wrote it to the disk, and kept it.',
         'After the reboot, the cache is empty, so the same block comes from the disk.',
-        'After the reboot that replayed `h`, block 257 is in the cache already: the replay read it, copied the log block over it, and wrote it home, through the cache.',
+        'After the reboot that replayed `h`, block 274 is in the cache already: the replay read it, copied the log block over it, and wrote it home, through the cache.',
+        '`far` writes the file `t` as `big` did, and reads it back in two parts, 1026 bytes and 5: the second read starts in the middle of the file\u2019s second block, so the `~` is at byte 6 of block 276.',
       ]},
     ],
     help: [
@@ -351,20 +375,21 @@ export default {
       'The block that `writei()` filled for a new file came from `bread()` too: `bmap()` takes a free block and clears it with `bzero()`, which reads it first.',
     ],
     outline: ['in `bread()`: `b->fromdisk = 0;`, and `b->fromdisk = 1;` inside `if(!b->valid)`', 'in the loop of `readi()`, before `either_copyout()`: a loop over the `m` bytes, only when `user_dst` is 1', 'for each `~`: print `bp->blockno`, `off % BSIZE + k`, and `disk` or `cache` by `bp->fromdisk`'],
-    programs: [],
+    programs: [{name: 'far', source: FAR}],
     commands: C5,
     expect: OUT5,
     hints: [
       {stage: 'panic', message: '^acquire$', file: 'kernel/fs.c', source: String.raw`${READI}${IN}\bprintf\s*\([^;]*%s`, text: 'The kernel stopped in the middle of the `back:` line, where `%s` stands: `printf` took a number for the address of a string. Give `printf` one value for each `%`, in order: `bp->blockno`, `off % BSIZE + k`, then the word, `"disk"` or `"cache"`.'},
       {stage: 'run', command: 'cat f', out: '^hi~', file: 'kernel/fs.c', source: String.raw`${READI}${IN}!\s*user_dst\b`, text: 'No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when the bytes go to a process, as for `cat`: print only then.'},
       {stage: 'run', command: 'cat f', out: '^hi~', text: 'No `back:` line: the `~` went back to `cat` unseen. In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `bp->data[off % BSIZE + k]` when `user_dst` is 1, and print for each `~`.'},
-      {stage: 'run', command: 'reboot', out: 'back: ', text: 'Lines were printed as xv6 started: `exec` loads `init` and `sh` with `readi()`, into the kernel\u2019s memory, and their files have bytes `~` in them. Print only when the bytes go to a process: when `user_dst` is 1.'},
+      {stage: 'run', command: 'reboot', out: 'back: ', text: 'Lines were printed as xv6 started: `exec` loads `init` and `sh` with `readi()`, and their files have bytes `~` in them. It gives `readi()` a kernel address, the new program\u2019s page, so `user_dst` is 0. Print only when `dst` is a process\u2019s address: when `user_dst` is 1.'},
       {stage: 'run', command: 'cat f', out: 'back: [^\\n]*\\nback: ', text: '`f` has one `~`, but more than one line was printed. Print once for each byte that is `~`, in one loop over the `m` bytes of this turn.'},
-      {stage: 'run', command: 'cat f', out: '^back: block 256, byte 2, disk\\nhi~\\n?$', file: 'kernel/bio.c', source: String.raw`^(?<![^])(?![^]*${BREAD}${IN}\bfromdisk\s*=\s*0\b)`, text: 'The first `cat f` should find block 256 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 256 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it.'},
-      {stage: 'run', command: 'cat f', out: '^back: block 256, byte 2, disk\\nhi~\\n?$', text: 'The first `cat f` should find block 256 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0.'},
-      {stage: 'run', command: 'cat f', out: '^back: block 256, byte 2, cache\\nhi~\\n?$', text: 'After the reboot the cache is empty, so `bread()` read block 256 from the disk, yet the line says `cache`. Set `b->fromdisk = 1;` inside `if(!b->valid)`, where `bread()` reads the block with `virtio_disk_rw()`.'},
-      {stage: 'run', command: 'cat f', out: '^back: block (?!256,)', text: 'Block 256 holds the `~`, as step 3 showed. Print `bp->blockno`, the block of the buffer that `readi()` copies from.'},
-      {stage: 'run', command: 'cat f', out: '^back: block 256, byte (?!2,)', text: 'The `~` is at place 2 of block 256, as step 3 showed. The bytes of this turn are at `off % BSIZE` in the block: print `off % BSIZE + k`.'},
+      {stage: 'run', command: 'cat f', out: '^back: block 273, byte 2, disk\\nhi~\\n?$', file: 'kernel/bio.c', source: String.raw`^(?<![^])(?![^]*${BREAD}${IN}\bfromdisk\s*=\s*0\b)`, text: 'The first `cat f` should find block 273 in the cache, and it says `disk`. A buffer keeps `fromdisk` from the last time it was set, and block 273 was read from the disk once: `bmap()` cleared the new block with `bzero()`, which reads it first. In `bread()`, set `fromdisk` to 0 when the cache has the block, and to 1 when it reads it.'},
+      {stage: 'run', command: 'cat f', out: '^back: block 273, byte 2, disk\\nhi~\\n?$', text: 'The first `cat f` should find block 273 in the cache: the commit wrote it to the disk, and kept its buffer. `bread()` must set `fromdisk` to 0 whenever the cache has the block, outside `if(!b->valid)` or in an `else`, and to 1 only inside it, where it reads from the disk. And `readi()` must print `disk` when `fromdisk` is 1, and `cache` when it is 0.'},
+      {stage: 'run', command: 'cat f', out: '^back: block 273, byte 2, cache\\nhi~\\n?$', text: 'After the reboot the cache is empty, so `bread()` read block 273 from the disk, yet the line says `cache`. Does `bread()` set `b->fromdisk = 1;` inside `if(!b->valid)`, where it reads the block with `virtio_disk_rw()`, with nothing setting it back to 0 after? And does `readi()` choose the word by `bp->fromdisk`?'},
+      {stage: 'run', command: 'cat f', out: '^back: block (?!273,)', text: 'Block 273 holds the `~`, as step 3 showed. Print `bp->blockno`, the block of the buffer that `readi()` copies from.'},
+      {stage: 'run', command: 'cat f', out: '^back: block 273, byte (?!2,)', text: 'The `~` is at place 2 of block 273, as step 3 showed. The bytes of this turn are at `off % BSIZE` in the block: print `off % BSIZE + k`.'},
+      {stage: 'run', command: 'far', out: '\\nback: block 276, byte (?!6,)', text: '`far`\u2019s second read starts at offset 1026, at place 2 of the block, so its bytes are at `bp->data[off % BSIZE + k]`, and the `~` is at byte 6. Look there, and print `off % BSIZE + k`: not `k`, and not `off + k`, which is its place in the file.'},
     ],
     answer: {'kernel/bio.c': [[READ, READ_ANSWER]], 'kernel/fs.c': [[BACK, BACK_ANSWER]]},
     why: '`bread()` says in each buffer whether it read the block from the disk, and `readi()` prints for each `~` that goes to a process, with that word.',

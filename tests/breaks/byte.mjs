@@ -73,6 +73,12 @@ export default {
     }
 `])],
     ['right: the loop to strlen()', edit(answer, EXEC, ['    for(int k = 0; argv[argc][k]; k++)\n', '    for(int k = 0; k < strlen(argv[argc]); k++)\n'])],
+    ['only the last argument, after the loop', edit(answer, EXEC, [ARG, ''], ['  ustack[argc] = 0;\n', `  ustack[argc] = 0;
+  for(int k = 0; argv[argc-1][k]; k++)
+    if(argv[argc-1][k] == '~')
+      printf("exec: ~ at %p\\n",
+             (void *)(sp + k));
+`])],
   ],
   pipe: answer => [
     ['the place after nwrite++', edit(answer, PIPE, [PUT + STORE, STORE + PUT])],
@@ -86,6 +92,7 @@ export default {
              pr->pid, (pi->nread - 1) % PIPESIZE);
 `])],
     ['right: myproc() in place of pr', edit(answer, PIPE, ['               pr->pid, pi->nwrite % PIPESIZE);', '               myproc()->pid, pi->nwrite % PIPESIZE);'])],
+    ['piperead() prints i, its place in the reader\'s buffer', edit(answer, PIPE, ['             pr->pid, pi->nread % PIPESIZE);', '             pr->pid, i);'])],
   ],
   file: answer => [
     ['the place in the block as the offset', edit(answer, FS, ['               off + k, bp->blockno, off % BSIZE + k);', '               off % BSIZE + k, bp->blockno, off % BSIZE + k);'])],
@@ -111,6 +118,8 @@ export default {
     ['the home line only in a replay', edit(answer, LOG, [HOME, HOME.replace('if(log.lh.block[tail] == markblock)', 'if(recovering && log.lh.block[tail] == markblock)')])],
     ['markblock kept as the offset\'s block number', edit(answer, FS, ['        markblock = bp->blockno;\n', '        markblock = off / BSIZE;\n'])],
     ['right: the test as markblock == the block', edit(answer, LOG, ['    if(log.lh.block[tail] == markblock)\n      printf("log: block', '    if(markblock == log.lh.block[tail])\n      printf("log: block'])],
+    ['the values swapped in write_log()', edit(answer, LOG, ['             markblock, log.start+tail+1);', '             log.start+tail+1, markblock);'])],
+    ['the values swapped in install_trans()', edit(answer, LOG, ['             log.start+tail+1, markblock);\n', '             markblock, log.start+tail+1);\n'])],
   ],
   back: answer => [
     ['fromdisk never set back to 0', edit(answer, BIO, [READ, READ.replace('  b->fromdisk = 0;\n', '')])],
@@ -121,5 +130,9 @@ export default {
     ['the words swapped', edit(answer, FS, ['bp->fromdisk ? "disk" : "cache"', 'bp->fromdisk ? "cache" : "disk"'])],
     ['fromdisk set in bget(), for a new buffer', edit(answer, BIO, [READ, '  if(!b->valid) {\n    virtio_disk_rw(b, 0);\n    b->valid = 1;\n  }\n'], ['      b->valid = 0;\n', '      b->valid = 0;\n      b->fromdisk = 1;\n'])],
     ['right: the print after either_copyout()', edit(answer, FS, [FULL_BACK, ''], [COPYOUT, COPYOUT + FULL_BACK])],
+    ['the place in the block by k', edit(answer, FS, ['               bp->blockno, off % BSIZE + k,', '               bp->blockno, k,'])],
+    ['the place in the block by off + k', edit(answer, FS, ['               bp->blockno, off % BSIZE + k,', '               bp->blockno, off + k,'])],
+    ['the loop from the start of the buffer, the place by k', edit(answer, FS, ['      if(bp->data[off % BSIZE + k] == \'~\')\n        printf("back:', '      if(bp->data[k] == \'~\')\n        printf("back:'], ['               bp->blockno, off % BSIZE + k,', '               bp->blockno, k,'])],
+    ['the word chosen by bp->valid', edit(answer, FS, ['bp->fromdisk ? "disk" : "cache"', 'bp->valid ? "disk" : "cache"'])],
   ],
 };
