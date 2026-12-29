@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 7 are written.
+// The course's contents, in order. Chapters 1 to 7 are written, and the project of Part 2.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -46,17 +46,19 @@ import argumentsLesson from './traps/arguments.mjs';
 import result from './traps/result.mjs';
 import returnLesson from './traps/return.mjs';
 import trapsTask from './traps/task.mjs';
+import pipeline from './projects/pipeline.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, and so is Chapter 7, the first optional chapter inside the kernel.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with an optional project at the end of Part 2, and so is Chapter 7, the first optional chapter inside the kernel.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up'],
   how: HOW,
   plan: PLAN,
-  projects: [],
+  // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
+  projects: [pipeline],
   chapters: [{
     number: 1,
     folder: 'calls',
@@ -118,7 +120,13 @@ const course = {
 
 // Gives every page its number, its folder and the name its saved work has.
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
-export function numbered({chapters, ...rest}) {
+// A project is one program in steps. Each step is a program to write, as a lesson's fix is: it has a
+// `fix`. A step's `program` is the answer of the step before, and its answer is the whole program.
+const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, help, outline, answer, why, ...fix}, i, all) => {
+  const program = i ? all[i - 1].answer : fix.program;
+  return {id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, help, outline, fix: {...fix, lang: 'c', program, whole: true, solution: {change: [[program, answer]], why}}};
+})});
+export function numbered({chapters, projects = [], ...rest}) {
   const numbers = Object.create(null);
   chapters = chapters.map(chapter => {
     const page = (unit, kind, number) => unit && {...unit, kind, number, folder: unit.id, key: `${chapter.folder}/${unit.id}`};
@@ -130,7 +138,8 @@ export function numbered({chapters, ...rest}) {
   });
   const fill = item => typeof item === 'string' ? item.replace(/\{([a-z][a-z-]*)\}/g, (all, id) => { if (!numbers[id]) throw Error(`There is no lesson ${id}: ${item}`); return numbers[id]; }) :
     Array.isArray(item) ? item.map(fill) : item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, part]) => [key, NOT_TEXT.has(key) ? part : fill(part)])) : item;
-  return {...rest, chapters: fill(chapters)};
+  return {...rest, projects: fill(projects.map(projectPage)), chapters: fill(chapters)};
 }
 export const COURSE = numbered(course);
-export const PROJECT_STEPS = [];
+// The steps of every project. Each is a program to write, with a check.
+export const PROJECT_STEPS = COURSE.projects.flatMap(project => project.steps);

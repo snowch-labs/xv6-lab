@@ -63,3 +63,11 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .lab-inspect{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .lab-inspect h3{margin-top:0}
 .lab-pages{white-space:pre;overflow-x:auto}
+/* A project: the steps, and the program that goes along with them. */
+.project-steps{margin-top:var(--gap)}
+.project-text>:first-child{margin-top:.2rem}
+.project-next:has([hidden]){display:none}
+/* The program and its run stand in the step, side by side on a wide screen. */
+.project-bench{display:grid;gap:var(--gap);margin-top:var(--gap)}
+.project-bench>*{min-width:0}
+@media(min-width:48rem){.project-bench{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.project-bench>[data-done]{grid-column:1/-1}}
