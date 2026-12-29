@@ -208,7 +208,7 @@ The plan has an optional project at the end of each part. **Every chapter ends w
 the topics of that chapter: it asks the learner to use what the chapter's lessons showed, together,
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
-own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, Chapter 13's counts the free blocks of the disk from its bitmap, in `freeblocks()`, for a system call that comes ready-made, and Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps. A chapter is not ready without its task. The projects come with the parts
+own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`, Chapter 10's finishes the disk driver, in `virtio_disk_intr()`: it acknowledges the disk's interrupt and ends each request in the used ring, Chapter 11's writes the loop of `scheduler()` and `yield()`, Chapter 12's writes the sleep lock, `acquiresleep()` and `releasesleep()`, which a program of three readers of one file tests, Chapter 13's counts the free blocks of the disk from its bitmap, in `freeblocks()`, for a system call that comes ready-made, Chapter 15's writes the part of `exec()` that tests the magic number and loads each segment, which broken copies of `echo` and a copy of a program with a larger BSS test, and Chapter 17's writes xv6's answers to the host in `kernel/net.c`: the ARP reply in `arp_rx()` and the echo reply in `icmp_rx()`, checked by the host's own steps. A chapter is not ready without its task. The projects come with the parts
 that need them: Parts 1 to 4 have one each, below. The projects of Parts 3 and 4 are kernel projects.
 
 ## How to write a project
@@ -345,7 +345,7 @@ guess, run, see why, fix.
 
 - **The part is the course's copy.** xv6's lines are often wider than 33 characters. `from` is
   xv6's text, exactly, and the part is the same code in lines of at most 33 characters, with
-  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/interrupts/parts.mjs` Chapter 10's, `content/switching/parts.mjs` Chapter 11's, `content/locks/parts.mjs` Chapter 12's, `content/file-system/parts.mjs` Chapter 13's, and `content/ping/parts.mjs` Chapter 17's). The build stops
+  shorter comments (`content/traps/parts.mjs` keeps the ones that Chapter 7 shares, `content/page-tables/parts.mjs` Chapter 8's, `content/boot/parts.mjs` Chapter 9's, `content/interrupts/parts.mjs` Chapter 10's, `content/switching/parts.mjs` Chapter 11's, `content/locks/parts.mjs` Chapter 12's, `content/file-system/parts.mjs` Chapter 13's, `content/loading/parts.mjs` Chapter 15's, and `content/ping/parts.mjs` Chapter 17's). The build stops
   when `from` is not in the file exactly once.
 - **The kernel prints what the learner cannot see.** A register or a field shows with a kernel
   `printf` in the part. A test such as `p->name[0] == 'l'` or `p->pid == 3` keeps the lines to the
@@ -354,6 +354,11 @@ guess, run, see why, fix.
   that must name the program goes in a file that does, such as `sys_write()` in `kernel/sysfile.c`
   (lessons 8.1 and 8.2), or prints only in a case that `init` and the shell never meet: lesson 8.6
   prints only where `copyout()` finds no page.
+- **The learner's variables are bytes of the file.** Every program of a lesson or a lab is linked into a
+  fixed slot of one ready-made file (`user-base.bin`: one segment, `filesz` 0x3048, `memsz` 0x3060, whose
+  0x18 bytes of BSS are the library's own `malloc` variables), so a global of the learner's has no BSS.
+  A lesson that shows an ELF uses xv6's own programs, linked by GNU ld, such as `echo`, `sh` and
+  `bssprobe` (lesson 15.2). Chapter 15's task makes a BSS by enlarging `memsz` of a copy of its own program.
 - **What one processor can show.** Two processes never run at the same moment here, so a lesson about
   locks shows only what taking turns can show: the timer stopping a process in the middle of a change
   (lesson 12.3), and what a holder of a lock may or may not do while it waits. Where a lesson needs another

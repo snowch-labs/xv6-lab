@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 13 and 17 are written, and the projects of Parts 1 to 4.
+// The course's contents, in order. Chapters 1 to 13, 15 and 17 are written, and the projects of Parts 1 to 4.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -87,6 +87,12 @@ import bitmap from './file-system/bitmap.mjs';
 import indirect from './file-system/indirect.mjs';
 import truncate from './file-system/truncate.mjs';
 import fileSystemTask from './file-system/task.mjs';
+import elfHeader from './loading/elf-header.mjs';
+import bss from './loading/bss.mjs';
+import execStack from './loading/exec-stack.mjs';
+import execCommit from './loading/exec-commit.mjs';
+import redirectFile from './loading/redirect-file.mjs';
+import loadingTask from './loading/task.mjs';
 import frameAddresses from './ping/frame-addresses.mjs';
 import whoHas from './ping/who-has.mjs';
 import headerChecksum from './ping/header-checksum.mjs';
@@ -102,7 +108,7 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So is Chapter 13, the first of Part 5, on the file system on disk. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own, and Chapters 10 to 12 of Part 4: interrupts and devices, switching between processes, and locks, with a project too. So are Chapter 13, the first of Part 5, on the file system on disk, and Chapter 15, on loading a program. Of Part 6, the network, Chapter 17 is ready: answering a ping.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
@@ -212,6 +218,14 @@ const course = {
     lead: 'A file is kept on the disk in blocks, with records that say which blocks are whose. Here you change xv6 to see each of those records at work: the superblock that maps the disk, the cache that keeps blocks in memory, the inode that is read under its lock, a path followed name by name, the bitmap of used blocks, the list block of a large file, and the blocks that a file gives back.',
     lessons: [superblock, blockCache, inodeLock, pathNames, bitmap, indirect, truncate],
     task: fileSystemTask,
+  }, {
+    number: 15,
+    folder: 'loading',
+    title: 'Loading a program',
+    summary: 'Read a program file and put it in memory.',
+    lead: 'A program is a file until `exec` loads it. Here you change `exec` and the memory it gives, to see what each step is for: the header that makes a file a program, the memory a program needs beyond its file, its arguments on the new stack, the end where the process changes only when nothing can fail, and how the shell sends a program\u2019s output to a file.',
+    lessons: [elfHeader, bss, execStack, execCommit, redirectFile],
+    task: loadingTask,
   }, {
     number: 17,
     folder: 'ping',
