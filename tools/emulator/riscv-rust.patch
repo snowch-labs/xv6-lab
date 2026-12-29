@@ -449,10 +449,10 @@ index fd9b8ae..93b4e6d 100644
 \ No newline at end of file
 diff --git a/src/device/e1000.rs b/src/device/e1000.rs
 new file mode 100644
-index 0000000..2e3d1bb
+index 0000000..585447c
 --- /dev/null
 +++ b/src/device/e1000.rs
-@@ -0,0 +1,707 @@
+@@ -0,0 +1,729 @@
 +// A network card: the Intel 82540EM ("E1000"), on a PCI bus, as QEMU's `virt` machine has it.
 +// Written for this emulator from Intel's public "PCI/PCI-X Family of Gigabit Ethernet
 +// Controllers Software Developer's Manual" (317453006), sections 3 (receive and transmit
@@ -589,7 +589,8 @@ index 0000000..2e3d1bb
 +	}
 +
 +	/// Puts the registers as they are after a reset (CTRL.RST, or power on). The receive
-+	/// address 0 holds the hardware address, which the card loads from its EEPROM.
++	/// address 0 holds the hardware address, which the card loads from its EEPROM. Frames
++	/// that waited in the receive FIFO are lost.
 +	fn reset(&mut self) {
 +		for r in self.regs.iter_mut() {
 +			*r = 0;
@@ -597,6 +598,8 @@ index 0000000..2e3d1bb
 +		self.regs[RAL0 / 4] = u32::from_le_bytes([MAC[0], MAC[1], MAC[2], MAC[3]]);
 +		self.regs[RAL0 / 4 + 1] = (MAC[4] as u32) | ((MAC[5] as u32) << 8) | RAH_AV;
 +		self.tx_frame.clear();
++		self.rx_queue.clear();
++		self.rx_queued = 0;
 +	}
 +
 +	/// Whether the card raises its interrupt: a cause in ICR that IMS lets through. It is a level,
@@ -1140,6 +1143,25 @@ index 0000000..2e3d1bb
 +		c.tick(&mut m);
 +		assert_eq!(c.load(RDH), 0);
 +		assert_eq!(c.load(MPC), 1);
++	}
++
++	#[test]
++	fn a_reset_turns_the_receiver_off_and_loses_waiting_frames() {
++		let mut m = memory();
++		let mut c = card(&mut m);
++		c.store(RDT, 0, &mut m); // no free descriptor: the frame waits in the FIFO
++		c.put_frame(frame(MAC, 60));
++		c.tick(&mut m);
++		c.store(CTRL, CTRL_RST, &mut m);
++		assert!(!c.receiving());
++		assert_eq!(c.load(RAL0), 0x12005452, "the hardware address is back");
++		// The driver sets the receive ring up again: the lost frame does not come.
++		c.store(RDBAL, RX_RING as u32, &mut m);
++		c.store(RDLEN, 8 * 16, &mut m);
++		c.store(RDT, 7, &mut m);
++		c.store(RCTL, RCTL_EN | RCTL_BAM | RCTL_SECRC, &mut m);
++		c.tick(&mut m);
++		assert_eq!(c.load(RDH), 0);
 +	}
 +
 +	#[test]
