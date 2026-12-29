@@ -146,6 +146,23 @@
 - Output: `""` · End: `echo hi` did not end, so the page stopped it.
 - Hint (run): `echo hi` did not end. At Enter, the shell’s `read()` woke, but `cons.w` had not moved, so it found nothing to get, and slept again.
 
+### w moved by one
+
+```c
+      // at Enter, ^D, or a full
+      // ring: wake the reader
+      int full = cons.e ==
+        cons.r + INPUT_BUF;
+      if(c == '\n' || c == C('D')
+         || full){
+        cons.w++;
+        wakeup(&cons.r);
+      }
+```
+
+- Output: `""` · End: `echo hi` did not end, so the page stopped it.
+- Hint (run): `echo hi` did not end. At Enter, set `cons.w = cons.e;` and then `wakeup(&cons.r);`, in the braces of the `if`.
+
 ### w with +=
 
 ```c

@@ -39,7 +39,7 @@ export default {
   kernel: {file: 'kernel/console.c', from: BACKSPACE, commands: ['echo hix#'], limit: 100},
   output: true,
   question: {
-    text: 'The page types `echo hix#`, then Enter. The shell reads its line with `read()`, one byte at a time, as the keys come. What will `echo` print?',
+    text: 'The page types `echo hix#`, then Enter. The shell calls `read()` for one byte at a time. What will `echo` print?',
     choices: [
       {value: 'A', output: 'hix#',
         mistake: 'A program gets every key as it was typed',
@@ -76,7 +76,7 @@ export default {
         {file: 'kernel/console.c', source: IN_IF, text: 'Output is right. But `cons.w` must move up to `cons.e` only at Enter, ^D or a full ring, beside `wakeup(&cons.r)` in the braces of the `if`: a key before `cons.w` can no longer be taken back.'},
       ],
       hints: [
-        {stage: 'endless', file: 'kernel/console.c', source: String.raw`(?<![^])(?![^]*\bcons\s*\.\s*w\s*\+?=(?!=))`, text: 'At Enter, the shell\u2019s `read()` woke, but `cons.w` had not moved, so it found nothing to get, and slept again.',
+        {stage: 'endless', file: 'kernel/console.c', source: String.raw`(?<![^])(?![^]*(?:\bcons\s*\.\s*w\s*(?:\+?=(?!=)|\+\+)|\+\+\s*cons\s*\.\s*w\b))`, text: 'At Enter, the shell\u2019s `read()` woke, but `cons.w` had not moved, so it found nothing to get, and slept again.',
           more: 'Before `wakeup(&cons.r);`, move the end of what a read may get up to the end of what was typed: `cons.w = cons.e;`.'},
         {stage: 'endless', file: 'kernel/console.c', source: String.raw`\bcons\s*\.\s*buf\s*\[\s*cons\s*\.\s*e\s*\+\+[^\]]*\]\s*=\s*c\s*;(?![^}]*'\\n')`, text: 'The test of the `if` no longer looks for Enter, so Enter does not wake the reader. Keep `c == \'\\n\'` in it.'},
         {stage: 'endless', text: 'At Enter, set `cons.w = cons.e;` and then `wakeup(&cons.r);`, in the braces of the `if`.'},

@@ -98,7 +98,7 @@
 ```
 
 - Output: `"too short\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep the loop: it must wait while `ticks - ticks0 < n`. [expects "slept"]
+- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep `ticks0 = ticks;` before the loop, and the loop itself: it must wait while `ticks - ticks0 < n`. [expects "slept"]
 
 ### line 5 deleted
 
@@ -126,7 +126,7 @@
 ```
 
 - Output: `"too short\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep the loop: it must wait while `ticks - ticks0 < n`. [expects "slept"]
+- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep `ticks0 = ticks;` before the loop, and the loop itself: it must wait while `ticks - ticks0 < n`. [expects "slept"]
 
 ### line 1 twice
 
@@ -369,7 +369,7 @@
 ```
 
 - Output: `"too short\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep the loop: it must wait while `ticks - ticks0 < n`. [expects "slept"]
+- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep `ticks0 = ticks;` before the loop, and the loop itself: it must wait while `ticks - ticks0 < n`. [expects "slept"]
 
 ### wait with <=
 
@@ -397,7 +397,7 @@
 ```
 
 - Output: `"too short\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep the loop: it must wait while `ticks - ticks0 < n`. [expects "slept"]
+- Hint (run): Not right yet. `sleep(3)` came back before 3 ticks had passed. Keep `ticks0 = ticks;` before the loop, and the loop itself: it must wait while `ticks - ticks0 < n`. [expects "slept"]
 
 ### intr_off after the loop
 

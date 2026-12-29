@@ -79,7 +79,7 @@ export default {
     'This machine is not a real one here: its serial port sends a byte within 16 of its cycles, faster than the kernel puts the next one in, so its ring seldom holds a byte for long. A real serial port at 38,400 bits a second needs about a quarter of a millisecond for each byte, many thousands of the processor\u2019s cycles, and there the ring fills.',
   ],
   tries: ['Change line 6 to `if(c == \'h\')`. Guess first: what do the counters show after `h` now?'],
-  takeaway: 'Output waits in a ring between the writer and the device. The writer adds at `w`, the device\u2019s side takes out at `r`, and both only count up: the ring is empty when they are equal, and full when `w` is the size of the ring ahead.',
+  takeaway: 'Output to the serial port waits in a ring between the writer and the device. In xv6\u2019s ring of `uartputc()`, the writer adds at `w`, `uartstart()` takes out at `r`, and both only count up: the ring is empty when they are equal, and full when `w` is the size of the ring ahead.',
   fix: {
     lang: 'c',
     focus: [3],

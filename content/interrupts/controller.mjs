@@ -62,7 +62,7 @@ export default {
     'The PLIC passes on only the devices that the kernel let in. `plicinithart()` in `kernel/plic.c` sets one bit for each in the PLIC\u2019s enable register: bit 10 for the serial port, bit 1 for the disk.',
   ],
   tries: ['Change line 4 to `if(irq == 1){`, so that every interrupt of the disk prints. Guess first: how many lines show as xv6 starts?'],
-  takeaway: 'Every device\u2019s interrupt comes in with the same `scause`. The interrupt controller, the PLIC, says which device it was: `plic_claim()` gives its number, and the kernel calls the code of that device.',
+  takeaway: 'Every interrupt of a device behind the PLIC comes in with the same `scause`. The interrupt controller, the PLIC, says which device it was: `plic_claim()` gives its number, and the kernel calls the code of that device.',
   fix: {
     lang: 'c',
     focus: [3, 4],

@@ -684,6 +684,47 @@
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): A read lets the disk write `b->data`, and a write lets it read `b->data`.
 
+### write != 1
+
+```c
+  // the data: BSIZE bytes
+  // at b->data
+  disk.desc[idx[1]].addr =
+    (uint64) b->data;
+  disk.desc[idx[1]].len = BSIZE;
+  if(write != 1)
+    disk.desc[idx[1]].flags =
+      VRING_DESC_F_WRITE;
+  else
+    disk.desc[idx[1]].flags = 0;
+  disk.desc[idx[1]].flags |=
+    VRING_DESC_F_NEXT;
+  disk.desc[idx[1]].next =
+    idx[2];
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): A read lets the disk write `b->data`, and a write lets it read `b->data`.
+
+### ?: with 2
+
+```c
+  // the data: BSIZE bytes
+  // at b->data
+  disk.desc[idx[1]].addr =
+    (uint64) b->data;
+  disk.desc[idx[1]].len = BSIZE;
+  disk.desc[idx[1]].flags =
+    write ? 0 : 2;
+  disk.desc[idx[1]].flags |=
+    VRING_DESC_F_NEXT;
+  disk.desc[idx[1]].next =
+    idx[2];
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): A read lets the disk write `b->data`, and a write lets it read `b->data`.
+
 ### half a block
 
 ```c

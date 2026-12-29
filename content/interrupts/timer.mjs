@@ -84,7 +84,7 @@ export default {
         {stage: 'endless', file: 'kernel/sysproc.c', source: OFF, text: 'The loop waits for `ticks` to grow, but interrupts are off from `intr_off()` until after the loop. The timer\u2019s interrupt cannot come in, so `clockintr()` never adds 1 to `ticks`.',
           more: 'Turn interrupts on before the loop: move `intr_on();` up, before `while`.'},
         {stage: 'endless', text: 'Interrupts must be on while the loop waits, and the loop must end once `ticks - ticks0` is `n`.'},
-        {stage: 'run', out: 'too short', text: '`sleep(3)` came back before 3 ticks had passed. Keep the loop: it must wait while `ticks - ticks0 < n`.'},
+        {stage: 'run', out: 'too short', text: '`sleep(3)` came back before 3 ticks had passed. Keep `ticks0 = ticks;` before the loop, and the loop itself: it must wait while `ticks - ticks0 < n`.'},
         {stage: 'boot', text: 'It did not reach the shell. Keep the loop as it was, and only move `intr_on();`.'},
         {stage: 'panic', text: 'The kernel stopped. Keep the loop as it was, and only move `intr_on();` before it.'},
       ]},

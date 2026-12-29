@@ -1,7 +1,7 @@
 ### the files as given
 
 - Shown: `"\nxv6 kernel is booting\n\n"`
-- Hint (boot): The kernel did not start. It did not reach the shell: the first disk read, of block 1, never ended. The disk did it and interrupted, but `virtio_disk_intr()` does nothing yet, so the process that asked sleeps on. Write its body, as the goal says.
+- Hint (boot): The kernel did not start. It did not reach the shell: the first disk read, of block 1, never ended. The disk did it and interrupted, but `virtio_disk_intr()` does not finish a request yet, so the process that asked sleeps on. Write its body, as the goal says.
 
 ### the answer
 
@@ -273,7 +273,7 @@
 ```
 
 - Shown: `"hi\n45 295 2059 README\n"`
-- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But `disk.used_idx` counts every request since xv6 started, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
+- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But the next request to finish is the one at the kernel’s own count, `disk.used_idx`, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
 
 ### & (NUM - 1)
 
@@ -298,6 +298,78 @@
 
 - Shown: `"hi\n45 295 2059 README\n"`
 - PASS: Done. The disk’s interrupt now ends each request: the disk is told, the buffer is done, and the process that waited goes on.
+
+### ring read at used->idx
+
+`kernel/virtio_disk.c`:
+
+```diff
++   // the disk interrupts again only once it is told
++   *R(VIRTIO_MMIO_INTERRUPT_ACK) =
++     *R(VIRTIO_MMIO_INTERRUPT_STATUS) & 0x3;
++   // each request that the disk has done
++   while(disk.used_idx != disk.used->idx){
++     int id = disk.used->ring[disk.used->idx % NUM].id;
++     if(disk.info[id].status != 0)
++       panic("virtio_disk_intr status");
++     struct buf *b = disk.info[id].b;
++     b->disk = 0;
++     wakeup(b);
++     disk.used_idx += 1;
+-   // Tell the disk that its interrupt was seen. Then finish
+-   // each request that it has done.
+```
+
+- Shown: `"hi\n45 295 2059 README\n"`
+- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But the next request to finish is the one at the kernel’s own count, `disk.used_idx`, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
+
+### ring read at used->idx - 1
+
+`kernel/virtio_disk.c`:
+
+```diff
++   // the disk interrupts again only once it is told
++   *R(VIRTIO_MMIO_INTERRUPT_ACK) =
++     *R(VIRTIO_MMIO_INTERRUPT_STATUS) & 0x3;
++   // each request that the disk has done
++   while(disk.used_idx != disk.used->idx){
++     int id = disk.used->ring[(disk.used->idx - 1) % NUM].id;
++     if(disk.info[id].status != 0)
++       panic("virtio_disk_intr status");
++     struct buf *b = disk.info[id].b;
++     b->disk = 0;
++     wakeup(b);
++     disk.used_idx += 1;
+-   // Tell the disk that its interrupt was seen. Then finish
+-   // each request that it has done.
+```
+
+- Shown: `"hi\n45 295 2059 README\n"`
+- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But the next request to finish is the one at the kernel’s own count, `disk.used_idx`, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
+
+### ring read one ahead
+
+`kernel/virtio_disk.c`:
+
+```diff
++   // the disk interrupts again only once it is told
++   *R(VIRTIO_MMIO_INTERRUPT_ACK) =
++     *R(VIRTIO_MMIO_INTERRUPT_STATUS) & 0x3;
++   // each request that the disk has done
++   while(disk.used_idx != disk.used->idx){
++     int id = disk.used->ring[(disk.used_idx + 1) % NUM].id;
++     if(disk.info[id].status != 0)
++       panic("virtio_disk_intr status");
++     struct buf *b = disk.info[id].b;
++     b->disk = 0;
++     wakeup(b);
++     disk.used_idx += 1;
+-   // Tell the disk that its interrupt was seen. Then finish
+-   // each request that it has done.
+```
+
+- Shown: `"hi\n45 295 2059 README\n"`
+- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But the next request to finish is the one at the kernel’s own count, `disk.used_idx`, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
 
 ### id from used_idx
 
@@ -345,7 +417,7 @@
 ```
 
 - Shown: `"hi\n45 295 2059 README\n"`
-- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But `disk.used_idx` counts every request since xv6 started, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
+- Hint (require, general): Almost. Output is right, because here the first descriptor of a request is always the same. But the next request to finish is the one at the kernel’s own count, `disk.used_idx`, and the used ring has `NUM` places: read `disk.used->ring[disk.used_idx % NUM]`. (goes to kernel/virtio_disk.c)
 
 ### no status check
 

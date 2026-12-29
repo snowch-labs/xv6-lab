@@ -10,6 +10,7 @@ export default answer => edited(answer, [
   ['w one byte short', [WAKE, '        cons.w = cons.e - 1;\n        wakeup(&cons.r);\n']],
   ['w moved, no wakeup', [WAKE, '        cons.w = cons.e;\n']],
   ['e moved to w', [WAKE, '        cons.e = cons.w;\n        wakeup(&cons.r);\n']],
+  ['w moved by one', [WAKE, '        cons.w++;\n        wakeup(&cons.r);\n']],
   ['w with +=', [WAKE, '        cons.w += cons.e - cons.w;\n        wakeup(&cons.r);\n']],
   ['no test for Enter', ["      if(c == '\\n' || c == C('D')\n         || full){\n", '      if(full){\n']],
 ]);

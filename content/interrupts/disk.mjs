@@ -16,7 +16,7 @@ const given = `  // the data: BSIZE bytes
     idx[2];
 `;
 // The flags of the data's descriptor depend on `write`: an `if` on it, or a `?:`.
-const BY_WRITE = String.raw`(?:\bif\s*\(\s*!?\s*write\s*\)|\bwrite\s*\?|\bwrite\s*==|==\s*write\b)`;
+const BY_WRITE = String.raw`(?:\bif\s*\(\s*!?\s*write\s*\)|\bwrite\s*\?|\bwrite\s*[!=]=|[!=]=\s*write\b)`;
 
 export default {
   id: 'disk',
@@ -74,7 +74,7 @@ export default {
     program: given,
     lab: {file: 'kernel/virtio_disk.c', from: DATA, commands: ['echo hi'], limit: 100, expect: ['hi'],
       require: [
-        {file: 'kernel/virtio_disk.c', source: String.raw`\bdisk\s*\.\s*desc\s*\[\s*idx\s*\[\s*1\s*\]\s*\]\s*\.\s*len\b[^]*?${BY_WRITE}[^]*?(?:\bVRING_DESC_F_WRITE\b|=\s*2\s*;)[^]*?\bdisk\s*\.\s*desc\s*\[\s*idx\s*\[\s*1\s*\]\s*\]\s*\.\s*next\b`, text: 'Output is right. But a write must not have `VRING_DESC_F_WRITE`: for a write, the disk reads `b->data`. Set it only when `write` is 0.'},
+        {file: 'kernel/virtio_disk.c', source: String.raw`\bdisk\s*\.\s*desc\s*\[\s*idx\s*\[\s*1\s*\]\s*\]\s*\.\s*len\b[^]*?${BY_WRITE}[^]*?(?:\bVRING_DESC_F_WRITE\b|\b2\b)[^]*?\bdisk\s*\.\s*desc\s*\[\s*idx\s*\[\s*1\s*\]\s*\]\s*\.\s*next\b`, text: 'Output is right. But a write must not have `VRING_DESC_F_WRITE`: for a write, the disk reads `b->data`. Set it only when `write` is 0.'},
       ],
       hints: [
         {stage: 'panic', message: 'invalid file system', file: 'kernel/virtio_disk.c', source: String.raw`(?<![^])(?![^]*\bdisk\s*\.\s*desc\s*\[\s*idx\s*\[\s*1\s*\]\s*\][^;]*\bVRING_DESC_F_WRITE\b)`, text: '`fsinit()` read block 1, and found no xv6 file system in `b->data`. The data\u2019s descriptor never has `VRING_DESC_F_WRITE`, so for a read too the disk took the bytes in `b->data` and wrote them to the disk, the wrong way.',
