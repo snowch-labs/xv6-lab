@@ -88,6 +88,7 @@ export default {
         {stage: 'panic', file: 'kernel/net.c', source: String.raw`\bpanic\s*\(`, text: 'The kernel stopped with a panic of your own. A datagram for a port that no program bound is no fault of the kernel: drop it, as a full queue\u2019s is dropped. Let go of `netlock`, and return.'},
         {stage: 'panic', message: '^kerneltrap', text: 'The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read a field of `pt`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.',
           more: 'Add `if(pt == 0){`, `release(&netlock);`, `return;` and `}` before `if(pt->w == pt->r + NQ){`.'},
+        {stage: 'endless', file: 'kernel/net.c', source: String.raw`if\s*\(\s*(?:pt\s*==\s*0|!\s*pt)\s*\)\s*release\s*\(`, text: '`late` waits for ever: `if(pt == 0)` without braces holds only `release(&netlock);`, so the `return` after it runs for every datagram, and none gets into a queue. Put both lines in braces: `if(pt == 0){`, `release(&netlock);`, `return;`, `}`.'},
         {stage: 'endless', text: '`late` waits for ever: the echo of `y` did not get into port 2000\u2019s queue. Drop a datagram only when `pt` is 0 or its queue is full, and let go of `netlock` each time.'},
         {stage: 'run', text: '`late` should get `y`, the echo that came to the port it bound. Drop only when `pt == 0`, or when the queue is full.'},
       ]},

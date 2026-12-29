@@ -146,9 +146,9 @@ export default {
     expect: ['late', '3 one\n3 two\n2 th\n4 four\n4 five', 'got 1\ngot 2', 'stopped'],
     limit: 100,
     require: [
+      {file: 'kernel/net.c', source: `${RV}${SLEEP}`, text: 'Output is right, but `sys_recv()` never sleeps: it keeps the processor busy while it waits. Sleep while no datagram waits, as `piperead()` does: `sleep(pt, &netlock);`.'},
       {file: 'kernel/net.c', source: String.raw`${RX}\bwakeup\s*\(\s*([^)]*?)\s*\)(?:(?!\n\})[^])*\n\}[^]*?${RV}\bsleep\s*\(\s*\1\s*,`, text: 'Output is right, but `sys_recv()` sleeps on another channel than the one `udp_rx()` wakes: something else, such as the timer, woke it. Sleep on the channel that `udp_rx()` wakes: `sleep(pt, &netlock)` and `wakeup(pt)`.'},
       {file: 'kernel/net.c', source: `${RV}(?:->|\\.)\\s*len\\b${IN}\\bcopyout\\s*\\(`, text: 'Output is right, but the copy uses n before it is made no more than the datagram\u2019s length. With a large n, `recv()` would copy bytes past the datagram, even past `d->data`, out of the kernel\u2019s own memory. Make n no more than `d->len` before the copy.'},
-      {file: 'kernel/net.c', source: `${RV}${SLEEP}`, text: 'Output is right, but `sys_recv()` never sleeps: it keeps the processor busy while it waits. Sleep while no datagram waits, as `piperead()` does: `sleep(pt, &netlock);`.'},
     ],
     hints: [
       {stage: 'endless', command: 'wake', file: 'kernel/net.c', source: lacks('udp_rx', WAKEUP), text: '`wake` waits for ever: its `recv()` went to sleep before the echo came, and nothing woke it. After `udp_rx()` puts the datagram in, it must wake the channel that `sys_recv()` sleeps on.',

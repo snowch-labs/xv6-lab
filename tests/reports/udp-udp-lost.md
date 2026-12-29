@@ -369,7 +369,7 @@
 ```
 
 - Output: `""` · End: `late` did not end, so the page stopped it.
-- Hint (run): `late` did not end. `late` waits for ever: the echo of `y` did not get into port 2000’s queue. Drop a datagram only when `pt` is 0 or its queue is full, and let go of `netlock` each time.
+- Hint (run): `late` did not end. `late` waits for ever: `if(pt == 0)` without braces holds only `release(&netlock);`, so the `return` after it runs for every datagram, and none gets into a queue. Put both lines in braces: `if(pt == 0){`, `release(&netlock);`, `return;`, `}`.
 
 ### a panic of its own
 

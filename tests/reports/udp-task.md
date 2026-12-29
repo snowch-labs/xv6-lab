@@ -544,7 +544,7 @@
 ```
 
 - Shown: `"late\n3 one\n3 two\n2 th\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
-- Hint (require, general): Almost. Output is right, but `sys_recv()` sleeps on another channel than the one `udp_rx()` wakes: something else, such as the timer, woke it. Sleep on the channel that `udp_rx()` wakes: `sleep(pt, &netlock)` and `wakeup(pt)`. (goes to kernel/net.c)
+- Hint (require, general): Almost. Output is right, but `sys_recv()` never sleeps: it keeps the processor busy while it waits. Sleep while no datagram waits, as `piperead()` does: `sleep(pt, &netlock);`. (goes to kernel/net.c)
 
 ### the newest
 

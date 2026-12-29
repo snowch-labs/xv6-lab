@@ -241,7 +241,7 @@
 ```
 
 - Output: `""` · End: `who` did not end, so the page stopped it.
-- Hint (run): `who` did not end. `who` waits for ever: the echo never got into port 3000’s queue. Look up the port that the datagram goes to, `ntohs(udp->dport)`, and drop it only when there is no such entry, `pt == 0`.
+- Hint (run): `who` did not end. `who` waits for ever: `if(pt == 0)` without braces holds only `release(&netlock);`, so the `return` after it runs for every datagram, and none gets into a queue. Put both lines in braces: `if(pt == 0){`, `release(&netlock);`, `return;`, `}`.
 
 ### pt != 0
 
