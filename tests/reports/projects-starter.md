@@ -3439,7 +3439,7 @@ main(void)
 }
 ```
 
-- Output: `"ended with status 0\nended with echo in process 4\nnope in process 5\nstatus 0\nfailed to start\nhello\n"`
+- Output: `"ended with status 0\nended withecho in process 4\nnope in process 5\n status 0\nfailed to start\nhello\n"`
 - Hint (output): The parent shows its line without waiting, so it comes before the child is done, mixed with the child’s lines. Call `wait(&status);` before the `printf`.
 
 ### line 18 deleted
