@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+// The breaks of the Chapter 14 task's answer (tests/break-lab.mjs): each is the answer's files with
+// one or more changes, as [name, files].
+const edit = (files, file, from, to) => {
+  if (!files[file].includes(from)) throw Error(`${file}: no ${JSON.stringify(from)}`);
+  return {...files, [file]: files[file].replace(from, to)};
+};
+const F = 'kernel/sysfile.c';
+const LIMIT = '  if(n < 0 || n > BSIZE)\n    return -1;\n';
+const W1 = '  ilock(f1->ip);\n  int r1 = writei(f1->ip, 1, p,\n    f1->off, n);\n  if(r1 > 0)\n    f1->off += r1;\n  iunlock(f1->ip);\n';
+const W2 = '  ilock(f2->ip);\n  int r2 = writei(f2->ip, 1, p,\n    f2->off, n);\n  if(r2 > 0)\n    f2->off += r2;\n  iunlock(f2->ip);\n';
+
+export default (answer, given) => [
+  ['two transactions', edit(answer, F, W1, '  ' + W1.trim().replace(/^/, '') + '\n  end_op();\n  begin_op();\n')],
+  ['filewrite twice', edit(edit(answer, F, '  begin_op();\n' + W1 + W2 + '  end_op();\n  if(r1 != n || r2 != n)\n    return -1;\n  return n;\n', '  if(filewrite(f1, p, n) != n)\n    return -1;\n  return filewrite(f2, p, n);\n'), F, '', '')],
+  ['no limit', edit(answer, F, LIMIT, '')],
+  ['the limit at 1025', edit(answer, F, 'n > BSIZE', 'n > BSIZE + 1')],
+  ['the limit with >=', edit(answer, F, 'n > BSIZE', 'n >= BSIZE')],
+  ['the limit after begin_op (the operation never ends)', edit(edit(answer, F, LIMIT, ''), F, '  begin_op();\n', '  begin_op();\n' + LIMIT)],
+  ['no begin_op', edit(answer, F, '  begin_op();\n', '')],
+  ['no end_op', edit(answer, F, '  end_op();\n', '')],
+  ['the second file not unlocked', edit(answer, F, '  iunlock(f2->ip);\n', '')],
+  ['the first file locked twice', edit(answer, F, '  ilock(f2->ip);\n', '  ilock(f1->ip);\n')],
+  ['the positions not moved', edit(edit(answer, F, '  if(r1 > 0)\n    f1->off += r1;\n', ''), F, '  if(r2 > 0)\n    f2->off += r2;\n', '')],
+  ['both writes at the first file\u2019s position', edit(answer, F, '    f2->off, n);\n', '    f1->off, n);\n')],
+  ['returns 0', edit(answer, F, '  return n;\n}', '  return 0;\n}')],
+  ['only the first file', edit(answer, F, W2, '  int r2 = n;\n')],
+  ['user_src 0', edit(answer, F, 'writei(f1->ip, 1, p,', 'writei(f1->ip, 0, p,')],
+];

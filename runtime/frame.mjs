@@ -5,7 +5,7 @@
 // answers {id, ok: true, result} or {id, ok: false, code, error}, progress {id, progress: [done, all]},
 // and events {event: 'crash'}. The machine itself runs in worker.mjs.
 const version = new URL('./', import.meta.url).pathname.split('/').at(-2);
-const FEATURES = ['c', 'xv6', 'kernel-lab', 'network'];
+const FEATURES = ['c', 'xv6', 'kernel-lab', 'network', 'reboot'];
 const ports = new Set();
 let worker = null, ready = null, next = 0, program = null, fresh = false;
 const waiting = new Map();

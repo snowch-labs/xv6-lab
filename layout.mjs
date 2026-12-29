@@ -317,8 +317,15 @@ ${Object.entries(lab.solution.changes).map(([file, changes]) => `<h3>${esc(file)
 }
 
 // What Run does in a kernel lesson: the kernel with the part in it, and the program it runs.
+// A command in words: a line for the shell, a line that the power cuts short, a reboot, or a step of the
+// host at the other end of the network card's wire.
+const blockCount = n => n === 1 ? '1 block' : `${n} blocks`;
+const commandWords = c => typeof c === 'string' ? `types <code>${esc(c)}</code> at its shell`
+  : 'line' in c ? `types <code>${esc(c.line)}</code> and turns the power off once the kernel has written ${blockCount(c.writes)} to the disk`
+  : 'reboot' in c ? `starts xv6 again on the same disk${c.reboot?.writes ? `, and turns the power off once that start has written ${blockCount(c.reboot.writes)}` : ''}`
+  : `lets the host at the other end of the network card's wire send ${({ping: 'a ping', arp: 'an ARP request', udp: 'a UDP datagram', frame: 'a frame'})[Object.keys(c).find(k => k !== 'wait')] ?? 'a frame'}`;
 const kernelRuns = ({file, commands = [], programs = [], ready}, button = 'Run') => `<div class="kernel-runs">
-<p>${button} puts these lines into <code>${esc(file)}</code>${ready ? `, adds the lines that this chapter gives ready-made to it${(names => names.length ? ` and to ${names.slice(0, -1).join(', ')}${names.length > 1 ? ' and ' : ''}${names.at(-1)}` : '')(Object.keys(ready).filter(f => f !== file).map(f => `<code>${esc(f)}</code>`))}` : ''}, builds xv6 and starts it${!commands.length ? '' : commands.every(c => typeof c === 'string') ? `, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell` : `, and ${commands.map(c => typeof c === 'string' ? `types <code>${esc(c)}</code> at its shell` : `lets the host at the other end of the network card's wire send ${({ping: 'a ping', arp: 'an ARP request', udp: 'a UDP datagram', frame: 'a frame'})[Object.keys(c).find(k => k !== 'wait')] ?? 'a frame'}`).join(', then ')}`}.${programs.length === 1 ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : programs.length ? ' The programs:' : ''}</p>
+<p>${button} puts these lines into <code>${esc(file)}</code>${ready ? `, adds the lines that this chapter gives ready-made to it${(names => names.length ? ` and to ${names.slice(0, -1).join(', ')}${names.length > 1 ? ' and ' : ''}${names.at(-1)}` : '')(Object.keys(ready).filter(f => f !== file).map(f => `<code>${esc(f)}</code>`))}` : ''}, builds xv6 and starts it${!commands.length ? '' : commands.every(c => typeof c === 'string') ? `, and types ${commands.map(c => `<code>${esc(c)}</code>`).join(', then ')} at its shell` : `, and ${commands.map(commandWords).join(', then ')}`}.${programs.length === 1 ? ` That runs this program, <code>${esc(programs[0].name)}</code>:` : programs.length ? ' The programs:' : ''}</p>
 ${programs.map(p => (programs.length > 1 ? `<p><code>${esc(p.name)}</code>:</p>\n` : '') + plain(p.source.replace(/\n+$/, ''))).join('\n')}
 </div>`;
 

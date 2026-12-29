@@ -25,6 +25,14 @@ const fits = (hint, facts, files) => (!hint.message || new RegExp(hint.message).
   && (!hint.command || hint.command === facts.command)
   && (!hint.source || new RegExp(hint.source, 'm').test(files[hint.file] ?? ''));
 
+// The power going off and coming back (a lab with a reboot): what a run of the transcript shows. A
+// reboot shows what the kernel printed as it started again, without the two lines that every start
+// prints; a command that the power cut short shows what it printed until then. `marked` adds the
+// page's own words, in brackets, for Output.
+export const POWER_OFF = '[the power goes off]\n', POWER_ON = '[the power comes back, and xv6 starts again]\n';
+export const runOut = run => run.reboot ? run.out.replace(/^\n*xv6 kernel is booting\n\n/, '').replace(/init: starting sh\n$/, '') : run.out;
+export const marked = run => (run.reboot ? POWER_ON + runOut(run) : run.out) + (run.end?.off ? POWER_OFF : '');
+
 // The file and line that a compiler's message names, such as kernel/sysproc.c:12: error: ...
 export const place = message => { const m = /^((?:kernel|user)\/[\w.]+):(\d+):/m.exec(message ?? ''); return m ? {file: m[1], line: Number(m[2])} : {}; };
 
@@ -56,15 +64,22 @@ export function labVerdict(lab, reply, given) {
   const twice = (lab.require ?? []).find(r => r.distinct && repeats(r));
   if (twice) return {pass: false, stage: 'require', head: 'Not right yet.', text: twice.text, file: twice.file};
   for (const [i, run] of (reply.transcript ?? []).entries()) {
-    if (run.end.panic) return panicOf(run.end);
+    const want = lab.expect[i] ?? '', out = runOut(run);
+    // A command that a reboot follows may end with a panic, when the lab means it to (its output, the
+    // panic's line too, is what `expect` says), or with the power going off.
+    const again = reply.transcript[i + 1]?.reboot;
+    if (run.end.panic && !(again && out.replace(/\n$/, '') === want)) return panicOf(run.end);
+    if (run.reboot && !run.end.prompt && !((run.end.panic || run.end.off) && again)) {
+      if (run.end.panic) return panicOf(run.end);
+      return {...say('boot', {command: 'reboot'}, 'xv6 did not start again.', 'After the power came back, the kernel did not reach the shell. What did the disk hold when the power went off?'), stage: 'boot'};
+    }
     // A run that did not end gets no hint about its output, as what it showed is not all it would show,
     // but a lab's hint for a command that did not end can name what it showed until then.
-    if (!run.end.prompt) return {...say('endless', {out: run.out, command: run.command}, `\`${run.command}\` did not end.`, 'The shell did not come back. Does your system call wait for something, or loop?'), stage: 'run'};
-    const want = lab.expect[i] ?? '';
+    if (!run.end.prompt && !run.end.off && !run.end.panic) return {...say('endless', {out: run.out, command: run.command}, `\`${run.command}\` did not end.`, 'The shell did not come back. Does your system call wait for something, or loop?'), stage: 'run'};
     // The how-manyth run of this command it was, as a learner counts them.
-    const nth = reply.transcript.slice(0, i).filter(r => r.command === run.command).length;
+    const nth = reply.transcript.slice(0, i).filter(r => r.command === run.command).length, name = run.reboot ? 'the start after the power came back' : `\`${run.command}\``;
     const time = nth ? `, the ${['', 'second', 'third', 'fourth', 'fifth'][nth] ?? `${nth + 1}th`} time` : '';
-    if (run.out.replace(/\n$/, '') !== want) return {...say('run', {out: run.out, command: run.command}, 'Not right yet.', `Look at what \`${run.command}\` showed${time}. It should show exactly this:`), expect: want};
+    if (out.replace(/\n$/, '') !== want) return {...say('run', {out, command: run.command}, 'Not right yet.', `Look at what ${name} showed${time}. It should show exactly this:`), expect: want};
   }
   if ((reply.transcript ?? []).length < (lab.commands ?? []).length) return say('run', {}, 'Not every command ran.', 'Build and check again.');
   // A rule with `source` is a pattern the file must fit, also when the output is right.

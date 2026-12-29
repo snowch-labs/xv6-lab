@@ -118,7 +118,7 @@ const browser = await chromium.launch(), page = await browser.newPage();
 await page.goto(new URL('calls/task/', site).href);
 await page.waitForSelector('article[data-ready]');
 const report = await page.evaluate(async cases => {
-  const root = new URL('../../app/', location.href), runtime = new URL('runtime/v0.0.10/', new URL('../../', location.href)).href;
+  const root = new URL('../../app/', location.href), runtime = new URL('runtime/v0.0.11/', new URL('../../', location.href)).href;
   const {openRuntimeFrame} = await import(new URL('shell/runtime-frame.mjs', root));
   const {labVerdict} = await import(new URL('lab-check.mjs', root));
   const sources = {...await (await fetch(runtime + 'headers.json')).json(), ...await (await fetch(runtime + 'kernel-sources.json')).json()};

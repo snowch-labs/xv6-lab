@@ -5,7 +5,7 @@
 // the page stays as it is: the task, the files, and the answer.
 import {mountChapterEnd} from './shell/chapter-end.mjs';
 import {available, mountRunner, work} from './machine.mjs';
-import {labVerdict} from './lab-check.mjs';
+import {labVerdict, marked} from './lab-check.mjs';
 import {read, write} from './records.mjs';
 import {feedback, fitBox} from './workbench.mjs';
 
@@ -107,7 +107,8 @@ function transcript(reply) {
   const parts = [reply.boot?.out ?? ''];
   // A step of the host at the other end of the network card's wire is not a shell command: it shows
   // what the host did, the frames on the wire, and what xv6 printed meanwhile.
-  for (const run of reply.transcript ?? []) parts.push(run.step ? `[host] ${run.command}\n${run.out}${run.console ?? ''}` : `$ ${run.command}\n${run.out}`);
+  // A reboot shows the power going off and coming back, in the page's own words (lab-check.mjs).
+  for (const run of reply.transcript ?? []) parts.push(run.step ? `[host] ${run.command}\n${run.out}${run.console ?? ''}` : run.reboot ? marked(run) : `$ ${run.command}\n${marked(run)}`);
   return parts.join('');
 }
 async function build() {
@@ -127,7 +128,7 @@ async function build() {
     const all = Object.fromEntries(lab.files.map(name => [name, text(name)]));
     const verdict = labVerdict(lab, reply, all);
     console_(reply.ok ? transcript(reply) : reply.out);
-    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(c => typeof c === 'string' ? `\`${c}\`` : `the host's ${Object.keys(c).find(k => k !== 'wait')}`).join(', ')}.`.replaceAll('`', '') : 'The build stopped.';
+    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(c => typeof c === 'string' ? `\`${c}\`` : 'line' in c ? `\`${c.line}\`` : 'reboot' in c ? 'a reboot' : `the host's ${Object.keys(c).find(k => k !== 'wait')}`).join(', ')}.`.replaceAll('`', '') : 'The build stopped.';
     feedback(hint, verdict.pass, verdict.head, verdict.text, verdict.expect);
     hint.hidden = false;
     if (verdict.file) goTo(verdict.file, verdict.line);

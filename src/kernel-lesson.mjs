@@ -6,7 +6,7 @@
 // A part is described by {file, from, programs, commands, limit, original, ready}: `from` is the text
 // of xv6's file that the part stands in for, `original` the whole file as the course has it, and
 // `ready` other files, whole, with lines that the chapter gives ready-made (Chapter 18's calls).
-import {labVerdict} from './lab-check.mjs';
+import {labVerdict, marked} from './lab-check.mjs';
 
 // The learner's file: xv6's own, with the part in place of `from`.
 export const fileWith = (part, source) => ({...part.ready, [part.file]: part.original.replace(part.from, () => source)});
@@ -34,16 +34,17 @@ const MOST = 4000;
 // The run of a kernel that built, as the page shows it: {out, cut, end, reply}. `end` is one of
 // {shell: true} (every command ran, and the shell came back), {panic}, {boot: 'timeout'} (the
 // kernel did not reach the shell), {timeout, command} (a command did not end), {stopped: true},
-// {broke: true}. A part with `boot: true` shows what the kernel printed as it started also when it
+// {broke: true}, {again: 'timeout'} (after a reboot, the kernel did not reach the shell). The power
+// going off and the reboot show in Output in the page's own words (lab-check.mjs). A part with `boot: true` shows what the kernel printed as it started also when it
 // reached the shell, before the commands' output: the lessons of Chapter 9 print from main().
 export function kernelResult(reply, part = {}) {
   const {boot, transcript = []} = reply, last = transcript.at(-1);
   // Before the shell, the console shows what the kernel printed as it started.
   const started = boot.out.replace(/^\n*xv6 kernel is booting\n\n/, '');
-  let out = boot.end.prompt ? (part.boot ? started : '') + transcript.map(run => run.out).join('') : started;
+  let out = boot.end.prompt ? (part.boot ? started : '') + transcript.map(marked).join('') : started;
   const ended = boot.end.prompt ? last?.end ?? {prompt: true} : boot.end;
   const end = ended.prompt ? {shell: true} : ended.panic ? {panic: ended.panic} : ended.stopped ? {stopped: true} : ended.broke ? {broke: true}
-    : boot.end.prompt ? {timeout: true, command: last.command} : {boot: 'timeout'};
+    : ended.off ? {off: true} : last?.reboot ? {again: 'timeout'} : boot.end.prompt ? {timeout: true, command: last.command} : {boot: 'timeout'};
   const cut = out.length > MOST;
   if (cut) out = out.slice(0, MOST);
   return {out, cut, end, reply};
@@ -56,6 +57,8 @@ export function kernelWords({end, out = ''}) {
   if (end.shell) return 'The kernel started, and the program ran. The shell came back.';
   if (end.panic) return `The kernel stopped with a panic: \`${end.panic.message}\`.`;
   if (end.boot) return 'The kernel did not reach the shell, so the page stopped it.';
+  if (end.again) return 'After the power came back, the kernel did not reach the shell, so the page stopped it.';
+  if (end.off) return 'The power went off.';
   if (end.timeout) return `\`${end.command}\` did not end, so the page stopped it.`;
   if (end.stopped) return 'You stopped the kernel.';
   return 'The simulated computer broke down.';
