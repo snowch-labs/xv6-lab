@@ -549,6 +549,59 @@
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The checksum is now made over the new header, with its own field at 0, and the host takes the reply.
 
+### through a variable
+
+```c
+  uint32 from = ip->ip_src;
+  ip->ip_src = ip->ip_dst;
+  ip->ip_dst = from;
+  // a new packet: TTL 64
+  ip->ip_ttl = 64;
+  // its new checksum
+  ip->ip_sum = 0;
+  uint16 c = in_cksum(
+    (uint8 *)ip, hlen);
+  ip->ip_sum = c;
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): The checksum is now made over the new header, with its own field at 0, and the host takes the reply.
+
+### through a variable, no ip_sum = 0
+
+```c
+  uint32 from = ip->ip_src;
+  ip->ip_src = ip->ip_dst;
+  ip->ip_dst = from;
+  // a new packet: TTL 64
+  ip->ip_ttl = 64;
+  // its new checksum
+  uint16 c = in_cksum(
+    (uint8 *)ip, hlen);
+  ip->ip_sum = c;
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the IP header checksum is wrong)\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. The host says that the reply’s IP header checksum is wrong. `in_cksum()` sums the whole header, and `ip_sum` still holds the host’s old checksum. What must that field hold while the new one is made? [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
+### through a variable, TTL after it
+
+```c
+  uint32 from = ip->ip_src;
+  ip->ip_src = ip->ip_dst;
+  ip->ip_dst = from;
+  // a new packet: TTL 64
+  // its new checksum
+  ip->ip_sum = 0;
+  uint16 c = in_cksum(
+    (uint8 *)ip, hlen);
+  ip->ip_sum = c;
+  ip->ip_ttl = 64;
+```
+
+- Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the IP header checksum is wrong)\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. The host says that the reply’s IP header checksum is wrong. The TTL changes after the checksum is made, so the checksum is the old header’s. Make the checksum last. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
 ### no checksum lines at all
 
 ```c

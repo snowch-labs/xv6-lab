@@ -17,7 +17,8 @@ const given = `  uint32 from = ip->ip_src;
 const START = String.raw`\bicmp_rx\s*\([^)]*\)\s*\{`, IN = String.raw`(?:(?!\n\})[^])*`;
 const TTL = String.raw`\bip\s*->\s*ip_ttl\s*=(?!=)`;
 const ZERO = String.raw`\bip\s*->\s*ip_sum\s*=\s*0\s*;`;
-const SUM = String.raw`\bip\s*->\s*ip_sum\s*=\s*in_cksum\b`;
+// A new checksum stored in the field, made there or through a variable: anything but 0.
+const STORE = String.raw`\bip\s*->\s*ip_sum\s*=(?!=)(?!\s*0\s*;)`;
 const WHOLE = [ASK, TELL, PING(), PONG()].join('\n');
 
 export default {
@@ -82,10 +83,10 @@ export default {
       ],
       hints: [
         {stage: 'kernel', message: 'undeclared|not declared|unknown|no member', text: 'The compiler does not know a name: its words below say which. `uint32 from = ip->ip_src;` makes `from`, the checksum field is `ip->ip_sum`, and `in_cksum((uint8 *)ip, hlen)` sums the header.'},
-        {stage: 'run', out: 'IP header checksum is wrong', file: 'kernel/net.c', source: String.raw`${START}(?!${IN}${SUM})`, text: 'The host says that the reply\u2019s IP header checksum is wrong. The TTL changed, and nothing makes a new checksum: store `in_cksum((uint8 *)ip, hlen)` in `ip->ip_sum`, after `ip->ip_sum = 0;`.'},
-        {stage: 'run', out: 'IP header checksum is wrong', file: 'kernel/net.c', source: String.raw`${START}(?!${IN}${ZERO}${IN}${SUM})`, text: 'The host says that the reply\u2019s IP header checksum is wrong. `in_cksum()` sums the whole header, and `ip_sum` still holds the host\u2019s old checksum. What must that field hold while the new one is made?',
+        {stage: 'run', out: 'IP header checksum is wrong', file: 'kernel/net.c', source: String.raw`${START}(?!${IN}${STORE})`, text: 'The host says that the reply\u2019s IP header checksum is wrong. The TTL changed, and nothing makes a new checksum: store `in_cksum((uint8 *)ip, hlen)` in `ip->ip_sum`, after `ip->ip_sum = 0;`.'},
+        {stage: 'run', out: 'IP header checksum is wrong', file: 'kernel/net.c', source: String.raw`${START}(?!${IN}${ZERO}${IN}${STORE})`, text: 'The host says that the reply\u2019s IP header checksum is wrong. `in_cksum()` sums the whole header, and `ip_sum` still holds the host\u2019s old checksum. What must that field hold while the new one is made?',
           more: 'Set `ip->ip_sum = 0;` just before `ip->ip_sum = in_cksum((uint8 *)ip, hlen);`, as xv6 does.'},
-        {stage: 'run', out: 'IP header checksum is wrong', file: 'kernel/net.c', source: String.raw`${START}${IN}${SUM}${IN}${TTL}`, text: 'The host says that the reply\u2019s IP header checksum is wrong. The TTL changes after the checksum is made, so the checksum is the old header\u2019s. Make the checksum last.'},
+        {stage: 'run', out: 'IP header checksum is wrong', file: 'kernel/net.c', source: String.raw`${START}${IN}${STORE}${IN}${TTL}`, text: 'The host says that the reply\u2019s IP header checksum is wrong. The TTL changes after the checksum is made, so the checksum is the old header\u2019s. Make the checksum last.'},
         {stage: 'run', out: 'IP header checksum is wrong', text: 'The host says that the reply\u2019s IP header checksum is wrong. Change every field first, then set `ip->ip_sum = 0;`, and store `in_cksum((uint8 *)ip, hlen)` in `ip->ip_sum` last.'},
         {stage: 'run', out: 'xv6: ping reply 10\\.0\\.2\\.2 ', text: 'xv6\u2019s reply says that it comes from 10.0.2.2, the host itself: its source must be xv6, 10.0.2.15. Keep the three lines that swap `ip_src` and `ip_dst` as they were given.'},
         {stage: 'run', out: 'not the host', text: 'The reply went to the wrong address: the brackets say which. Keep the three lines that swap `ip_src` and `ip_dst`.'},

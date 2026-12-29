@@ -990,3 +990,141 @@
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 7 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 7 seq 3\n"`
 - PASS: Done. xv6 now answers the other machine: its ARP request with xv6’s hardware address, and each ping with an echo reply that the host takes.
 
+### reply() twice, the first with a wrong sha
+
+`kernel/net.c`:
+
+```diff
++   arp->op = htons(ARP_OP_REPLY);
++   arp->sip = htonl(local_ip);
++   reply(eth, len);
++   reply(eth, len);
++   // the message: an echo reply, with a new checksum
++   icmp->type = ICMP_ECHOREPLY;
++   icmp->sum = 0;
++   icmp->sum = in_cksum((uint8 *)icmp, n);
++   // the packet: back to its sender, a new TTL, a new checksum
++   uint32 from = ip->ip_src;
++   ip->ip_src = ip->ip_dst;
++   ip->ip_dst = from;
++   ip->ip_ttl = 64;
++   ip->ip_sum = 0;
++   ip->ip_sum = in_cksum((uint8 *)ip, hlen);
++   reply(eth, len);
+-   // Make the request an echo reply, in a packet back to its sender. Then send it back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:55:0a:00:02:02 (the reply says 52:55:0a:00:02:02, but the frame is from 52:54:00:12:34:56)\nxv6: ARP reply: 10.0.2.15 is at 52:55:0a:00:02:02 (the reply says 52:55:0a:00:02:02, but the frame is from 52:54:00:12:34:56; it is for the hardware address 52:54:00:12:34:56, not the host's 52:55:0a:00:02:02)\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:55:0a:00:02:02 (the reply says 52:55:0a:00:02:02, but the frame is from 52:54:00:12:34:56)\nxv6: ARP reply: 10.0.2.15 is at 52:55:0a:00:02:02 (the reply says 52:55:0a:00:02:02, but the frame is from 52:54:00:12:34:56; it is for the hardware address 52:54:00:12:34:56, not the host's 52:55:0a:00:02:02)\n"`
+- Hint (run): Not right yet. The host says that the reply names another hardware address than the frame’s own. Copy `local_mac` into `arp->sha`: `memmove(arp->sha, local_mac, ETHADDR_LEN);`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56"]
+
+### the ICMP checksum through a variable
+
+`kernel/net.c`:
+
+```diff
++   arp->op = htons(ARP_OP_REPLY);
++   memmove(arp->sha, local_mac, ETHADDR_LEN);
++   arp->sip = htonl(local_ip);
++   reply(eth, len);
++   // the message: an echo reply, with a new checksum
++   icmp->type = ICMP_ECHOREPLY;
++   icmp->sum = 0;
++   uint16 s = in_cksum((uint8 *)icmp, n);
++   icmp->sum = s;
++   // the packet: back to its sender, a new TTL, a new checksum
++   uint32 from = ip->ip_src;
++   ip->ip_src = ip->ip_dst;
++   ip->ip_dst = from;
++   ip->ip_ttl = 64;
++   ip->ip_sum = 0;
++   ip->ip_sum = in_cksum((uint8 *)ip, hlen);
++   reply(eth, len);
+-   // Make the request an echo reply, in a packet back to its sender. Then send it back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 7 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 7 seq 3\n"`
+- PASS: Done. xv6 now answers the other machine: its ARP request with xv6’s hardware address, and each ping with an echo reply that the host takes.
+
+### the ICMP checksum through a variable, the type after it
+
+`kernel/net.c`:
+
+```diff
++   arp->op = htons(ARP_OP_REPLY);
++   memmove(arp->sha, local_mac, ETHADDR_LEN);
++   arp->sip = htonl(local_ip);
++   reply(eth, len);
++   // the message: an echo reply, with a new checksum
++   icmp->sum = 0;
++   uint16 s = in_cksum((uint8 *)icmp, n);
++   icmp->sum = s;
++   icmp->type = ICMP_ECHOREPLY;
++   // the packet: back to its sender, a new TTL, a new checksum
++   uint32 from = ip->ip_src;
++   ip->ip_src = ip->ip_dst;
++   ip->ip_dst = from;
++   ip->ip_ttl = 64;
++   ip->ip_sum = 0;
++   ip->ip_sum = in_cksum((uint8 *)ip, hlen);
++   reply(eth, len);
+-   // Make the request an echo reply, in a packet back to its sender. Then send it back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the ICMP checksum is wrong)\nhost: ping 10.0.2.2 > 10.0.2.15, id 7 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 7 seq 3 (the ICMP checksum is wrong)\n"`
+- Hint (run): Not right yet. The host says that the ICMP checksum is wrong. The type changes after the checksum is made, and the type is in the sum. Set the type first. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
+### the IP checksum through a variable
+
+`kernel/net.c`:
+
+```diff
++   arp->op = htons(ARP_OP_REPLY);
++   memmove(arp->sha, local_mac, ETHADDR_LEN);
++   arp->sip = htonl(local_ip);
++   reply(eth, len);
++   // the message: an echo reply, with a new checksum
++   icmp->type = ICMP_ECHOREPLY;
++   icmp->sum = 0;
++   icmp->sum = in_cksum((uint8 *)icmp, n);
++   // the packet: back to its sender, a new TTL, a new checksum
++   uint32 from = ip->ip_src;
++   ip->ip_src = ip->ip_dst;
++   ip->ip_dst = from;
++   ip->ip_ttl = 64;
++   ip->ip_sum = 0;
++   uint16 c = in_cksum((uint8 *)ip, hlen);
++   ip->ip_sum = c;
++   reply(eth, len);
+-   // Make the request an echo reply, in a packet back to its sender. Then send it back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\nhost: ping 10.0.2.2 > 10.0.2.15, id 7 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 7 seq 3\n"`
+- PASS: Done. xv6 now answers the other machine: its ARP request with xv6’s hardware address, and each ping with an echo reply that the host takes.
+
+### the IP checksum through a variable, no ip->ip_sum = 0
+
+`kernel/net.c`:
+
+```diff
++   arp->op = htons(ARP_OP_REPLY);
++   memmove(arp->sha, local_mac, ETHADDR_LEN);
++   arp->sip = htonl(local_ip);
++   reply(eth, len);
++   // the message: an echo reply, with a new checksum
++   icmp->type = ICMP_ECHOREPLY;
++   icmp->sum = 0;
++   icmp->sum = in_cksum((uint8 *)icmp, n);
++   // the packet: back to its sender, a new TTL, a new checksum
++   uint32 from = ip->ip_src;
++   ip->ip_src = ip->ip_dst;
++   ip->ip_dst = from;
++   ip->ip_ttl = 64;
++   uint16 c = in_cksum((uint8 *)ip, hlen);
++   ip->ip_sum = c;
++   reply(eth, len);
+-   // Make the request an echo reply, in a packet back to its sender. Then send it back.
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1 (the IP header checksum is wrong)\nhost: ping 10.0.2.2 > 10.0.2.15, id 7 seq 3\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 7 seq 3 (the IP header checksum is wrong)\n"`
+- Hint (run): Not right yet. The host says that the IP header checksum is wrong. `ip->ip_sum` still holds the host’s old checksum while the new one is made. Set `ip->ip_sum = 0;` first. [expects "host: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1"]
+
