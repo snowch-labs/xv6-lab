@@ -2601,7 +2601,7 @@
 ```
 
 - Shown: `"exec: ~ at 0x0000000000003fe2\npipe: pid 4 puts ~ at 2\npipe: pid 5 takes ~ from 2\nfile: offset 2, block 273, byte 2\nlog: block 273 to log block 4\nlog: log block 4 to block 273\nhi~\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, disk\nhi~\nexec: ~ at 0x0000000000003fe2\npipe: pid 5 puts ~ at 2\npipe: pid 6 takes ~ from 2\nfile: offset 2, block 274, byte 2\nlog: block 274 to log block 4\n\nxv6 kernel is booting\n\nback: block 110, byte 984, disk\ninit: starting sh\nback: block 157, byte 453, disk\nback: block 162, byte 415, d…"`
-- Hint (run): Not right yet. No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when the bytes go to a process, as for `cat`: print only then. [expects "back: block 273, byte 2, cache\nhi~"]
+- Hint (run): Not right yet. No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when `dst` is an address of a process’s memory, as for `cat`’s `read`: print only then. [expects "back: block 273, byte 2, cache\nhi~"]
 
 ### the words swapped
 

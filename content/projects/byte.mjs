@@ -360,15 +360,18 @@ export default {
     goal: [
       '`cat f` reads the byte back: `readi()` in `kernel/fs.c` copies it from the block\u2019s buffer into `cat`\u2019s memory. `bread()` in `kernel/bio.c` gives that buffer. It reads the block from the disk only when the cache does not have it (lesson {block-cache}).',
       '`struct buf` in `kernel/buf.h` has a field `fromdisk` now. In `bread()`, set it to 1 when `bread()` reads the block from the disk, and to 0 when the cache had it.',
-      'In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `off % BSIZE` in the buffer, as in step 3, but only when the bytes go to a process, `user_dst`: `exec` reads each program\u2019s file with `readi()` too, and gives it a kernel address, the new program\u2019s page, so there `user_dst` is 0; the files of `init` and `sh` have bytes `~` in them. For each `~`, print:',
+      'In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `off % BSIZE` in the buffer, as in step 3, but only when `user_dst` is 1, when `dst` is an address of a process\u2019s memory: `exec` reads each program\u2019s file with `readi()` too, and gives it a kernel address, the new program\u2019s page, so there `user_dst` is 0; the files of `init` and `sh` have bytes `~` in them. For each `~`, print:',
       {code: 'back: block 273, byte 2, cache'},
-      'or `disk` in place of `cache`. The page builds your kernel, and runs these commands. They should show this:',
+      'or `disk` in place of `cache`. The page builds your kernel, and runs these commands, the last one this program, `far`:',
+      {code: FAR},
+      'They should show this:',
       {code: show(C5, OUT5)},
       {list: [
+        '`f` is at block 273 now, not 256: blocks 256 to 272 hold the program `far`.',
         'The first `cat f` finds block 273 in the cache: the commit wrote it to the disk, and kept it.',
         'After the reboot, the cache is empty, so the same block comes from the disk.',
         'After the reboot that replayed `h`, block 274 is in the cache already: the replay read it, copied the log block over it, and wrote it home, through the cache.',
-        '`far` writes the file `t` as `big` did, and reads it back in two parts, 1026 bytes and 5: the second read starts in the middle of the file\u2019s second block, so the `~` is at byte 6 of block 276.',
+        '`far` writes the same bytes as `big` into the file `t`, in one `write`, and reads them back in two parts, 1026 bytes and 5: the second read starts in the middle of the file\u2019s second block, so the `~` is at byte 6 of block 276.',
       ]},
     ],
     help: [
@@ -381,7 +384,7 @@ export default {
     expect: OUT5,
     hints: [
       {stage: 'panic', message: '^acquire$', file: 'kernel/fs.c', source: String.raw`${READI}${IN}\bprintf\s*\([^;]*%s`, text: 'The kernel stopped in the middle of the `back:` line, where `%s` stands: `printf` took a number for the address of a string. Give `printf` one value for each `%`, in order: `bp->blockno`, `off % BSIZE + k`, then the word, `"disk"` or `"cache"`.'},
-      {stage: 'run', command: 'cat f', out: '^hi~', file: 'kernel/fs.c', source: String.raw`${READI}${IN}!\s*user_dst\b`, text: 'No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when the bytes go to a process, as for `cat`: print only then.'},
+      {stage: 'run', command: 'cat f', out: '^hi~', file: 'kernel/fs.c', source: String.raw`${READI}${IN}!\s*user_dst\b`, text: 'No `back:` line: the test of `user_dst` is the wrong way round. `user_dst` is 1 when `dst` is an address of a process\u2019s memory, as for `cat`\u2019s `read`: print only then.'},
       {stage: 'run', command: 'cat f', out: '^hi~', text: 'No `back:` line: the `~` went back to `cat` unseen. In the loop of `readi()`, before `either_copyout()`, look at the `m` bytes at `bp->data[off % BSIZE + k]` when `user_dst` is 1, and print for each `~`.'},
       {stage: 'run', command: 'reboot', out: 'back: ', text: 'Lines were printed as xv6 started: `exec` loads `init` and `sh` with `readi()`, and their files have bytes `~` in them. It gives `readi()` a kernel address, the new program\u2019s page, so `user_dst` is 0. Print only when `dst` is a process\u2019s address: when `user_dst` is 1.'},
       {stage: 'run', command: 'cat f', out: 'back: [^\\n]*\\nback: ', text: '`f` has one `~`, but more than one line was printed. Print once for each byte that is `~`, in one loop over the `m` bytes of this turn.'},
