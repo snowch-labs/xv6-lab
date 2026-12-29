@@ -42,10 +42,11 @@ mountWorkFile({appId: 'xv6-trial', name: 'xv6 trial', isWork: key => isWork(key)
       (joined ? ' The programs in the file join your own programs in the playground.' : ''),
     imported: count => `The work in ${parts(count)} came in from the file.`,
   }});
+// kept.mjs, which a page without a connection may not have, unless the course is saved.
 const showSave = () => import('./kept.mjs').then(({showKept}) => showKept()).catch(() => false).then(here => {
   missing.hidden = here;
   // Next to the line on clearing the site's data.
-  if (here) panel.querySelector('.runtime-storage-note').after(document.getElementById('work-file'));
+  if (here) panel.querySelector('#course-offline .runtime-storage-note').after(document.getElementById('work-file'));
 });
 showSave();
 new MutationObserver(() => { if (panel.open && !missing.hidden) showSave(); }).observe(panel, {attributes: true, attributeFilter: ['open']});

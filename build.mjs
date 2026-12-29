@@ -58,7 +58,9 @@ export async function build(out, {pin, block} = pinned()) {
   // The trial runtime, in the folder that its pin names.
   fs.cpSync(path.join(root, 'runtime'), path.join(out, 'runtime/v0.0.10'), {recursive: true});
   write('app/manuals-data.mjs', `export const REFERENCE = ${JSON.stringify(REFERENCE)};\n`);
-  write('runtime.json', JSON.stringify(pin, null, 2) + '\n');
+  // A released runtime is pinned here. The trial runtime is not: its files are course files.
+  const released = Boolean(pin.runtimes[0]?.runtime_url);
+  if (released) write('runtime.json', JSON.stringify(pin, null, 2) + '\n');
   write('LICENSE.txt', fs.readFileSync(path.join(root, 'LICENSE')));
   write('index.html', homePage(course));
   write(`${course.how.folder}/index.html`, howPage(course));
@@ -82,9 +84,10 @@ export async function build(out, {pin, block} = pinned()) {
   const mark = sums.digest('hex').slice(0, 12);
   for (const name of names()) if (name.endsWith('.html')) write(name, String(read(name)).replace(/(<link rel="stylesheet" href="|<script(?: type="module")? src=")([^"?]+)"/g, `$1$2?v=${mark}"`));
   // For the course without a connection: the worker, which serves only its own folder, and the list
-  // of every file with its SHA-256. An empty or test pin has no list, because nothing can be saved then.
+  // of every file with its SHA-256. The trial runtime's files are in the list, as the lessons are,
+  // so the list pins no runtime ("runtime": null) and Settings saves the whole course at once.
   write('sw.js', "self.COURSE_ID = 'xv6-trial';\nimportScripts('app/shell/course-worker.js');\n");
-  if (pin.runtimes[0]?.runtime_url) write(LIST, JSON.stringify(await listCourseFiles(Object.fromEntries(names().map(name => [name, read(name)]))), null, 1) + '\n');
+  write(LIST, JSON.stringify(await listCourseFiles(Object.fromEntries(names().map(name => [name, read(name)])), {runtime: released}), null, 1) + '\n');
 }
 
 // GitHub Pages shows 404.html for every address that has no file.

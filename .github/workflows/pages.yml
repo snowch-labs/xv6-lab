@@ -31,6 +31,24 @@ jobs:
         run: node tests/network.mjs
       - name: The site
         run: node build.mjs
+      - name: The list of files for use without a connection
+        run: |
+          set -eu
+          node src/shell/course-files.mjs out/site --no-runtime --check
+          node -e '
+            const list = require("./out/site/course-files.json"), names = new Set(list.files.map(file => file.path));
+            for (const name of ["index.html", ...["frame.html", "worker.mjs", "kernel.bin", "fs.bin", "tcc.wasm"].map(name => "runtime/v0.0.10/" + name)])
+              if (!names.has(name)) throw Error("course-files.json does not list " + name);
+            console.log(`course-files.json: ${list.files.length} files, ${(list.bytes / 1e6).toFixed(1)} MB, runtime ${list.runtime}`);'
+      - name: Saved in Settings, then every page and a program in a lesson without a connection
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --ignore-scripts --no-audit --no-fund playwright@1.63.0
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules" CHROMIUM="$(command -v google-chrome)" SHOTS=shots
+          node tests/offline-browser.mjs
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: shots-offline, path: shots, retention-days: 3}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -68,3 +86,12 @@ jobs:
             echo "$code $base$path"
             [ "$code" = 200 ]
           done
+          # The list that Settings saves the course from, with the runtime's files in it.
+          curl -fsS "${base}course-files.json?check=$(date +%s)" -o list.json
+          curl -fsS -o /dev/null "${base}sw.js"
+          node -e '
+            const list = require("./list.json"), names = new Set(list.files.map(file => file.path));
+            if (list.runtime !== null) throw Error("course-files.json pins a runtime");
+            for (const name of ["index.html", "runtime/v0.0.10/frame.html", "runtime/v0.0.10/worker.mjs", "runtime/v0.0.10/kernel.bin", "runtime/v0.0.10/tcc.wasm"])
+              if (!names.has(name)) throw Error("course-files.json does not list " + name);
+            console.log(`200 course-files.json: ${list.files.length} files, ${(list.bytes / 1e6).toFixed(1)} MB`);'
