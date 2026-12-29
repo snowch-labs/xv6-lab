@@ -2,9 +2,10 @@
 // The page's link to the machine that runs programs. Nothing else knows where it is or
 // how it answers. runtime.json names the released runtime, or none. The shared code
 // runner owns the machine: it starts it at the first run, shows the introduction with
-// the warnings and the source links, and stops it when nobody uses it. On a lesson, once the
-// learner has closed the introduction, the machine starts while the learner reads, and a
-// line above the steps says how far it is (mountMachineLine).
+// the warnings and the source links, and stops it when nobody uses it. On a lesson or a project, the
+// machine starts quietly while the learner reads, unless the browser asks to save data; the
+// introduction waits for the first Run or Step. A line above the steps says how far it is
+// (mountMachineLine).
 import {machineBackend} from './shell/backends.mjs';
 import {defaultText, mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
@@ -118,8 +119,9 @@ export const introduced = () => { try { return localStorage.getItem(preferenceKe
 export const release = () => runner?.release();
 export const NAMES = {appId: 'xv6-trial', introVersion: 1};
 // Opens the runtime's frame while the learner reads, so that the first run waits for less.
-// This starts no machine, and it fetches none of the machine's files. Nothing at all is
-// fetched until the learner has closed the introduction, which holds the warnings.
+// This starts no machine, and it fetches none of the machine's files. It is for pages that
+// start no machine early (chapter tasks, and a browser that asks to save data), and it opens
+// nothing until the learner has closed the introduction once.
 function openEarly() {
   if (!introduced()) return;
   const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
