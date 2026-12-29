@@ -179,7 +179,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\n"`
-- Hint (boot): The kernel did not start. It did not reach the shell. `swtch(old, new)` saves the registers in `old` and loads them from `new`, and here they are the other way round: `scheduler()` loaded its own old registers, not the process’s. Write `swtch(&c->context, &p->context)`.
+- Hint (boot): The kernel did not start. It did not reach the shell. `swtch(old, new)` saves the registers in `old` and loads them from `new`, and here they are the other way round: `scheduler()` saved its registers in the process’s context, and loaded `c->context`, where nothing was saved yet. Write `swtch(&c->context, &p->context)`.
 
 ### no if
 
@@ -307,6 +307,100 @@
 
 - Shown: `"hi\nparent\nchild\nended\n"`
 - Hint (run): Not right yet. `order` showed `parent` first. Your loop stops at `break` after each run, and starts again from the first entry. The parent is earlier in the table than its child, so the loop chose the parent again, each time, before it reached the child. Let the loop go on to the next entry. [expects "child\nparent"]
+
+### the test with != and continue
+
+`kernel/proc.c`:
+
+```diff
++       acquire(&p->lock);
++       if(p->state != RUNNABLE){
++         release(&p->lock);
++         continue;
++       {
++         p->state = RUNNING;
++         c->proc = p;
++         swtch(&c->context, &p->context);
++         c->proc = 0;
+-       // Run p here, if it can run.
+-   // Give up the processor here.
+```
+
+- Shown: `"hi\nchild\nparent\nended\n"`
+- PASS: Done. Your `scheduler()` hands the processor to each process that can run, and your `yield()` gives it back at each tick.
+
+### the lock written &(p->lock)
+
+`kernel/proc.c`:
+
+```diff
++       acquire(&(p->lock));
++       if(p->state == RUNNABLE) {
++         p->state = RUNNING;
++         c->proc = p;
++         swtch(&c->context, &p->context);
++         c->proc = 0;
++       release(&(p->lock));
+-       // Run p here, if it can run.
+-   // Give up the processor here.
+```
+
+- Shown: `"hi\nchild\nparent\nended\n"`
+- PASS: Done. Your `scheduler()` hands the processor to each process that can run, and your `yield()` gives it back at each tick.
+
+### RUNNABLE == p->state
+
+`kernel/proc.c`:
+
+```diff
++       acquire(&p->lock);
++       if(RUNNABLE == p->state) {
++         p->state = RUNNING;
++         c->proc = p;
++         swtch(&c->context, &p->context);
++         c->proc = 0;
+-       // Run p here, if it can run.
+-   // Give up the processor here.
+```
+
+- Shown: `"hi\nchild\nparent\nended\n"`
+- PASS: Done. Your `scheduler()` hands the processor to each process that can run, and your `yield()` gives it back at each tick.
+
+### c->proc cleared with a cast
+
+`kernel/proc.c`:
+
+```diff
++       acquire(&p->lock);
++       if(p->state == RUNNABLE) {
++         p->state = RUNNING;
++         c->proc = p;
++         swtch(&c->context, &p->context);
++         c->proc = (struct proc *)0;
+-       // Run p here, if it can run.
+-   // Give up the processor here.
+```
+
+- Shown: `"hi\nchild\nparent\nended\n"`
+- PASS: Done. Your `scheduler()` hands the processor to each process that can run, and your `yield()` gives it back at each tick.
+
+### yield() sets the state before the lock
+
+`kernel/proc.c`:
+
+```diff
++       acquire(&p->lock);
++       if(p->state == RUNNABLE) {
++         p->state = RUNNING;
++         c->proc = p;
++         swtch(&c->context, &p->context);
++         c->proc = 0;
+-       // Run p here, if it can run.
+-   // Give up the processor here.
+```
+
+- Shown: `"hi\nchild\nparent\nended\n"`
+- Hint (require, general): Almost. Output is right, but `yield()` sets the state before it locks the entry. Lock it first: a process’s state changes only with its lock held, so that `scheduler()` never sees it half-way (lesson 11.2). (goes to kernel/proc.c)
 
 ### as in xv6, with its comments
 

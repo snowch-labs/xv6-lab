@@ -37,7 +37,8 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -51,7 +52,8 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -65,7 +67,8 @@
   // a new process: its context,
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -79,7 +82,8 @@
   // a new process: its context,
   // zeros and its own stack
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -94,6 +98,7 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -101,14 +106,15 @@
 - Output: `"scause 0x000000000000000c\nsepc=0x0000000000000000 stval=0x0000000000000000\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
 - Hint (panic): The kernel stopped with a panic. Output shows `sepc` 0 and `scause` 0xc: the processor tried to run code at address 0, in the kernel. That was the first switch to the first process: `swtch()` went on at the context’s `ra`, and `memset()` left it 0. Where must a new process go on?
 
-### line 6 deleted
+### line 7 deleted
 
 ```c
   // a new process: its context,
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
     p->kstack + PGSIZE;
 ```
 
@@ -123,7 +129,8 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -139,7 +146,8 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -155,7 +163,8 @@
   memset(&p->context, 0,
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -170,8 +179,9 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -179,14 +189,15 @@
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): A new process goes on in `forkret()`, with `sp` at the top of its own kernel stack.
 
-### line 6 twice
+### line 7 twice
 
 ```c
   // a new process: its context,
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
   p->context.sp =
     p->kstack + PGSIZE;
@@ -202,7 +213,8 @@
   // a new process: its context,
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -217,7 +229,8 @@
   memset(&p->context, 0,
   // zeros and its own stack
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -232,7 +245,8 @@
   // zeros and its own stack
          sizeof(p->context));
   memset(&p->context, 0,
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
 ```
@@ -247,13 +261,14 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
+    (uint64)forkret;
+  p->context.ra =
   p->context.sp =
-  p->context.ra = (uint64)forkret;
     p->kstack + PGSIZE;
 ```
 
-- Output: `"scause 0x000000000000000f\nsepc=0x0000000080007e12 stval=0x0000000040006008\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic. The first switch went on in `forkret()`, as it should, and then the kernel stopped at an address without a page: `stval` shows it. The first thing that `forkret()` stores goes on its stack. Where does the context’s `sp` point? It must be the top of the process’s own stack, `p->kstack + PGSIZE`: a stack grows down from there.
+- Output: `"scause 0x000000000000000c\nsepc=0x0000003fffffe000 stval=0x0000003fffffe000\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped at the first switch to the first process, which went on where its context’s `ra` says. A new process must go on in `forkret()`: `p->context.ra = (uint64)forkret;`.
 
 ### ra usertrapret
 
@@ -335,7 +350,8 @@
 ```c
   // a new process: its context,
   // zeros and its own stack
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   memset(&p->context, 0,
          sizeof(p->context));
   p->context.sp =
@@ -352,12 +368,13 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp = p->kstack;
 ```
 
 - Output: `"scause 0x000000000000000f\nsepc=0x0000000080007e16 stval=0x0000003fffffc000\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic. The first switch went on in `forkret()`, as it should, and then the kernel stopped at an address without a page: `stval` shows it. The first thing that `forkret()` stores goes on its stack. Where does the context’s `sp` point? It must be the top of the process’s own stack, `p->kstack + PGSIZE`: a stack grows down from there.
+- Hint (panic): The kernel stopped with a panic. The first switch went on in `forkret()`, as it should, and then the kernel stopped on a store or a load that its page table does not allow. The first thing that `forkret()` stores goes on its stack. Where does the context’s `sp` point? It must be the top of the process’s own stack, `p->kstack + PGSIZE`: a stack grows down from there.
 
 ### sp a page too high
 
@@ -366,13 +383,14 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
   p->context.sp =
     p->kstack + 2 * PGSIZE;
 ```
 
 - Output: `"scause 0x000000000000000f\nsepc=0x0000000080007e16 stval=0x0000003fffffe000\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic. The first switch went on in `forkret()`, as it should, and then the kernel stopped at an address without a page: `stval` shows it. The first thing that `forkret()` stores goes on its stack. Where does the context’s `sp` point? It must be the top of the process’s own stack, `p->kstack + PGSIZE`: a stack grows down from there.
+- Hint (panic): The kernel stopped with a panic. The first switch went on in `forkret()`, as it should, and then the kernel stopped on a store or a load that its page table does not allow. The first thing that `forkret()` stores goes on its stack. Where does the context’s `sp` point? It must be the top of the process’s own stack, `p->kstack + PGSIZE`: a stack grows down from there.
 
 ### sp not set
 
@@ -381,7 +399,8 @@
   // zeros and its own stack
   memset(&p->context, 0,
          sizeof(p->context));
-  p->context.ra = (uint64)forkret;
+  p->context.ra =
+    (uint64)forkret;
 ```
 
 - Output: `""` · End: The kernel did not reach the shell, so the page stopped it.
@@ -410,6 +429,22 @@
   memset(&p->context, 0,
          sizeof(p->context));
   // a new process goes on here
+  p->context.ra =
+    (uint64)forkret;
+  p->context.sp =
+    p->kstack + PGSIZE;
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): A new process goes on in `forkret()`, with `sp` at the top of its own kernel stack.
+
+### ra on one line
+
+```c
+  // a new process: its context,
+  // zeros and its own stack
+  memset(&p->context, 0,
+         sizeof(p->context));
   p->context.ra = (uint64)forkret;
   p->context.sp =
     p->kstack + PGSIZE;
@@ -417,4 +452,19 @@
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): A new process goes on in `forkret()`, with `sp` at the top of its own kernel stack.
+
+### sp on forkret, ra right
+
+```c
+  // a new process: its context,
+  // zeros and its own stack
+  memset(&p->context, 0,
+         sizeof(p->context));
+  p->context.ra =
+    (uint64)forkret;
+  p->context.sp = (uint64)forkret;
+```
+
+- Output: `"scause 0x000000000000000f\nsepc=0x0000000080007e12 stval=0x0000000040006000\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
+- Hint (panic): The kernel stopped with a panic. The first switch went on in `forkret()`, as it should, and then the kernel stopped on a store or a load that its page table does not allow. The first thing that `forkret()` stores goes on its stack. Where does the context’s `sp` point? It must be the top of the process’s own stack, `p->kstack + PGSIZE`: a stack grows down from there.
 

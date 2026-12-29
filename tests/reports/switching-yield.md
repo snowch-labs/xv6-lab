@@ -249,6 +249,18 @@
 - Output: `"hi\nchild\nparent\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (require): Almost. Output is right, but the state is set before the entry is locked. Lock it first: a process’s state changes only with its lock held, so that `scheduler()` never sees it half-way. (general)
 
+### the lock written &(p->lock)
+
+```c
+  acquire(&(p->lock));
+  p->state = RUNNABLE;
+  sched();
+  release(&p->lock);
+```
+
+- Output: `"hi\nchild\nparent\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `p->lock` stays held across the switch, and `yield()` unlocks it when the process gets the processor back.
+
 ### with comments
 
 ```c
