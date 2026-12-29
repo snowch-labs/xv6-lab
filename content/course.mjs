@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 7 are written, and the project of Part 2.
+// The course's contents, in order. Chapters 1 to 7 are written, and the projects of Parts 1 and 2.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -46,6 +46,7 @@ import argumentsLesson from './traps/arguments.mjs';
 import result from './traps/result.mjs';
 import returnLesson from './traps/return.mjs';
 import trapsTask from './traps/task.mjs';
+import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
 
 const course = {
@@ -53,12 +54,12 @@ const course = {
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with an optional project at the end of Part 2, and so is Chapter 7, the first optional chapter inside the kernel.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so is Chapter 7, the first optional chapter inside the kernel.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [pipeline],
+  projects: [starter, pipeline],
   chapters: [{
     number: 1,
     folder: 'calls',
