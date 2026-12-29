@@ -368,7 +368,7 @@ index 5d7ad49..eddcc86 100644
      __sync_synchronize();
      started = 1;
 diff --git a/kernel/memlayout.h b/kernel/memlayout.h
-index 776f98c..f435ddd 100644
+index 776f98c..3f7fc33 100644
 --- a/kernel/memlayout.h
 +++ b/kernel/memlayout.h
 @@ -8,6 +8,8 @@
@@ -393,12 +393,18 @@ index 776f98c..f435ddd 100644
  // core local interruptor (CLINT), which contains the timer.
  #define CLINT 0x2000000L
  #define CLINT_MTIMECMP(hartid) (CLINT + 0x4000 + 8*(hartid))
-@@ -45,7 +53,7 @@
+@@ -43,9 +51,12 @@
+ 
+ // the kernel expects there to be RAM
  // for use by the kernel and user pages
- // from physical address 0x80000000 to PHYSTOP.
+-// from physical address 0x80000000 to PHYSTOP.
++// from physical address 0x80000000 to PHYSTOP:
++// 16 MB, and 84 KB for what the network card's
++// driver takes (its rings and buffers, and the
++// page tables that map its registers).
  #define KERNBASE 0x80000000L
 -#define PHYSTOP (KERNBASE + 128*1024*1024)
-+#define PHYSTOP (KERNBASE + 16*1024*1024)
++#define PHYSTOP (KERNBASE + 16*1024*1024 + 84*1024)
  
  // map the trampoline page to the highest address,
  // in both user and kernel space.
