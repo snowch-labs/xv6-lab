@@ -17,7 +17,7 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 /* One line, so that the page stays where it is when the words change. */
 .run-status{min-height:1.55em;margin:.4rem 0}
 /* The machine's state, above the steps (machine.mjs). */
-.machine{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;min-height:2rem;margin:.6rem 0;font-size:var(--small);color:var(--muted)}
+.machine{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;min-height:2rem;min-height:2lh;margin:.6rem 0;font-size:var(--small);color:var(--muted)}
 .machine-text{margin:0}
 .machine-part{font-variant-numeric:tabular-nums}
 .machine-meter{flex:0 0 8rem;height:.5rem;border-radius:1rem;background:var(--soft);overflow:hidden}

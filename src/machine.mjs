@@ -2,9 +2,10 @@
 // The page's link to the machine that runs programs. Nothing else knows where it is or
 // how it answers. runtime.json names the released runtime, or none. The shared code
 // runner owns the machine: it starts it at the first run, shows the introduction with
-// the warnings and the source links, and stops it when nobody uses it. On a lesson, once the
-// learner has closed the introduction, the machine starts while the learner reads, and a
-// line above the steps says how far it is (mountMachineLine).
+// the warnings and the source links, and stops it when nobody uses it. On a lesson or a project, the
+// machine starts quietly while the learner reads, unless the browser asks to save data; the
+// introduction waits for the first Run or Step. A line above the steps says how far it is
+// (mountMachineLine).
 import {machineBackend} from './shell/backends.mjs';
 import {defaultText, mountCodeRunner} from './shell/code-runner-host.mjs';
 import {checkPin, openRuntimeFrame} from './shell/runtime-frame.mjs';
@@ -118,8 +119,9 @@ export const introduced = () => { try { return localStorage.getItem(preferenceKe
 export const release = () => runner?.release();
 export const NAMES = {appId: 'xv6-trial', introVersion: 1};
 // Opens the runtime's frame while the learner reads, so that the first run waits for less.
-// This starts no machine, and it fetches none of the machine's files. Nothing at all is
-// fetched until the learner has closed the introduction, which holds the warnings.
+// This starts no machine, and it fetches none of the machine's files. It is for pages that
+// start no machine early (chapter tasks, and a browser that asks to save data), and it opens
+// nothing until the learner has closed the introduction once.
 function openEarly() {
   if (!introduced()) return;
   const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
@@ -130,7 +132,9 @@ function openEarly() {
 const AGAIN = 'Run or Step starts the code runner again.';
 // Puts Code runner in the header. Raise introVersion when the introduction says something new that everyone must see.
 // `place` is what the page is called.
-// `early` starts the machine while the learner reads, once the introduction has been closed.
+// `early` starts the machine while the learner reads, for every learner (shared design, "Start
+// while the learner reads", decided 2026-12-28). The start is quiet: the introduction, with its
+// warnings, waits for the first Run or Step. Not when the browser asks to save data.
 export function mountRunner(place = 'lesson', {early: soon = false} = {}) {
   const here = words => typeof words === 'string' ? words.replaceAll('the lesson', `the ${place}`) : words;
   runner = mountCodeRunner({
@@ -183,15 +187,17 @@ export function mountRunner(place = 'lesson', {early: soon = false} = {}) {
   document.getElementById('code-runner-dialog').append(more);
   available().then(showTimes);
   runner.addEventListener('change', tell);
-  if (soon && introduced()) startEarly(); else openEarly();
+  if (soon && navigator.connection?.saveData !== true) startEarly(); else openEarly();
 }
 // Starts the machine while the learner reads, when the browser has nothing else to do. A run
-// that comes first starts it anyway. The code runner stops it after the usual time without a run.
+// that comes first starts it anyway. The code runner stops it after the usual time without a run,
+// and after that, or Free memory, it waits for the learner. A quiet start that fails opens no
+// dialog: the line says why, and the next Run tries again.
 function startEarly() {
   warm = true;
   const quiet = globalThis.requestIdleCallback ?? (act => setTimeout(act, 200));
   quiet(() => {
-    if (runner.boots === 0 && !runner.busy) runner.start();
+    if (runner.boots === 0 && !runner.busy) runner.start({quiet: true});
     warm = false;
     tell();
   });
@@ -199,7 +205,6 @@ function startEarly() {
 // What the line above the steps says, from the code runner's own state: never from a timer.
 // `part` is the share of the start that is done, or null.
 function machineState() {
-  if (!introduced() && runner.boots === 0) return {text: 'Your programs run on xv6, in this page. It starts when you first choose Run.', part: null};
   if (runner.state === 'starting' || runner.busy && runner.job?.preparing) {
     const run = runner.pending || !runner.job?.preparing ? ' Then your program runs.' : '';
     if (start.slow) return {text: `The network is slow. Still trying\u2026${run}`, part: start.part};
