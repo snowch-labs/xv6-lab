@@ -42,7 +42,7 @@ const report = await page.evaluate(async function ([list, example]) {
   await frame.call('start');
   const out = [];
   if (kernel) {
-    const r = kernel.kernelResult(await frame.call('lab', kernel.labRequest(data.kernel, example)));
+    const r = kernel.kernelResult(await frame.call('lab', kernel.labRequest(data.kernel, example)), data.kernel);
     out.push({name: 'the example as given', program: example, said: {phase: 'example', text: kernel.kernelWords(r), out: r.out}});
   }
   for (const [name, program] of list) {
@@ -51,7 +51,7 @@ const report = await page.evaluate(async function ([list, example]) {
     if (kernel) {
       const reply = await frame.call('lab', kernel.labRequest(fix.lab, program)), v = kernel.kernelVerdict(fix.lab, fix.lab, program, reply);
       if (!reply.ok && reply.stage === 'kernel') { const help = buildHelp(program, kernel.buildOf(fix.lab, program, reply)); said = {phase: 'build', line: help.line, text: v.own ? v.text : help.text, tool: reply.out}; }
-      else { const r = reply.ok ? kernel.kernelResult(reply) : {out: reply.out, end: {}}; said = {phase: v.stage, pass: v.pass, text: v.pass ? fix.pass : `${v.head} ${v.text}${v.expect !== undefined ? ` [expects ${JSON.stringify(v.expect)}]` : ''}${v.own ? '' : ' (general)'}`, out: r.out, end: reply.ok ? kernel.kernelWords(r) : ''}; }
+      else { const r = reply.ok ? kernel.kernelResult(reply, fix.lab) : {out: reply.out, end: {}}; said = {phase: v.stage, pass: v.pass, text: v.pass ? fix.pass : `${v.head} ${v.text}${v.expect !== undefined ? ` [expects ${JSON.stringify(v.expect)}]` : ''}${v.own ? '' : ' (general)'}`, out: r.out, end: reply.ok ? kernel.kernelWords(r) : ''}; }
       out.push({name, program, said});
       continue;
     }
