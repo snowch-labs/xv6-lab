@@ -67,6 +67,15 @@ const OUT2 = 'pipe: takes 5 waits 1 ticks 0\npipe: takes 5 waits 1 ticks 0';
 const OUT3 = 'pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4';
 
 // The lines that the project gives ready-made (lab.start), and the places that the answers change.
+// The check in acquire() makes the wrong lock order panic, even on one processor: clockintr() takes
+// tickslock, then a process's p->lock, so no process may take tickslock while it holds its p->lock.
+const OWNER_AT = '    panic("acquire");\n';
+const ORDER = OWNER_AT + `  // Given: no taking tickslock while
+  // this process holds its p->lock.
+  if(lk == &tickslock && myproc() &&
+     holding(&myproc()->lock))
+    panic("tickslock after p->lock");
+`;
 const FIELDS_AT = '  struct cpu *cpu;   // The cpu holding the lock.\n';
 const FIELDS = FIELDS_AT + `
   // Counts, for every lock:
@@ -106,9 +115,11 @@ now(struct spinlock *lk)
 
 `;
 const WAITED_TOP = '  lk->waits++;\n';
-const WAITED_TOP_ANSWER = '  lk->waits++;\n  // before p->lock: clockintr() takes\n  // tickslock, then p->lock\n  uint t0 = now(lk);\n';
+const WAITED_TOP_ANSWER = '  lk->waits++;\n  uint t0 = 0;\n';
+const SLEEP_START = '  if(lk != &p->lock){  //DOC: sleeplock0\n    acquire(&p->lock);  //DOC: sleeplock1\n';
+const SLEEP_START_ANSWER = '  if(lk != &p->lock){  //DOC: sleeplock0\n    // before p->lock: clockintr() takes\n    // tickslock, then p->lock\n    t0 = now(lk);\n    acquire(&p->lock);  //DOC: sleeplock1\n';
 const SLEEP_END = '    release(&p->lock);\n    acquire(lk);\n  }\n}\n';
-const SLEEP_END_ANSWER = '    release(&p->lock);\n    acquire(lk);\n  }\n  // lk is held again\n  lk->waited += now(lk) - t0;\n}\n';
+const SLEEP_END_ANSWER = '    release(&p->lock);\n    acquire(lk);\n    // lk is held again, p->lock not\n    lk->waited += now(lk) - t0;\n  }\n}\n';
 
 // Patterns for hints and checks: the body of a function, from its `{` to the `}` that starts a line.
 const IN = String.raw`(?:(?!\n\})[^])*`;
@@ -128,8 +139,13 @@ const LK = String.raw`\(\s*lk\s*\)`;
 const ADDS = x => String.raw`(?:\b${x}\s*(?:\+\+|\+=)|\+\+\s*(?:\w+\s*->\s*)?${x}\b|\b${x}\s*=\s*[^;]*\b${x}\s*\+)`;
 // In sleep(), between release(lk) and acquire(lk), where lk is not held.
 const UNHELD = String.raw`${SLEEP}${IN}\brelease\s*${LK}\s*;(?:(?!\bacquire\s*${LK})(?!\n\})[^])*`;
-// In sleep(), from acquire(&p->lock) to its release: the only calls there are release() and sched().
-const P_HELD = String.raw`${SLEEP}${IN}\bacquire\s*\(\s*&\s*p\s*->\s*lock\s*\)\s*;(?:(?!\brelease\s*\(\s*&\s*p\s*->\s*lock\s*\))(?!\n\})[^])*`;
+// In sleep(), from acquire(&p->lock) to the last acquire(lk): there p->lock is held, or lk is not.
+const AWAY = String.raw`${SLEEP}${IN}\bacquire\s*\(\s*&\s*p\s*->\s*lock\s*\)\s*;(?=${IN}\bacquire\s*${LK})(?:(?!\bacquire\s*${LK}(?!${IN}\bacquire\s*${LK}))(?!\n\})[^])*`;
+// A read of ticks that tickslock does not guard: not after acquire(&tickslock) with no release
+// between, and not in the branch of a test that lk is tickslock, or in the else of the opposite test.
+const TICKSLOCK_IS = String.raw`(?:\blk\s*==\s*&\s*tickslock\b|&\s*tickslock\s*==\s*lk\b|(?<!!\s*)\bholding\s*\(\s*&\s*tickslock\s*\))`;
+const TICKSLOCK_NOT = String.raw`(?:\blk\s*!=\s*&\s*tickslock\b|&\s*tickslock\s*!=\s*lk\b|!\s*holding\s*\(\s*&\s*tickslock\s*\))`;
+const BARE = String.raw`(?<!\bacquire\s*\(\s*&\s*tickslock\s*\)\s*;(?:(?!\brelease\s*\(\s*&\s*tickslock\s*\))[^])*)(?<!${TICKSLOCK_IS}\s*\)\s*\{?[^;{}]*)(?<!${TICKSLOCK_NOT}[^]{0,300}?\belse\s*\{?[^;{}]*)\bticks\b`;
 
 export default {
   id: 'lock-count',
@@ -154,6 +170,7 @@ export default {
     // The three counts are given, in struct spinlock.
     start: {
       'kernel/spinlock.h': [[FIELDS_AT, FIELDS]],
+      'kernel/spinlock.c': [[OWNER_AT, ORDER]],
     },
     // A wait for ever is stopped sooner than by the page's own limit.
     limit: 100,
@@ -187,8 +204,9 @@ export default {
     commands: ['lock1'],
     expect: [OUT1],
     require: [
-      {file: 'kernel/pipe.c', source: PRINTS, text: 'Output is right, but print the counts in this order: `pi->lock.takes`, `pi->lock.waits`, then `pi->lock.waited`, so that each number stands after its name.'},
-      {file: 'kernel/spinlock.c', source: String.raw`^(?<![^])(?![^]*${EARLY})(?=[^]*${ACQUIRE}${IN}${SWAP}${IN}\btakes\b)`, text: 'Output is right, but count in `acquire()` after the loop of `__sync_lock_test_and_set`, once the lock is held. Before it, a count is made without the lock: on many processors, two of them could add 1 at once, and one of the adds would be lost, as lesson {lock-whole} showed for `a` and `b`.'},
+      {file: 'kernel/pipe.c', source: String.raw`^(?<![^])(?![^]*\bprintf\s*\([^;]*\btakes\b)|${PRINTS}`, text: 'Output is right, but print the counts in this order: `pi->lock.takes`, `pi->lock.waits`, then `pi->lock.waited`, so that each number stands after its name.'},
+      {file: 'kernel/spinlock.c', source: String.raw`${ACQUIRE}${IN}\btakes\b`, text: 'Output is right, but count the takes in `acquire()`, so that every lock counts them, not only the pipe\u2019s.'},
+      {file: 'kernel/spinlock.c', source: String.raw`^(?<![^])(?![^]*${EARLY})`, text: 'Output is right, but count in `acquire()` after the loop of `__sync_lock_test_and_set`, once the lock is held. Before it, a count is made without the lock: on many processors, two of them could add 1 at once, and one of the adds would be lost, as lesson {lock-whole} showed for `a` and `b`.'},
     ],
     hints: [
       {stage: 'run', out: '^pipe: takes 16843009 ', text: 'Every count is 16843009, which is 0x01010101: the bytes of a page that `kfree()` has freed. The line was printed after `kfree()` gave the pipe\u2019s page back. Print it first, while the page is still the pipe\u2019s.'},
@@ -239,8 +257,9 @@ export default {
     ],
     hints: [
       {stage: 'run', out: '^pipe: takes 5 waits 0 ticks 0\\npipe: takes 5 waits 0 ', text: '`waits 0`: both processes waited, but no wait was counted. In `sleep()` in `kernel/proc.c`, add 1 to `lk->waits`, before `release(lk)`.'},
-      {stage: 'run', out: '^pipe: takes 5 waits 1 ticks 0\\npipe: takes 5 waits 0 ', text: 'The reader\u2019s wait was counted, but not the writer\u2019s. Count in `sleep()`, which both call, not in `piperead()`.'},
-      {stage: 'run', out: '^pipe: takes 5 waits 0 ticks 0\\npipe: takes 5 waits 1 ', text: 'The writer\u2019s wait was counted, but not the reader\u2019s. Count in `sleep()`, which both call, not in `pipewrite()`.'},
+      {stage: 'run', out: '^pipe: takes 5 waits 1 ticks 0\\npipe: takes 5 waits 0 ', file: 'kernel/pipe.c', source: String.raw`\bpiperead\s*\([^)]*\)\s*\{${IN}\bwaits\b`, text: 'The reader\u2019s wait was counted, but not the writer\u2019s. Count in `sleep()`, which both call, not in `piperead()`.'},
+      {stage: 'run', out: '^pipe: takes 5 waits 0 ticks 0\\npipe: takes 5 waits 1 ', file: 'kernel/pipe.c', source: String.raw`\bpipewrite\s*\([^)]*\)\s*\{${IN}\bwaits\b`, text: 'The writer\u2019s wait was counted, but not the reader\u2019s. Count in `sleep()`, which both call, not in `pipewrite()`.'},
+      {stage: 'run', out: '^pipe: takes 5 waits (?:1 ticks 0\\npipe: takes 5 waits 0|0 ticks 0\\npipe: takes 5 waits 1) ', text: 'One of the two waits was not counted: the reader\u2019s in the first pipe, or the writer\u2019s in the second. Count in `sleep()`, which both call.'},
       {stage: 'run', out: '^pipe: takes 5 waits 2 ', text: '`waits 2`: one wait was counted twice. Add 1 to `lk->waits` once in `sleep()`.'},
       {stage: 'run', out: '^pipe: takes (?!5 )\\d+ ', text: '`takes` should be 5: as in `lock1`, and once more when `sleep()` takes the lock back. Keep `acquire()` as step 1 left it, and change only `sleep()`.'},
       {stage: 'run', out: '^pipe: takes 5 waits 1 ticks (?!0\\n)\\d', text: '`ticks` should still be 0: this step counts the waits only. Leave `waited` for the next step.'},
@@ -256,7 +275,8 @@ export default {
       '`ticks` is guarded by `tickslock`, as `sys_uptime()` shows: take it to read `ticks`. Two things to keep:',
       {list: [
         '`sys_sleep()` calls `sleep()` with `tickslock` itself as `lk`, so `lk` may be held already when you need it.',
-        '`clockintr()` takes `tickslock`, and then each process\u2019s `p->lock`, as it wakes the sleepers. Take `tickslock` only while you do not hold `p->lock`, so that the two locks are always taken in that one order (lesson {lock-order}).',
+        '`clockintr()` takes `tickslock`, and then each process\u2019s `p->lock`, as it wakes the sleepers. Take `tickslock` only while you do not hold `p->lock`, so that the two locks are always taken in that one order (lesson {lock-order}). On one processor the other order would never stop anything, so the project has put a check into `acquire()`: it panics with `tickslock after p->lock`.',
+        '`wait()` calls `sleep(p, &p->lock)`: there `lk` is `p->lock` itself, held from the start to the end. Such a wait is counted in `waits`, but not timed: count the ticks only when `lk` is not `&p->lock`, in the two `if` blocks of `sleep()`.',
       ]},
       'The page builds your kernel, and runs `lock3`. It is `lock2` with a `sleep(2)` in the first child and a `sleep(4)` in the second, before they use the pipe:',
       {code: LOCK3},
@@ -266,20 +286,23 @@ export default {
     ],
     help: [
       'A small function that gives back the ticks now keeps `sleep()` short: when `lk == &tickslock`, it reads `ticks` at once; otherwise it takes `tickslock`, reads `ticks`, and lets go.',
-      'In `sleep()`, `p->lock` is held from `acquire(&p->lock)` until the `release(&p->lock)` after `sched()`. Read the ticks before the first, and after `acquire(lk)` at the end.',
+      'In `sleep()`, when `lk` is not `&p->lock`, `p->lock` is held from `acquire(&p->lock)` until the `release(&p->lock)` after `sched()`. Read the ticks before the first, and after `acquire(lk)` at the end, inside the same `if` blocks.',
     ],
-    outline: ['a function `now(lk)`: `ticks`, read under `tickslock` unless `lk` is `&tickslock`', 'in `sleep()`, before `acquire(&p->lock)`: `uint t0 = now(lk);`', 'at the end of `sleep()`, after `acquire(lk)`: `lk->waited += now(lk) - t0;`'],
+    outline: ['a function `now(lk)`: `ticks`, read under `tickslock` unless `lk` is `&tickslock`', 'in `sleep()`: `uint t0 = 0;`', 'in the first `if(lk != &p->lock)`, before `acquire(&p->lock)`: `t0 = now(lk);`', 'in the last `if`, after `acquire(lk)`: `lk->waited += now(lk) - t0;`'],
     programs: [{name: 'lock3', source: LOCK3}],
     commands: ['lock3'],
     expect: [OUT3],
     require: [
-      {file: 'kernel/proc.c', source: String.raw`^(?<![^])(?=[^]*\bacquire\s*\(\s*&\s*tickslock\s*\)\s*;(?:(?!\brelease\s*\(\s*&\s*tickslock\s*\))[^])*\bticks\b)(?=[^]*(?:\blk\s*[!=]=\s*&\s*tickslock\b|&\s*tickslock\s*[!=]=\s*lk\b|\bholding\s*\(\s*&\s*tickslock\s*\)))`, text: 'Output is right, but `ticks` is read without `tickslock`, which guards it. Take `tickslock` to read it, except when `lk` is `&tickslock`, which is held already.'},
-      {file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*${P_HELD}(?:\btickslock\b|\bticks\b|\b(?!(?:release|sched|if|while)\b)[A-Za-z_]\w*\s*\())`, text: 'Output is right, but the ticks are read while `p->lock` is held. `clockintr()` takes `tickslock` first, then `p->lock`; taking them in the other order could make two processors wait for each other for ever (lesson {lock-order}). Read the ticks before `acquire(&p->lock)`, and after `acquire(lk)` at the end.'},
+      {file: 'kernel/proc.c', source: String.raw`${SLEEP}${IN}\blk\s*->\s*waited\b`, text: 'Output is right, but add the ticks of a wait to `lk->waited` in `sleep()`, so that every lock that a process waits at counts them, not only the pipe\u2019s.'},
+      {file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*${BARE})`, text: 'Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once.'},
+      {file: 'kernel/proc.c', source: String.raw`\bacquire\s*\(\s*&\s*tickslock\s*\)`, text: 'Output is right, but write the code that reads `ticks` in `kernel/proc.c`, beside `sleep()`, and take `tickslock` there to read it, unless `lk` is `&tickslock`.'},
+      {file: 'kernel/proc.c', source: String.raw`^(?<![^])(?![^]*${AWAY}(?:\btickslock\b|\bticks\b|\b(?!(?:release|acquire|sched|if|while)\b)[A-Za-z_]\w*\s*\())`, text: 'Output is right, but the ticks are read between `acquire(&p->lock)` and the `acquire(lk)` at the end. There `p->lock` is held, or `lk` is not; when `lk` is `&tickslock`, a reading there is not guarded. Read them before `acquire(&p->lock)`, and after `acquire(lk)`.'},
       {file: 'kernel/proc.c', source: String.raw`${SLEEP}${IN}${ADDS('waited')}`, text: 'Output is right, but `lk->waited` is set, not added to. Each pipe here was waited at once, so the last wait\u2019s ticks looked right; a lock waited at twice would show only the second wait. Add to it: `lk->waited += now - t0;`.'},
       {file: 'kernel/proc.c', source: String.raw`${SLEEP}${IN}\bacquire\s*${LK}${IN}\bwaited\b`, text: 'Output is right, but `lk->waited` is changed while `lk` is not held. Add to it after `acquire(lk)` at the end of `sleep()`.'},
     ],
     hints: [
-      {stage: 'panic', message: '^acquire$', text: 'The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson {lock-owner}). `lock3`\u2019s children call `sleep(2)`, and `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`. When `lk` is `&tickslock`, read `ticks` without taking `tickslock` again.'},
+      {stage: 'panic', message: '^tickslock after p->lock$', text: 'The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson {lock-order}). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.'},
+      {stage: 'panic', message: '^acquire$', text: 'The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson {lock-owner}). Look at each `acquire(&tickslock)`. `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`: when `lk` is `&tickslock`, read `ticks` without taking it again. And take it once for each reading, letting go before the next.'},
       {stage: 'panic', message: '^release$', text: 'The kernel stopped in `release()`: a lock was let go that was not held. Let go of `tickslock` only where you took it. When `lk` is not `&tickslock`, take it, read `ticks`, and let go; when `lk` is `&tickslock`, do neither: `sys_sleep()` holds it, and lets go of it itself.'},
       {stage: 'panic', message: '^sched locks$', text: 'The kernel stopped in `sched()`: a process gave up the processor while it held a spin lock besides `p->lock`. Each `acquire(&tickslock)` in your code needs its `release(&tickslock)` before the process sleeps.'},
       {stage: 'run', out: '^pipe: takes 5 waits 1 ticks 0\\npipe: takes 5 waits 1 ticks 0', text: '`ticks 0`: the time of the waits was not counted. Read `ticks` before the process sleeps, before `acquire(&p->lock)`, and again after `acquire(lk)` at the end, and add the difference to `lk->waited`.'},
@@ -289,8 +312,8 @@ export default {
       {stage: 'run', out: '^pipe: takes 5 waits (?!1 )\\d+ ', text: '`waits` should still be 1. Add the ticks to `lk->waited`, not to `lk->waits`, which step 2 counts.'},
       {stage: 'run', out: '^pipe: takes (?!5 )\\d+ ', text: '`takes` should still be 5. Leave `acquire()` and the count of the waits as the steps before left them, and change only how `sleep()` counts the ticks.'},
     ],
-    answer: {'kernel/proc.c': [[SLEEP_HEAD, NOW + SLEEP_HEAD], [WAITED_TOP, WAITED_TOP_ANSWER], [SLEEP_END, SLEEP_END_ANSWER]]},
-    why: '`now()` reads `ticks` under `tickslock`, unless `lk` is `tickslock` and held already. `sleep()` reads it before it takes `p->lock` and after it takes `lk` back, so `tickslock` is never taken while `p->lock` is held, and `waited` changes only while `lk` is held.',
+    answer: {'kernel/proc.c': [[SLEEP_HEAD, NOW + SLEEP_HEAD], [WAITED_TOP, WAITED_TOP_ANSWER], [SLEEP_START, SLEEP_START_ANSWER], [SLEEP_END, SLEEP_END_ANSWER]]},
+    why: '`now()` reads `ticks` under `tickslock`, unless `lk` is `tickslock` and held already. `sleep()` reads it, when `lk` is not `p->lock`, before it takes `p->lock` and after it takes `lk` back, so `tickslock` is never taken while `p->lock` is held, and `waited` changes only while `lk` is held.',
     pass: 'Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.',
   }],
 };

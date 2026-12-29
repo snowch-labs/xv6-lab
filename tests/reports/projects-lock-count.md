@@ -94,7 +94,7 @@
 - Shown: `"pipe: takes 4 waits 0 ticks 84215045\nclosed\n"`
 - Hint (run): Not right yet. `ticks` starts at nonsense: `kalloc()` filled the pipe’s page with the byte 5. In `initlock()`, set `waited` to 0 too. [expects "pipe: takes 4 waits 0 ticks 0\nclosed"]
 
-### kernel/spinlock.c: line 46 deleted
+### kernel/spinlock.c: line 51 deleted
 
 `kernel/spinlock.c`:
 
@@ -188,7 +188,7 @@
 - Shown: `"pipe: takes 4 waits 0 ticks 0\nclosed\n"`
 - PASS: Done. Every lock starts its counts at 0 and counts its takes, and a pipe shows its lock’s counts when it is freed.
 
-### kernel/spinlock.c: line 46 twice
+### kernel/spinlock.c: line 51 twice
 
 `kernel/spinlock.c`:
 
@@ -829,6 +829,29 @@
 - Shown: `"pipe: takes 4 waits 0 ticks 0\nclosed\n"`
 - Hint (require, general): Almost. Output is right, but print the counts in this order: `pi->lock.takes`, `pi->lock.waits`, then `pi->lock.waited`, so that each number stands after its name. (goes to kernel/pipe.c)
 
+### takes counted in the pipe functions
+
+`kernel/spinlock.c`:
+
+```diff
++   lk->takes = 0;
++   lk->waits = 0;
++   lk->waited = 0;
+```
+
+`kernel/pipe.c`:
+
+```diff
++   pi->lock.takes++;
++     // the last end: show the counts
++     printf("pipe: takes %d waits %d ticks %d\n",
++            pi->lock.takes, pi->lock.waits,
++            pi->lock.waited);
+```
+
+- Shown: `"pipe: takes 2 waits 0 ticks 0\nclosed\n"`
+- Hint (run): Not right yet. `takes` should be 4: `write`, `read`, and each `close` take the lock once. Add 1 to `lk->takes` in `acquire()`, once the lock is held, and print while the last `close` holds the lock. [expects "pipe: takes 4 waits 0 ticks 0\nclosed"]
+
 ### the print without "ticks"
 
 `kernel/spinlock.c`:
@@ -1143,11 +1166,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -1169,11 +1193,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"kernel/proc.c:562: error: 't' undeclared"`
@@ -1195,15 +1220,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but `ticks` is read without `tickslock`, which guards it. Take `tickslock` to read it, except when `lk` is `&tickslock`, which is held already. (goes to kernel/proc.c)
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
 
 ### kernel/proc.c: line 561 deleted
 
@@ -1221,11 +1247,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: release\n"`
@@ -1247,11 +1274,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: release\n"`
@@ -1273,11 +1301,12 @@
 +   acquire(&tickslock);
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 0\npipe: takes 5 waits 1 ticks 0\n"`
@@ -1299,11 +1328,12 @@
 +   acquire(&tickslock);
 +   t = ticks;
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: sched locks\n"`
@@ -1325,11 +1355,12 @@
 +   acquire(&tickslock);
 +   t = ticks;
 +   release(&tickslock);
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 0\npipe: takes 5 waits 1 ticks 0\n"`
@@ -1352,16 +1383,17 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+- Shown: `"kernel/proc.c:588: error: 't0' undeclared"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/proc.c:588)
 
-### kernel/proc.c: line 579 deleted
+### kernel/proc.c: line 587 deleted
 
 `kernel/proc.c`:
 
@@ -1378,16 +1410,17 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
 
-### kernel/proc.c: line 580 deleted
+### kernel/proc.c: line 588 deleted
 
 `kernel/proc.c`:
 
@@ -1404,14 +1437,42 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
-- Shown: `"kernel/proc.c:607: error: 't0' undeclared"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/proc.c:607)
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### kernel/proc.c: line 589 deleted
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 19\npipe: takes 5 waits 1 ticks 23\n"`
+- Hint (run): Not right yet. The ticks are not those of the waits: the reader should show 2, and the writer 4. Read `ticks` once before the process sleeps and once after it has taken `lk` back, and add the difference to `lk->waited`. [expects "pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4"]
 
 ### kernel/proc.c: line 607 deleted
 
@@ -1430,10 +1491,11 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -1456,10 +1518,11 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 0\npipe: takes 5 waits 1 ticks 0\n"`
@@ -1483,11 +1546,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"kernel/proc.c:559: error: redeclaration of 't'"`
@@ -1511,11 +1575,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -1539,15 +1604,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
 
 ### kernel/proc.c: line 562 twice
 
@@ -1567,15 +1633,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: acquire\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson 12.1). `lock3`’s children call `sleep(2)`, and `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`. When `lk` is `&tickslock`, read `ticks` without taking `tickslock` again.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson 12.1). Look at each `acquire(&tickslock)`. `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`: when `lk` is `&tickslock`, read `ticks` without taking it again. And take it once for each reading, letting go before the next.
 
 ### kernel/proc.c: line 563 twice
 
@@ -1595,11 +1662,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -1623,11 +1691,12 @@
 +   release(&tickslock);
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: release\n"`
@@ -1651,11 +1720,12 @@
 +   release(&tickslock);
 +   return t;
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -1678,18 +1748,19 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+- Shown: `"kernel/proc.c:579: error: redeclaration of 't0'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/proc.c:579)
 
-### kernel/proc.c: line 579 twice
+### kernel/proc.c: line 587 twice
 
 `kernel/proc.c`:
 
@@ -1706,18 +1777,19 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
 
-### kernel/proc.c: line 580 twice
+### kernel/proc.c: line 588 twice
 
 `kernel/proc.c`:
 
@@ -1734,16 +1806,46 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
-- Shown: `"kernel/proc.c:581: error: redeclaration of 't0'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/proc.c:581)
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### kernel/proc.c: line 589 twice
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
 
 ### kernel/proc.c: line 607 twice
 
@@ -1762,12 +1864,13 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -1790,12 +1893,13 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 4\npipe: takes 5 waits 1 ticks 8\n"`
@@ -1818,15 +1922,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
 
 ### kernel/proc.c: lines 561 and 562 swapped
 
@@ -1845,15 +1950,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"panic: acquire\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson 12.1). `lock3`’s children call `sleep(2)`, and `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`. When `lk` is `&tickslock`, read `ticks` without taking `tickslock` again.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson 12.1). Look at each `acquire(&tickslock)`. `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`: when `lk` is `&tickslock`, read `ticks` without taking it again. And take it once for each reading, letting go before the next.
 
 ### kernel/proc.c: lines 562 and 563 swapped
 
@@ -1872,15 +1978,16 @@
 +   acquire(&tickslock);
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but `ticks` is read without `tickslock`, which guards it. Take `tickslock` to read it, except when `lk` is `&tickslock`, which is held already. (goes to kernel/proc.c)
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
 
 ### kernel/proc.c: lines 563 and 564 swapped
 
@@ -1899,15 +2006,16 @@
 +   release(&tickslock);
 +   t = ticks;
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but `ticks` is read without `tickslock`, which guards it. Take `tickslock` to read it, except when `lk` is `&tickslock`, which is held already. (goes to kernel/proc.c)
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
 
 ### kernel/proc.c: lines 564 and 565 swapped
 
@@ -1926,17 +2034,18 @@
 +   t = ticks;
 +   return t;
 +   release(&tickslock);
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: sched locks\n"`
 - Hint (panic): The kernel stopped with a panic. The kernel stopped in `sched()`: a process gave up the processor while it held a spin lock besides `p->lock`. Each `acquire(&tickslock)` in your code needs its `release(&tickslock)` before the process sleeps.
 
-### kernel/proc.c: lines 578 and 579 swapped
+### kernel/proc.c: lines 587 and 588 swapped
 
 `kernel/proc.c`:
 
@@ -1953,17 +2062,18 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // tickslock, then p->lock
-+   // before p->lock: clockintr() takes
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // tickslock, then p->lock
++     // before p->lock: clockintr() takes
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
 
-### kernel/proc.c: lines 579 and 580 swapped
+### kernel/proc.c: lines 588 and 589 swapped
 
 `kernel/proc.c`:
 
@@ -1980,15 +2090,44 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   uint t0 = now(lk);
-+   // tickslock, then p->lock
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     t0 = now(lk);
++     // tickslock, then p->lock
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### kernel/proc.c: lines 589 and 590 swapped
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### kernel/proc.c: lines 607 and 608 swapped
 
@@ -2007,15 +2146,44 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   lk->waited += now(lk) - t0;
-+   // lk is held again
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     lk->waited += now(lk) - t0;
++     // lk is held again, p->lock not
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### kernel/proc.c: lines 608 and 609 swapped
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"panic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### tickslock taken every time
 
@@ -2032,15 +2200,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"panic: acquire\n"`
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson 12.1). `lock3`’s children call `sleep(2)`, and `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`. When `lk` is `&tickslock`, read `ticks` without taking `tickslock` again.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: a lock was taken by the processor that already held it (lesson 12.1). Look at each `acquire(&tickslock)`. `sys_sleep()` calls `sleep()` with `tickslock` held, as `lk`: when `lk` is `&tickslock`, read `ticks` without taking it again. And take it once for each reading, letting go before the next.
 
 ### tickslock let go when lk is tickslock
 
@@ -2061,195 +2230,16 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"panic: release\n"`
 - Hint (panic): The kernel stopped with a panic. The kernel stopped in `release()`: a lock was let go that was not held. Let go of `tickslock` only where you took it. When `lk` is not `&tickslock`, take it, read `ticks`, and let go; when `lk` is `&tickslock`, do neither: `sys_sleep()` holds it, and lets go of it itself.
-
-### ticks read without tickslock
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   return ticks;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but `ticks` is read without `tickslock`, which guards it. Take `tickslock` to read it, except when `lk` is `&tickslock`, which is held already. (goes to kernel/proc.c)
-
-### t0 read after acquire(&p->lock)
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   if(lk == &tickslock)
-+     return ticks;
-+   acquire(&tickslock);
-+   t = ticks;
-+   release(&tickslock);
-+   return t;
-+   uint t0;
-+     t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but the ticks are read while `p->lock` is held. `clockintr()` takes `tickslock` first, then `p->lock`; taking them in the other order could make two processors wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)`, and after `acquire(lk)` at the end. (goes to kernel/proc.c)
-
-### t0 read with p->lock held, inline
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   if(lk == &tickslock)
-+     return ticks;
-+   acquire(&tickslock);
-+   t = ticks;
-+   release(&tickslock);
-+   return t;
-+   uint t0;
-+   acquire(&tickslock);
-+   t0 = ticks;
-+   release(&tickslock);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but the ticks are read while `p->lock` is held. `clockintr()` takes `tickslock` first, then `p->lock`; taking them in the other order could make two processors wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)`, and after `acquire(lk)` at the end. (goes to kernel/proc.c)
-
-### both readings after the wait
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   if(lk == &tickslock)
-+     return ticks;
-+   acquire(&tickslock);
-+   t = ticks;
-+   release(&tickslock);
-+   return t;
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks 0\npipe: takes 5 waits 1 ticks 0\n"`
-- Hint (run): Not right yet. `ticks 0`: the time of the waits was not counted. Read `ticks` before the process sleeps, before `acquire(&p->lock)`, and again after `acquire(lk)` at the end, and add the difference to `lk->waited`. [expects "pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4"]
-
-### the difference the wrong way
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   if(lk == &tickslock)
-+     return ticks;
-+   acquire(&tickslock);
-+   t = ticks;
-+   release(&tickslock);
-+   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += t0 - now(lk);
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks -2\npipe: takes 5 waits 1 ticks -4\n"`
-- Hint (run): Not right yet. A negative count: the difference is taken the wrong way round. The later reading is larger: add `now - t0` to `lk->waited`. [expects "pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4"]
-
-### the add between release(&p->lock) and acquire(lk)
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   if(lk == &tickslock)
-+     return ticks;
-+   acquire(&tickslock);
-+   t = ticks;
-+   release(&tickslock);
-+   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+     lk->waited += now(lk) - t0;
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but `lk->waited` is changed while `lk` is not held. Add to it after `acquire(lk)` at the end of `sleep()`. (goes to kernel/proc.c)
-
-### the add right after sched(), with p->lock held
-
-`kernel/proc.c`:
-
-```diff
-+ // The ticks now. tickslock guards
-+ // ticks, but sleep() is called with
-+ // tickslock held too, by sys_sleep().
-+ static uint
-+ now(struct spinlock *lk)
-+   uint t;
-+   if(lk == &tickslock)
-+     return ticks;
-+   acquire(&tickslock);
-+   t = ticks;
-+   release(&tickslock);
-+   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   lk->waited += now(lk) - t0;
-```
-
-- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
-- Hint (require, general): Almost. Output is right, but the ticks are read while `p->lock` is held. `clockintr()` takes `tickslock` first, then `p->lock`; taking them in the other order could make two processors wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)`, and after `acquire(lk)` at the end. (goes to kernel/proc.c)
 
 ### tickslock taken only when lk is tickslock
 
@@ -2267,11 +2257,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: release\n"`
@@ -2293,15 +2284,121 @@
 +   acquire(&tickslock);
 +   t = ticks;
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\npanic: sched locks\n"`
 - Hint (panic): The kernel stopped with a panic. The kernel stopped in `sched()`: a process gave up the processor while it held a spin lock besides `p->lock`. Each `acquire(&tickslock)` in your code needs its `release(&tickslock)` before the process sleeps.
+
+### ticks read without tickslock
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   return ticks;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
+
+### ticks read before acquire(&tickslock)
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   t = ticks;
++   acquire(&tickslock);
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
+
+### the start read bare: t0 = ticks
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     t0 = ticks;
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
+
+### the end read bare: ticks - t0
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += ticks - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but `kernel/proc.c` reads `ticks` where `tickslock` is not held. `tickslock` guards `ticks`: read it after `acquire(&tickslock)`, before the `release`, or, when `lk` is `&tickslock`, which is held already, at once. (goes to kernel/proc.c)
 
 ### holding(&tickslock) in place of the test of lk
 
@@ -2320,11 +2417,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -2347,15 +2445,318 @@
 +   if(lk != &tickslock)
 +     release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
 - PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### the test of lk, with != and else
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk != &tickslock){
++     acquire(&tickslock);
++     t = ticks;
++     release(&tickslock);
++   } else
++     t = ticks;
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### inline, with no function of its own
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     if(lk == &tickslock)
++       t0 = ticks;
++     else {
++       acquire(&tickslock);
++       t0 = ticks;
++       release(&tickslock);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- PASS: Done. Every lock now counts its takes, its waits and how long they lasted, and a pipe shows them when it is freed.
+
+### t0 read at the top, also when lk is p->lock
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"\nxv6 kernel is booting\n\ninit: starting sh\npanic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+
+### the add after the if, also when lk is p->lock
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++   lk->waited += now(lk) - t0;
+```
+
+- Shown: `"panic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+
+### t0 read after acquire(&p->lock)
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+
+### t0 read with p->lock held, inline
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++   acquire(&tickslock);
++   t0 = ticks;
++   release(&tickslock);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
+
+### both readings after the wait
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 0\npipe: takes 5 waits 1 ticks 0\n"`
+- Hint (run): Not right yet. `ticks 0`: the time of the waits was not counted. Read `ticks` before the process sleeps, before `acquire(&p->lock)`, and again after `acquire(lk)` at the end, and add the difference to `lk->waited`. [expects "pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4"]
+
+### the difference the wrong way
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited += t0 - now(lk);
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks -2\npipe: takes 5 waits 1 ticks -4\n"`
+- Hint (run): Not right yet. A negative count: the difference is taken the wrong way round. The later reading is larger: add `now - t0` to `lk->waited`. [expects "pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4"]
+
+### the end read between release(&p->lock) and acquire(lk)
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     uint t1 = now(lk);
++     lk->waited += t1 - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but the ticks are read between `acquire(&p->lock)` and the `acquire(lk)` at the end. There `p->lock` is held, or `lk` is not; when `lk` is `&tickslock`, a reading there is not guarded. Read them before `acquire(&p->lock)`, and after `acquire(lk)`. (goes to kernel/proc.c)
+
+### the add between release(&p->lock) and acquire(lk)
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     lk->waited += now(lk) - t0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but the ticks are read between `acquire(&p->lock)` and the `acquire(lk)` at the end. There `p->lock` is held, or `lk` is not; when `lk` is `&tickslock`, a reading there is not guarded. Read them before `acquire(&p->lock)`, and after `acquire(lk)`. (goes to kernel/proc.c)
+
+### the add right after sched(), with p->lock held
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++   lk->waited += now(lk) - t0;
+```
+
+- Shown: `"\nxv6 kernel is booting\n\npanic: tickslock after p->lock\n"`
+- Hint (panic): The kernel stopped with a panic. The kernel stopped in the check that the project put into `acquire()`: `tickslock` was taken while this process held its `p->lock`. `clockintr()` takes them in the other order, so on many processors the two could wait for each other for ever (lesson 12.6). Read the ticks before `acquire(&p->lock)` and after `release(&p->lock)`, and not at all when `lk` is `&p->lock`, as in `wait()`.
 
 ### = in place of +=
 
@@ -2374,11 +2775,12 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waited = now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waited = now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
@@ -2401,13 +2803,54 @@
 +   t = ticks;
 +   release(&tickslock);
 +   return t;
-+   // before p->lock: clockintr() takes
-+   // tickslock, then p->lock
-+   uint t0 = now(lk);
-+   // lk is held again
-+   lk->waits += now(lk) - t0;
++   uint t0 = 0;
++     // before p->lock: clockintr() takes
++     // tickslock, then p->lock
++     t0 = now(lk);
++     // lk is held again, p->lock not
++     lk->waits += now(lk) - t0;
 ```
 
 - Shown: `"pipe: takes 5 waits 3 ticks 0\npipe: takes 5 waits 5 ticks 0\n"`
 - Hint (run): Not right yet. `waits` should still be 1. Add the ticks to `lk->waited`, not to `lk->waits`, which step 2 counts. [expects "pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4"]
+
+### the ticks timed in the pipe, not in sleep()
+
+`kernel/pipe.c`:
+
+```diff
++       acquire(&tickslock);
++       uint w0 = ticks;
++       release(&tickslock);
++       acquire(&tickslock);
++       pi->lock.waited += ticks - w0;
++       release(&tickslock);
++     acquire(&tickslock);
++     uint r0 = ticks;
++     release(&tickslock);
++     acquire(&tickslock);
++     pi->lock.waited += ticks - r0;
++     release(&tickslock);
+```
+
+`kernel/proc.c`:
+
+```diff
++ // The ticks now. tickslock guards
++ // ticks, but sleep() is called with
++ // tickslock held too, by sys_sleep().
++ static uint
++ now(struct spinlock *lk)
++   uint t;
++   if(lk == &tickslock)
++     return ticks;
++   acquire(&tickslock);
++   t = ticks;
++   release(&tickslock);
++   return t;
++   uint t0 = 0;
+```
+
+- Shown: `"pipe: takes 5 waits 1 ticks 2\npipe: takes 5 waits 1 ticks 4\n"`
+- Hint (require, general): Almost. Output is right, but add the ticks of a wait to `lk->waited` in `sleep()`, so that every lock that a process waits at counts them, not only the pipe’s. (goes to kernel/proc.c)
 
