@@ -539,6 +539,59 @@
 - Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
 - PASS: Done. Both files now change in one transaction: the power going off leaves both new, or both old, never one of each.
 
+### locals for the inodes (right)
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   struct inode *ip1 = f1->ip, *ip2 = f2->ip;
++   ilock(ip1);
++   int r1 = writei(ip1, 1, p,
++     f1->off, n);
++   if(r1 > 0)
++     f1->off += r1;
++   iunlock(ip1);
++   ilock(ip2);
++   int r2 = writei(ip2, 1, p,
++     f2->off, n);
++   if(r2 > 0)
++     f2->off += r2;
++   iunlock(ip2);
++   if(r1 != n || r2 != n)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- PASS: Done. Both files now change in one transaction: the power going off leaves both new, or both old, never one of each.
+
+### one local reused (right)
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   ip = f1->ip;
++   int r1 = writei(ip, 1, p,
++     f1->off, n);
++   if(r1 > 0)
++     f1->off += r1;
++   ip = f2->ip;
++   int r2 = writei(ip, 1, p,
++     f2->off, n);
++   if(r2 > 0)
++     f2->off += r2;
++   if(r1 != n || r2 != n)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- PASS: Done. Both files now change in one transaction: the power going off leaves both new, or both old, never one of each.
+
 ### user_src 0
 
 `kernel/sysfile.c`:
