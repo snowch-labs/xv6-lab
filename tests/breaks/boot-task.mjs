@@ -14,6 +14,8 @@ const BITS = '           PTE_R | PTE_W | PTE_X | PTE_U);\n';
 const MAP = '  mappages(pagetable, 0, PGSIZE, (uint64)mem,\n';
 
 export default (answer, given) => [
+  ['only the state, in userinit', edit(given, P, '  // Make the rest of the first process here.\n', '  p->state = RUNNABLE;\n')],
+  ['only userinit, uvminit as given', {...answer, [V]: given[V]}],
   // userinit()
   ['no uvminit', edit(answer, P, UVM, '')],
   ['no sz', edit(answer, P, SZ, '')],
@@ -53,5 +55,10 @@ export default (answer, given) => [
   ['memmove the wrong way', edit(answer, V, MOVE, '  memmove(src, mem, sz);\n')],
   ['memmove before memset', edit(edit(answer, V, MOVE, ''), V, SET, MOVE + SET)],
   ['the page given back', edit(answer, V, MOVE, MOVE + '  kfree(mem);\n')],
+  ['the bits in a variable perm', edit(answer, V, MAP + BITS, '  int perm = PTE_R | PTE_W | PTE_X | PTE_U;\n  mappages(pagetable, 0, PGSIZE, (uint64)mem, perm);\n')],
+  ['perm without U, and no memmove', edit(edit(answer, V, MAP + BITS, '  int perm = PTE_R | PTE_W | PTE_X;\n  mappages(pagetable, 0, PGSIZE, (uint64)mem, perm);\n'), V, MOVE, '')],
+  ['the bits in a variable, and no memmove', edit(edit(answer, V, MAP + BITS, '  int perm = PTE_R | PTE_W | PTE_X | PTE_U;\n  mappages(pagetable, 0, PGSIZE, (uint64)mem, perm);\n'), V, MOVE, '')],
+  ['no memset and no memmove', edit(edit(answer, V, SET, ''), V, MOVE, '')],
+  ['sizes in hex', edit(edit(edit(answer, P, SZ, '  p->sz = 0x1000;\n'), P, SP, '  p->trapframe->sp = 0x1000;\n'), V, SET, '  memset(mem, 0, 0x1000);\n')],
   ['mem declared first, as in xv6', edit(edit(answer, V, MEM, '  mem = kalloc();\n'), V, '  if(sz >= PGSIZE)\n', '  char *mem;\n\n  if(sz >= PGSIZE)\n')],
 ];

@@ -3,7 +3,7 @@
 // indented by more than two spaces: they are here.
 import {edited} from './common.mjs';
 
-const START = '  p = (char*)PGROUNDUP((uint64)pa_start);\n';
+const START = '  p = (char*)PGROUNDUP(\n        (uint64)pa_start);\n';
 export default answer => edited(answer, [
   ['rounded down', [START, '  p = (char*)PGROUNDDOWN((uint64)pa_start);\n']],
   ['one page on, not rounded', [START, '  p = (char*)pa_start + PGSIZE;\n']],

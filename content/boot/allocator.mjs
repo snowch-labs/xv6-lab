@@ -74,7 +74,7 @@ export default {
         {stage: 'panic', text: '`kfree()` panicked. Each page that it gets must start at a multiple of 4096, at or above `end`, and end at or below `PHYSTOP`. Start at `(char*)PGROUNDUP((uint64)pa_start)`, and step by `PGSIZE`.'},
         {stage: 'boot', text: 'It did not reach the shell. Give `kfree()` every page from `PGROUNDUP((uint64)pa_start)` to `pa_end`, one by one, with `p += PGSIZE`.'},
       ]},
-    solution: {change: [['  p = (char*)pa_start;\n', '  p = (char*)PGROUNDUP((uint64)pa_start);\n']],
+    solution: {change: [['  p = (char*)pa_start;\n', '  p = (char*)PGROUNDUP(\n        (uint64)pa_start);\n']],
       why: 'The kernel ends in the middle of a page, so the first free page starts at the next multiple of 4096 above `end`.'},
     pass: 'The allocator gets every whole page between the kernel and `PHYSTOP`.',
   },

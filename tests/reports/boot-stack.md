@@ -5,7 +5,8 @@
     int x = 1;
     extern char stack0[];
     printf("x      %p\n", &x);
-    printf("stack0 %p\n", stack0);
+    printf("stack0 %p\n",
+           stack0);
     kinit(); // the allocator
 ```
 
@@ -101,7 +102,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but only because this machine has one processor. On a machine with more, each must start at the top of its own 4096 bytes: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### line 6 deleted
 
@@ -174,7 +175,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but only because this machine has one processor. On a machine with more, each must start at the top of its own 4096 bytes: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### line 5 twice
 
@@ -189,7 +190,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- PASS (pass): `sp` starts at the top of the stack of processor 0, so C can run.
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### line 6 twice
 
@@ -204,7 +205,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- PASS (pass): `sp` starts at the top of the stack of processor 0, so C can run.
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### lines 1 and 2 swapped
 
@@ -274,7 +275,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but only because this machine has one processor. On a machine with more, each must start at the top of its own 4096 bytes: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### 2 added, not 1
 
@@ -288,7 +289,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but only because this machine has one processor. On a machine with more, each must start at the top of its own 4096 bytes: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### 1 added after the mul
 
@@ -313,7 +314,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but only because this machine has one processor. On a machine with more, each must start at the top of its own 4096 bytes: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### the stack of 1024 bytes
 
@@ -327,7 +328,7 @@
 ```
 
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- Hint (require): Almost. Output is right, but only because this machine has one processor. On a machine with more, each must start at the top of its own 4096 bytes: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
 
 ### 1 added in other spaces
 
@@ -336,6 +337,48 @@
         li a0, 1024*4
         csrr a1, mhartid
         addi a1,a1,1
+        mul a0, a0, a1
+        add sp, sp, a0
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `sp` starts at the top of the stack of processor 0, so C can run.
+
+### 8192 in a0
+
+```c
+        la sp, stack0
+        li a0, 4096*2
+        csrr a1, mhartid
+        addi a1, a1, 1
+        mul a0, a0, a1
+        add sp, sp, a0
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but these lines do not give each processor the top of its own 4096 bytes. That shows only on a machine with more than one: `sp` = `stack0` + 4096 × (number + 1). Keep 4096 in `a0`, add 1 to the number in `a1` once, with `addi a1, a1, 1`, then `mul a0, a0, a1` and `add sp, sp, a0`. (general)
+
+### 4096 in a0, written as 4096
+
+```c
+        la sp, stack0
+        li a0, 4096
+        csrr a1, mhartid
+        addi a1, a1, 1
+        mul a0, a0, a1
+        add sp, sp, a0
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `sp` starts at the top of the stack of processor 0, so C can run.
+
+### a comment after the addi
+
+```c
+        la sp, stack0
+        li a0, 1024*4
+        csrr a1, mhartid
+        addi a1, a1, 1 # one more
         mul a0, a0, a1
         add sp, sp, a0
 ```

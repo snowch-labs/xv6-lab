@@ -57,11 +57,11 @@ export default {
     'Each processor turns paging on for itself, with `kvminithart()`; this machine has one. Each program later gets its own table in `satp` on the way out of the kernel, and the trampoline puts the kernel\u2019s back on the way in (lesson {trampoline}).',
   ],
   tries: ['Swap lines 1 and 2, and run it. Guess first: does `satp` change in `kvminit()`?'],
-  takeaway: 'xv6 starts with paging off, `satp` 0. `kvminithart()` turns it on by writing the root of the kernel\u2019s page table into `satp`, and from the next instruction on every address goes through that table, so the kernel maps its own code first.',
+  takeaway: 'xv6 starts with paging off, `satp` 0. `kvminithart()` turns it on by writing the root of the kernel\u2019s page table into `satp`, and from the next instruction on every address goes through a page table, so the kernel maps its own code first.',
   fix: {
     lang: 'c',
     focus: [5],
-    goal: ['These lines of `kvmmake()` in `kernel/vm.c` map the kernel\u2019s code, from `KERNBASE` to `etext`, where the code ends. With them, xv6 prints its first lines, and then nothing more. Mend them, so that xv6 starts and the page can type `echo hi` at its shell. Output shows:', {code: 'hi'},
+    goal: ['These lines of `kvmmake()` in `kernel/vm.c` map the kernel\u2019s code, from `KERNBASE` to `etext`, where the code ends. With them, xv6 starts, but never reaches the shell: Output stays empty. Mend them, so that xv6 starts and the page can type `echo hi` at its shell. Output shows:', {code: 'hi'},
       {strong: 'The C here:', text: '`PTE_R`, `PTE_W` and `PTE_X` are the bits R, W and X of lesson {guard}. `PTE_R | PTE_X` has both R and X.'}],
     program: code('PTE_R'),
     lab: {file: 'kernel/vm.c', from: CODE, commands: ['echo hi'], limit: 100, expect: ['hi'],

@@ -28,7 +28,8 @@
 ### the answer
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p + PGSIZE <=
         (char*)pa_end;
       p += PGSIZE)
@@ -41,45 +42,49 @@
 ### line 1 deleted
 
 ```c
+        (uint64)pa_start);
   for(; p + PGSIZE <=
         (char*)pa_end;
       p += PGSIZE)
     kfree(p);
 ```
 
-- Output: `"panic: kfree\n"` · End: The kernel stopped with a panic: `kfree`.
-- Hint (panic): The kernel stopped with a panic. `kfree()` panicked. Each page that it gets must start at a multiple of 4096, at or above `end`, and end at or below `PHYSTOP`. Start at `(char*)PGROUNDUP((uint64)pa_start)`, and step by `PGSIZE`.
+- Did not build. Line 1. Compiler: `kernel/kalloc.c:37: error: ';' expected (got ')')`
+- Hint (build): A bracket is missing on this line. Count the `(` and the `)`.
 
-### line 2 deleted
+### line 3 deleted
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
         (char*)pa_end;
       p += PGSIZE)
     kfree(p);
 ```
 
-- Did not build. Line 3. Compiler: `kernel/kalloc.c:39: error: ';' expected (got ')')`
+- Did not build. Line 1. Compiler: `kernel/kalloc.c:40: error: ';' expected (got ')')`
 - Hint (build): A bracket is missing on this line. Count the `(` and the `)`.
 
 ### line 1 twice
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p + PGSIZE <=
         (char*)pa_end;
       p += PGSIZE)
     kfree(p);
 ```
 
-- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
-- PASS (pass): The allocator gets every whole page between the kernel and `PHYSTOP`.
+- Did not build. Line 1. Compiler: `kernel/kalloc.c:87: error: EOF in invocation of macro 'PGROUNDUP'`
+- Hint (build): A bracket is missing on this line. Count the `(` and the `)`.
 
-### line 2 twice
+### line 3 twice
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p + PGSIZE <=
   for(; p + PGSIZE <=
         (char*)pa_end;
@@ -87,20 +92,21 @@
     kfree(p);
 ```
 
-- Did not build. Line 2. Compiler: `kernel/kalloc.c:39: error: expression expected before 'for'`
+- Did not build. Line 1. Compiler: `kernel/kalloc.c:40: error: expression expected before 'for'`
 - Hint (build): A bracket is missing on this line. Count the `(` and the `)`.
 
 ### lines 1 and 2 swapped
 
 ```c
+        (uint64)pa_start);
+  p = (char*)PGROUNDUP(
   for(; p + PGSIZE <=
-  p = (char*)PGROUNDUP((uint64)pa_start);
         (char*)pa_end;
       p += PGSIZE)
     kfree(p);
 ```
 
-- Did not build. Line 2. Compiler: `kernel/kalloc.c:38: error: lvalue expected`
+- Did not build. Line 1. Compiler: `kernel/kalloc.c:37: error: ';' expected (got ')')`
 - Hint (build): Something is missing on this line or on the line before it: often a `;`, a `)` or a `}`.
 
 ### rounded down
@@ -173,7 +179,8 @@
 ### the end left out
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p + PGSIZE <
         (char*)pa_end;
       p += PGSIZE)
@@ -186,7 +193,8 @@
 ### a step of one byte
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p + PGSIZE <=
         (char*)pa_end;
       p++)
@@ -199,7 +207,8 @@
 ### no kfree
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p + PGSIZE <=
         (char*)pa_end;
       p += PGSIZE)
@@ -212,7 +221,8 @@
 ### to pa_end, past it
 
 ```c
-  p = (char*)PGROUNDUP((uint64)pa_start);
+  p = (char*)PGROUNDUP(
+        (uint64)pa_start);
   for(; p <=
         (char*)pa_end;
       p += PGSIZE)

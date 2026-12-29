@@ -30,6 +30,33 @@
 - Shown: `"hi\n"`
 - PASS: Done. The first process is yours: one page with `initcode` at address 0, its registers, its directory, and the state that lets `scheduler()` run it.
 
+### only the state, in userinit
+
+`kernel/proc.c`:
+
+```diff
+-   // Make the rest of the first process here.
+```
+
+- Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0505050505050505 stval=0x0505050505050505\npanic: init exiting\n"`
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 stopped at its first instruction. No line sets `epc`, so it held what its trapframe’s page held before, the byte 5 that `kalloc()` fills a page with: `sepc` shows it. Set `p->trapframe->epc` to where `initcode` starts, 0.
+
+### only userinit, uvminit as given
+
+`kernel/proc.c`:
+
+```diff
++   uvminit(p->pagetable, initcode, sizeof(initcode));
++   p->sz = PGSIZE;
++   p->trapframe->epc = 0;
++   p->trapframe->sp = PGSIZE;
++   p->cwd = namei("/");
+-   // Make the rest of the first process here.
+```
+
+- Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended. Its page is not in its page table, so it could not fetch its first instruction at address 0. Map it with `mappages(pagetable, 0, PGSIZE, (uint64)mem, perm)`.
+
 ### no uvminit
 
 `kernel/proc.c`:
@@ -54,7 +81,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
-- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended. It started at address 0, but `userinit()` never called `uvminit()`, so it had no page there, and xv6 ended it. Call `uvminit(p->pagetable, initcode, sizeof(initcode));`.
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended. `userinit()` never called `uvminit()`, so the process had no page at address 0, where it starts, and xv6 ended it. Call `uvminit(p->pagetable, initcode, sizeof(initcode));`.
 
 ### no sz
 
@@ -749,7 +776,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
-- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction (`scause` 0xc at `sepc` 0). The page is mapped without U, so only the kernel may use it (lesson 8.3). Add `PTE_U`.
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction. The page is mapped without U, so only the kernel may use it (lesson 8.3). Add `PTE_U`.
 
 ### no X
 
@@ -776,7 +803,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
-- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction (`scause` 0xc at `sepc` 0). The processor runs code only from a page with X. Add `PTE_X`.
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction. The processor runs code only from a page with X. Add `PTE_X`.
 
 ### no W
 
@@ -830,7 +857,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
-- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction (`scause` 0xc at `sepc` 0). The page has W but not R, and the processor does not allow that pair: it faults at any use of such a page. Add `PTE_R`.
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not use its page. It has W but not R, and the processor does not allow that pair: it faults at any use of such a page. Add `PTE_R`.
 
 ### only U
 
@@ -857,7 +884,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
-- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction (`scause` 0xc at `sepc` 0). The processor runs code only from a page with X. Add `PTE_X`.
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction. The processor runs code only from a page with X. Add `PTE_X`.
 
 ### the bits as in xv6
 
@@ -910,7 +937,7 @@
 ```
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x0000000000000002 pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
-- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 met an instruction that it does not have (`scause` 0x2) at address 0. Its page holds no code: copy `initcode` into it with `memmove(mem, src, sz)`.
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended: its page holds no `initcode`, so it ran whatever the page held. Copy `initcode` into the page with `memmove(mem, src, sz)`.
 
 ### memmove of one page
 
@@ -1020,6 +1047,137 @@
 
 - Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x0000000000000002 pid=1\n            sepc=0x0000000000000000 stval=0x0000000000009000\npanic: init exiting\n"`
 - Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended, and never became `/init`. Read `scause` and `sepc` in Output, if they are there. Does the page hold `initcode` at address 0, and zeros after it, with R, W, X and U? Is `epc` 0, and `p->sz` `PGSIZE`?
+
+### the bits in a variable perm
+
+`kernel/proc.c`:
+
+```diff
++   uvminit(p->pagetable, initcode, sizeof(initcode));
++   p->sz = PGSIZE;
++   p->trapframe->epc = 0;
++   p->trapframe->sp = PGSIZE;
++   p->cwd = namei("/");
+-   // Make the rest of the first process here.
+```
+
+`kernel/vm.c`:
+
+```diff
++   char *mem = kalloc();
++   memset(mem, 0, PGSIZE);
++   int perm = PTE_R | PTE_W | PTE_X | PTE_U;
++   mappages(pagetable, 0, PGSIZE, (uint64)mem, perm);
++   memmove(mem, src, sz);
+-   // Give the program its one page here.
+```
+
+- Shown: `"hi\n"`
+- PASS: Done. The first process is yours: one page with `initcode` at address 0, its registers, its directory, and the state that lets `scheduler()` run it.
+
+### perm without U, and no memmove
+
+`kernel/proc.c`:
+
+```diff
++   uvminit(p->pagetable, initcode, sizeof(initcode));
++   p->sz = PGSIZE;
++   p->trapframe->epc = 0;
++   p->trapframe->sp = PGSIZE;
++   p->cwd = namei("/");
+-   // Make the rest of the first process here.
+```
+
+`kernel/vm.c`:
+
+```diff
++   char *mem = kalloc();
++   memset(mem, 0, PGSIZE);
++   int perm = PTE_R | PTE_W | PTE_X;
++   mappages(pagetable, 0, PGSIZE, (uint64)mem, perm);
+-   // Give the program its one page here.
+```
+
+- Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 could not fetch its first instruction. The page is mapped without U, so only the kernel may use it (lesson 8.3). Add `PTE_U`.
+
+### the bits in a variable, and no memmove
+
+`kernel/proc.c`:
+
+```diff
++   uvminit(p->pagetable, initcode, sizeof(initcode));
++   p->sz = PGSIZE;
++   p->trapframe->epc = 0;
++   p->trapframe->sp = PGSIZE;
++   p->cwd = namei("/");
+-   // Make the rest of the first process here.
+```
+
+`kernel/vm.c`:
+
+```diff
++   char *mem = kalloc();
++   memset(mem, 0, PGSIZE);
++   int perm = PTE_R | PTE_W | PTE_X | PTE_U;
++   mappages(pagetable, 0, PGSIZE, (uint64)mem, perm);
+-   // Give the program its one page here.
+```
+
+- Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x0000000000000002 pid=1\n            sepc=0x0000000000000000 stval=0x0000000000000000\npanic: init exiting\n"`
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended: its page holds no `initcode`, so it ran whatever the page held. Copy `initcode` into the page with `memmove(mem, src, sz)`.
+
+### no memset and no memmove
+
+`kernel/proc.c`:
+
+```diff
++   uvminit(p->pagetable, initcode, sizeof(initcode));
++   p->sz = PGSIZE;
++   p->trapframe->epc = 0;
++   p->trapframe->sp = PGSIZE;
++   p->cwd = namei("/");
+-   // Make the rest of the first process here.
+```
+
+`kernel/vm.c`:
+
+```diff
++   char *mem = kalloc();
++   mappages(pagetable, 0, PGSIZE, (uint64)mem,
++            PTE_R | PTE_W | PTE_X | PTE_U);
+-   // Give the program its one page here.
+```
+
+- Shown: `"\nxv6 kernel is booting\n\nusertrap(): unexpected scause 0x000000000000000c pid=1\n            sepc=0x0000000000000ffe stval=0x0000000000001000\npanic: init exiting\n"`
+- Hint (panic): The kernel stopped with a panic. `panic: init exiting`: process 1 ended: its page holds no `initcode`, so it ran whatever the page held. Copy `initcode` into the page with `memmove(mem, src, sz)`.
+
+### sizes in hex
+
+`kernel/proc.c`:
+
+```diff
++   uvminit(p->pagetable, initcode, sizeof(initcode));
++   p->sz = 0x1000;
++   p->trapframe->epc = 0;
++   p->trapframe->sp = 0x1000;
++   p->cwd = namei("/");
+-   // Make the rest of the first process here.
+```
+
+`kernel/vm.c`:
+
+```diff
++   char *mem = kalloc();
++   memset(mem, 0, 0x1000);
++   mappages(pagetable, 0, PGSIZE, (uint64)mem,
++            PTE_R | PTE_W | PTE_X | PTE_U);
++   memmove(mem, src, sz);
+-   // Give the program its one page here.
+```
+
+- Shown: `"hi\n"`
+- PASS: Done. The first process is yours: one page with `initcode` at address 0, its registers, its directory, and the state that lets `scheduler()` run it.
 
 ### mem declared first, as in xv6
 

@@ -43,7 +43,7 @@ export default {
         mistake: 'The kernel stops when it has nothing to run',
         head: 'You chose B, but there was no panic.',
         text: 'With nothing to run, `scheduler()` looks through the table again, and again. A machine with no work waits; that is no error.'},
-      {value: 'C', label: 'Nothing more after xv6\u2019s first lines: the kernel waits for ever', right: true,
+      {value: 'C', label: 'Nothing: Output stays empty, and the kernel waits for ever', right: true,
         head: 'You chose C. Your guess is right.',
         text: '`scheduler()` runs only a process whose state is RUNNABLE, and there was none, so it went on looking for ever.'},
     ],
@@ -66,7 +66,7 @@ export default {
     program: registers('PGSIZE'),
     lab: {file: 'kernel/proc.c', from: REGISTERS, commands: ['echo hi'], limit: 100, expect: ['hi'],
       require: [
-        {file: 'kernel/proc.c', source: String.raw`\bp\s*->\s*trapframe\s*->\s*sp\s*=\s*(?:PGSIZE|4096|p\s*->\s*sz)\s*;`, text: 'Output is right, because `initcode` calls no function and needs no stack. Still, keep `p->trapframe->sp = PGSIZE;`: a process\u2019s `sp` must point into its memory, here at the top of its one page.'},
+        {file: 'kernel/proc.c', source: String.raw`\bp\s*->\s*trapframe\s*->\s*sp\s*=\s*(?:PGSIZE|4096|0x1000|p\s*->\s*sz)\s*;`, text: 'Output is right, because `initcode` calls no function and needs no stack. Still, keep `p->trapframe->sp = PGSIZE;`: a process\u2019s `sp` must point into its memory, here at the top of its one page.'},
       ],
       hints: [
         {stage: 'panic', message: '^init exiting', file: 'kernel/proc.c', source: String.raw`(?<![^])(?![^]*\bp\s*->\s*trapframe\s*->\s*epc\s*=)`, text: 'Process 1 stopped at its first instruction: no line sets `epc`, so it held what its trapframe\u2019s page held before, the byte 5 that `kalloc()` fills a page with: `sepc` shows it. Set `p->trapframe->epc` to where `initcode` starts.',

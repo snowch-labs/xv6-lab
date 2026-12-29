@@ -14,4 +14,7 @@ export default answer => edited(answer, [
   ['4096 added to sp, with no processor number', [ALL, LINES[0] + '        li a0, 4096\n' + LINES[5]]],
   ['the stack of 1024 bytes', [LINES[1], '        li a0, 1024\n']],
   ['1 added in other spaces', [LINES[3], '        addi a1,a1,1\n']],
+  ['8192 in a0', [LINES[1], '        li a0, 4096*2\n']],
+  ['4096 in a0, written as 4096', [LINES[1], '        li a0, 4096\n']],
+  ['a comment after the addi', [LINES[3], '        addi a1, a1, 1 # one more\n']],
 ]);

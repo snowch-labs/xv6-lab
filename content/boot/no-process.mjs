@@ -46,7 +46,7 @@ export default {
     'So the kernel sets itself up before any program runs, and on its own. What needs a process, such as waiting for the disk, cannot happen in `main()`.',
   ],
   tries: ['Move lines 4 and 5 above line 1, and run it. Guess first: does the line change?'],
-  takeaway: 'The kernel starts in `main()`, before any process exists, so `myproc()` is 0 there. `main()` makes the first process, but programs run only once `scheduler()` picks it.',
+  takeaway: 'The kernel sets itself up in `main()`, before any process exists, so `myproc()` is 0 there. `main()` makes the first process, but programs run only once `scheduler()` picks it.',
   fix: {
     lang: 'c',
     focus: [2, 3, 4],
