@@ -17,9 +17,9 @@ export default {
   objective: 'Read the superblock, and say which blocks of the disk hold what.',
   intro: [
     'The machine\u2019s disk is a row of blocks of 1024 bytes, numbered from 0. xv6 keeps all of its file system there: the files\u2019 bytes, and its own records about them. The program that made this disk, `mkfs`, wrote one block that says where each kind of record is: the superblock, a `struct superblock`. xv6 reads it as it starts.',
-    'These lines are the body of `fsinit()` in `kernel/fs.c`. `readsb()` copies the superblock into `sb`. Lines 4 to 11 are new: they print some of its fields.',
+    'These lines are the body of `fsinit()` in `kernel/fs.c`. `readsb()` copies the superblock into `sb`. Lines 4 to 12 are new: they print some of its fields.',
   ],
-  focus: [4, 5, 6, 7, 8, 9, 10, 11],
+  focus: [4, 5, 6, 7, 8, 9, 10, 11, 12],
   program: `  readsb(dev, &sb);
   if(sb.magic != FSMAGIC)
     panic("invalid file system");
@@ -68,7 +68,7 @@ export default {
     'The kernel has no sizes of its own for these regions. It finds them all in `sb`: a disk with more inodes, or a longer log, needs no other kernel. Lines 2 and 3 check `sb.magic`, a number that `mkfs` wrote in the superblock, 0x10203040. A block that does not start with it is not this file system\u2019s superblock, and xv6 stops at once.',
     'Here the disk is a virtio disk, the device of lesson {disk}. `bread()` asks its driver for a block, and gets the block\u2019s 1024 bytes in a buffer, `bp->data`. Lesson {block-cache} says more about buffers.',
   ],
-  tries: ['Add `printf("inodes: %d\\n", sb.ninodes);` before line 12, and run it. With 16 inodes to a block, does the number fit in blocks 32 to 44?'],
+  tries: ['Add `printf("inodes: %d\\n", sb.ninodes);` before line 13, and run it. With 16 inodes to a block, does the number fit in blocks 32 to 44?'],
   takeaway: 'The superblock, block 1 of the disk, says how big the disk is and where each region starts: the log, the inodes, the bitmap, and the blocks for files. xv6 reads it as it starts, and checks its magic number.',
   fix: {
     lang: 'c',
@@ -78,8 +78,9 @@ export default {
     program: read(0),
     lab: {file: 'kernel/fs.c', from: READSB, commands: ['echo hi'], limit: 100, expect: ['hi'],
       require: [
+        {file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*\breadsb\s*\([^)]*\)\s*\{(?:(?!\n\})[^])*?\bbread\s*\((?:(?!\n\})[^])*?\bbread\s*\()`, text: 'Output is right, but read the disk once, with one `bread()`, of block 1. Each `bread()` gives a buffer that stays locked until `brelse()` gives it back: a buffer of block 0 that is never given back is lost for good.'},
         {file: 'kernel/fs.c', source: String.raw`${BODY}\bbrelse\s*\(\s*bp\s*\)`, text: 'Output is right, but give the buffer back with `brelse(bp);`. A buffer that is not given back stays locked, and is never used for another block.'},
-        {file: 'kernel/fs.c', source: String.raw`${BODY}\bmemmove\s*\([^;]*;(?:(?!\n\})[^])*\bbrelse\s*\(\s*bp\s*\)`, text: 'Output is right, but copy first, and give the buffer back after: once it is given back, the kernel may use it for another block, and `bp->data` may hold other bytes.'},
+        {file: 'kernel/fs.c', source: String.raw`${BODY}\bbp\s*->\s*data\b[^;]*;(?:(?!\n\})[^])*\bbrelse\s*\(\s*bp\s*\)`, text: 'Output is right, but copy first, and give the buffer back after: once it is given back, the kernel may use it for another block, and `bp->data` may hold other bytes.'},
       ],
       hints: [
         {stage: 'boot', file: 'kernel/fs.c', source: String.raw`${BODY}\bbread\s*\([^]*\bbread\s*\(`, text: 'It did not reach the shell. `readsb()` reads block 1 twice, and the second `bread()` waits for ever: the first buffer of that block is still locked, by this very process.'},

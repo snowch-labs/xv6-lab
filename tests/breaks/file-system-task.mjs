@@ -30,4 +30,9 @@ export default answer => [
   ['one block, no outer loop', edit(answer, ONE, '  struct buf *bp;\n  int bi, n = 0;\n\n  bp = bread(dev, sb.bmapstart);\n  for(bi = 0; bi < sb.size; bi++)\n    if((bp->data[bi/8] & (1 << (bi % 8))) == 0)\n      n++;\n  brelse(bp);\n')],
   ['the count not started at 0', edit(answer, '  int b, bi, n = 0;\n', '  int b, bi;\n  static int n;\n')],
   ['no struct buf', edit(answer, '  struct buf *bp;\n  int b, bi, n = 0;\n', '  int b, bi, n = 0;\n')],
+  ['larger disk not handled: inner bi < sb.size', edit(answer, INNER, '    for(bi = 0; bi < sb.size; bi++)\n')],
+  ['outer loop with b++', edit(answer, '      b += BPB){\n', '      b++){\n')],
+  ['for(int b = 0', edit(edit(answer, '  int b, bi, n = 0;\n', '  int bi, n = 0;\n'), LOOP, '  for(int b = 0; b < sb.size;\n      b += BPB){\n')],
+  ['b = b + BPB', edit(answer, '      b += BPB){\n', '      b = b + BPB){\n')],
+  ['b/BPB + sb.bmapstart', edit(answer, READ, '    bp = bread(dev,\n          b/BPB + sb.bmapstart);\n')],
 ];

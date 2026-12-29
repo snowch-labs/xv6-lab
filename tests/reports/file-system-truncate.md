@@ -205,6 +205,78 @@
 - Output: `""` · End: The kernel started, and the program ran. The shell came back.
 - Hint (require): Almost. Output is right, but free the list block first, and then forget its number: `bfree(ip->dev, ip->addrs[NDIRECT]);`, then `ip->addrs[NDIRECT] = 0;`. (general)
 
+### forgotten after the inner }
+
+```c
+  if(ip->addrs[NDIRECT]){
+    // free the list's blocks
+    bp = bread(ip->dev,
+          ip->addrs[NDIRECT]);
+    a = (uint*)bp->data;
+    for(j = 0; j < NINDIRECT;
+        j++){
+      if(a[j])
+        bfree(ip->dev, a[j]);
+    }
+    brelse(bp);
+    // and the list itself
+    bfree(ip->dev,
+          ip->addrs[NDIRECT]);
+  }
+  ip->addrs[NDIRECT] = 0;
+```
+
+- Output: `""` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `itrunc()` frees the list and forgets it, so the file’s next write makes a new one.
+
+### through a variable
+
+```c
+  if(ip->addrs[NDIRECT]){
+    // free the list's blocks
+    bp = bread(ip->dev,
+          ip->addrs[NDIRECT]);
+    a = (uint*)bp->data;
+    for(j = 0; j < NINDIRECT;
+        j++){
+      if(a[j])
+        bfree(ip->dev, a[j]);
+    }
+    brelse(bp);
+    // and the list itself
+    uint l = ip->addrs[NDIRECT];
+    ip->addrs[NDIRECT] = 0;
+    bfree(ip->dev, l);
+  }
+```
+
+- Output: `""` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `itrunc()` frees the list and forgets it, so the file’s next write makes a new one.
+
+### a[j] = 0, the number kept
+
+```c
+  if(ip->addrs[NDIRECT]){
+    // free the list's blocks
+    bp = bread(ip->dev,
+          ip->addrs[NDIRECT]);
+    a = (uint*)bp->data;
+    for(j = 0; j < NINDIRECT;
+        j++){
+      if(a[j])
+        bfree(ip->dev, a[j]);
+      a[j] = 0;
+    }
+    brelse(bp);
+    // and the list itself
+    bfree(ip->dev,
+          ip->addrs[NDIRECT]);
+  }
+```
+
+- Output: `"panic: freeing free block\n"` · End: The kernel stopped with a panic: `freeing free block`.
+- Hint (panic): The kernel stopped with a panic. It says `freeing free block`. `echo hi > f` freed the list block, but `addrs[NDIRECT]` kept its number. So the second `big f` used that old list, without `balloc()`, and `rm f` freed its blocks a second time.
+
 ### == in place of =
 
 ```c

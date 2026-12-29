@@ -636,6 +636,79 @@
 - Output: `"panic: bget: no buffers\n"` · End: The kernel stopped with a panic: `bget: no buffers`.
 - Hint (panic): The kernel stopped with a panic. It says `bget: no buffers`: all 30 buffers were in use. Does `brelse()` take 1 from `b->refcnt` each time, under `bcache.lock`?
 
+### the count in the test, --b->refcnt == 0
+
+```c
+  if(!holdingsleep(&b->lock))
+    panic("brelse");
+  releasesleep(&b->lock);
+
+  acquire(&bcache.lock);
+  if(--b->refcnt == 0){
+    // nobody uses it: move it to
+    // the front, the most recent
+    b->next->prev = b->prev;
+    b->prev->next = b->next;
+    b->next = bcache.head.next;
+    b->prev = &bcache.head;
+    bcache.head.next->prev = b;
+    bcache.head.next = b;
+  }
+  release(&bcache.lock);
+```
+
+- Output: `"45 295 2059 README\nhi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): Buffers are free again once nobody uses them, so 30 of them are enough.
+
+### the count in the test, b->refcnt-- == 1
+
+```c
+  if(!holdingsleep(&b->lock))
+    panic("brelse");
+  releasesleep(&b->lock);
+
+  acquire(&bcache.lock);
+  if(b->refcnt-- == 1){
+    // nobody uses it: move it to
+    // the front, the most recent
+    b->next->prev = b->prev;
+    b->prev->next = b->next;
+    b->next = bcache.head.next;
+    b->prev = &bcache.head;
+    bcache.head.next->prev = b;
+    bcache.head.next = b;
+  }
+  release(&bcache.lock);
+```
+
+- Output: `"45 295 2059 README\nhi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): Buffers are free again once nobody uses them, so 30 of them are enough.
+
+### the count after the lock is given back
+
+```c
+  if(!holdingsleep(&b->lock))
+    panic("brelse");
+  releasesleep(&b->lock);
+
+  acquire(&bcache.lock);
+  if(b->refcnt == 0){
+    // nobody uses it: move it to
+    // the front, the most recent
+    b->next->prev = b->prev;
+    b->prev->next = b->next;
+    b->next = bcache.head.next;
+    b->prev = &bcache.head;
+    bcache.head.next->prev = b;
+    bcache.head.next = b;
+  }
+  release(&bcache.lock);
+  b->refcnt--;
+```
+
+- Output: `"45 295 2059 README\nhi\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but change `b->refcnt` only while you hold `bcache.lock`: `bget()` reads the counts under that lock, as it looks for a buffer to take. (general)
+
 ### -= 1
 
 ```c

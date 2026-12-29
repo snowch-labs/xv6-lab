@@ -6,7 +6,8 @@ import {NAMEX_START, NAMEX_LOOP} from './parts.mjs';
 
 // The start of namex() as the learner has it: from the function's own `{` to the `}` that starts a line.
 const BODY = String.raw`\bnamex\s*\([^)]*\)\s*\{(?:(?!\n\})[^])*`;
-const CWD = String.raw`\bmyproc\s*\(\s*\)\s*->\s*cwd\b`;
+// The current directory, as myproc()->cwd or through a variable such as p->cwd.
+const CWD = String.raw`\b\w+(?:\s*\(\s*\))?\s*->\s*cwd\b`;
 
 export default {
   id: 'path-names',

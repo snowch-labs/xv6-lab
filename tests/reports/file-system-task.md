@@ -282,7 +282,7 @@
 ```
 
 - Shown: `"free: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nfree: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nhi\n"`
-- Hint (require, general): Almost. Output is right, but this disk’s bitmap is one block, and a larger disk has more. Read one bitmap block for each `BPB` blocks of the disk, as `balloc()` does: `for(b = 0; b < sb.size; b += BPB)`, and `bread(dev, BBLOCK(b, sb))` in it. (goes to kernel/fs.c)
+- PASS: Done. You counted the disk’s free blocks from its bitmap. The 13th block of `f` cost two, its list and itself, and `rm` gave all 14 back.
 
 ### 1000 by number
 
@@ -321,7 +321,7 @@
 ```
 
 - Shown: `"free: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nfree: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nhi\n"`
-- Hint (require, general): Almost. Output is right, but this disk’s bitmap is one block, and a larger disk has more. Read one bitmap block for each `BPB` blocks of the disk, as `balloc()` does: `for(b = 0; b < sb.size; b += BPB)`, and `bread(dev, BBLOCK(b, sb))` in it. (goes to kernel/fs.c)
+- PASS: Done. You counted the disk’s free blocks from its bitmap. The 13th block of `f` cost two, its list and itself, and `rm` gave all 14 back.
 
 ### the count not started at 0
 
@@ -367,4 +367,113 @@
 
 - Shown: `"kernel/fs.c:116: error: 'bp' undeclared"`
 - Hint (kernel): The kernel did not build. Declare the buffer first, at the start of the body, as `balloc()` does: `struct buf *bp;`. (goes to kernel/fs.c:116)
+
+### larger disk not handled: inner bi < sb.size
+
+`kernel/fs.c`:
+
+```diff
++   int b, bi, n = 0;
++   for(b = 0; b < sb.size;
++       b += BPB){
++     bp = bread(dev,
++           BBLOCK(b, sb));
++     for(bi = 0; bi < sb.size; bi++)
++       if((bp->data[bi/8] &
++           (1 << (bi % 8))) == 0)
++         n++;
++   return n;
+-   // Count them here.
+```
+
+- Shown: `"free: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nfree: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nhi\n"`
+- PASS: Done. You counted the disk’s free blocks from its bitmap. The 13th block of `f` cost two, its list and itself, and `rm` gave all 14 back.
+
+### outer loop with b++
+
+`kernel/fs.c`:
+
+```diff
++   int b, bi, n = 0;
++   for(b = 0; b < sb.size;
++       b++){
++     bp = bread(dev,
++           BBLOCK(b, sb));
++     for(bi = 0; bi < BPB &&
++         b + bi < sb.size; bi++)
++       if((bp->data[bi/8] &
++           (1 << (bi % 8))) == 0)
++         n++;
++   return n;
+-   // Count them here.
+```
+
+- Shown: `"free: 264628\n"`
+- Hint (run): `blocks` did not end. `freeblocks()` never gave back its count: a loop that does not end, or a buffer that is not given back, so that the next `bread()` of it waits for ever. Do the loops stop at `sb.size`, and does each `bread()` have its `brelse(bp)`?
+
+### for(int b = 0
+
+`kernel/fs.c`:
+
+```diff
++   int bi, n = 0;
++   for(int b = 0; b < sb.size;
++       b += BPB){
++     bp = bread(dev,
++           BBLOCK(b, sb));
++     for(bi = 0; bi < BPB &&
++         b + bi < sb.size; bi++)
++       if((bp->data[bi/8] &
++           (1 << (bi % 8))) == 0)
++         n++;
++   return n;
+-   // Count them here.
+```
+
+- Shown: `"free: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nfree: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nhi\n"`
+- PASS: Done. You counted the disk’s free blocks from its bitmap. The 13th block of `f` cost two, its list and itself, and `rm` gave all 14 back.
+
+### b = b + BPB
+
+`kernel/fs.c`:
+
+```diff
++   int b, bi, n = 0;
++   for(b = 0; b < sb.size;
++       b = b + BPB){
++     bp = bread(dev,
++           BBLOCK(b, sb));
++     for(bi = 0; bi < BPB &&
++         b + bi < sb.size; bi++)
++       if((bp->data[bi/8] &
++           (1 << (bi % 8))) == 0)
++         n++;
++   return n;
+-   // Count them here.
+```
+
+- Shown: `"free: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nfree: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nhi\n"`
+- PASS: Done. You counted the disk’s free blocks from its bitmap. The 13th block of `f` cost two, its list and itself, and `rm` gave all 14 back.
+
+### b/BPB + sb.bmapstart
+
+`kernel/fs.c`:
+
+```diff
++   int b, bi, n = 0;
++   for(b = 0; b < sb.size;
++       b += BPB){
++     bp = bread(dev,
++           b/BPB + sb.bmapstart);
++     for(bi = 0; bi < BPB &&
++         b + bi < sb.size; bi++)
++       if((bp->data[bi/8] &
++           (1 << (bi % 8))) == 0)
++         n++;
++   return n;
+-   // Count them here.
+```
+
+- Shown: `"free: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nfree: 727\n12 blocks: 12 used\n13 blocks: 14 used\nrm: 14 back\nhi\n"`
+- PASS: Done. You counted the disk’s free blocks from its bitmap. The 13th block of `f` cost two, its list and itself, and `rm` gave all 14 back.
 

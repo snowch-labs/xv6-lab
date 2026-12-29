@@ -419,6 +419,38 @@
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): `bfree()` clears one bit, so only the removed file’s block is free again.
 
+### ~(1 << (bi % 8))
+
+```c
+  bp = bread(dev, BBLOCK(b, sb));
+  bi = b % BPB;
+  m = 1 << (bi % 8);
+  if((bp->data[bi/8] & m) == 0)
+    panic("freeing free block");
+  bp->data[bi/8] &= ~(1 << (bi % 8));
+  log_write(bp);
+  brelse(bp);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): `bfree()` clears one bit, so only the removed file’s block is free again.
+
+### ~bi
+
+```c
+  bp = bread(dev, BBLOCK(b, sb));
+  bi = b % BPB;
+  m = 1 << (bi % 8);
+  if((bp->data[bi/8] & m) == 0)
+    panic("freeing free block");
+  bp->data[bi/8] &= ~bi;
+  log_write(bp);
+  brelse(bp);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but `bfree()` should clear exactly the bit of block `b`, in its byte: `bp->data[bi/8] &= ~m;`. Another bit cleared marks a used block free; a bit left at 1 keeps a free block from ever being used again. (general)
+
 ### the whole byte cleared
 
 ```c

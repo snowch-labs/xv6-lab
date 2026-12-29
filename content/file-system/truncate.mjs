@@ -76,13 +76,13 @@ export default {
   fix: {
     lang: 'c',
     focus: [11, 12, 13],
-    goal: ['These lines are the end of `itrunc(ip)`: they free the blocks in the list, and the list itself. The page runs `big f`, which writes 13 blocks to `f`, then empties `f` and writes it again, and removes it. Now `rm f` stops xv6 with `panic: freeing free block`. Mend the lines, so that no command shows anything:', {code: '$ big f\n$ echo hi > f\n$ big f\n$ rm f'},
+    goal: ['These lines are the end of `itrunc(ip)`: they free the blocks in the list, and the list itself. The page types four commands: `big f` writes 13 blocks to `f`; `echo hi > f` empties `f` and writes `hi`; `big f` writes 13 blocks again; and `rm f` removes `f`. Now `rm f` stops xv6 with `panic: freeing free block`. Mend the lines, so that no command shows anything:', {code: '$ big f\n$ echo hi > f\n$ big f\n$ rm f'},
       {strong: 'The C here:', text: '`(uint*)bp->data` reads the list block\u2019s bytes as numbers of 4 bytes: `a[j]` is the number of block 12 + `j` of the file.'}],
     program: part(''),
     lab: {file: 'kernel/fs.c', from: ITRUNC_INDIRECT, programs: [{name: 'big', source: BIG}], commands: ['big f', 'echo hi > f', 'big f', 'rm f'], limit: 100, expect: ['', '', '', ''],
       require: [
         {file: 'kernel/fs.c', source: String.raw`${PART}\bbfree\s*\(\s*ip\s*->\s*dev\s*,\s*a\s*\[\s*j\s*\]\s*\)`, text: 'Output is right, but keep the loop that frees each block in the list: `bfree(ip->dev, a[j]);`. Without it, those blocks stay used in the bitmap for ever, though no file has them.'},
-        {file: 'kernel/fs.c', source: String.raw`${PART}\bbfree\s*\(\s*ip\s*->\s*dev\s*,\s*ip\s*->\s*addrs\s*\[\s*NDIRECT\s*\]\s*\)\s*;(?:(?!\n\})[^])*${FORGETS}`, text: 'Output is right, but free the list block first, and then forget its number: `bfree(ip->dev, ip->addrs[NDIRECT]);`, then `ip->addrs[NDIRECT] = 0;`.'},
+        {file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*${PART}${FORGETS}(?:(?!\n\})[^])*\bbfree\s*\(\s*ip\s*->\s*dev\s*,\s*ip\s*->\s*addrs\s*\[\s*NDIRECT\s*\]\s*\))`, text: 'Output is right, but free the list block first, and then forget its number: `bfree(ip->dev, ip->addrs[NDIRECT]);`, then `ip->addrs[NDIRECT] = 0;`.'},
       ],
       hints: [
         {stage: 'panic', message: '^freeing free block$', file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*${PART}${FORGETS})`, text: 'It says `freeing free block`. `echo hi > f` freed the list block, but `addrs[NDIRECT]` kept its number. So the second `big f` used that old list, without `balloc()`, and `rm f` freed its blocks a second time.',

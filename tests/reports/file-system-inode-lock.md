@@ -707,6 +707,27 @@
 - Output: `"45 295 2059 README\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): A slot that changes inode is marked not read, so `ilock()` reads the new inode from the disk.
 
+### valid = 0 on the old ip, before ip = empty
+
+```c
+  // not in the table: take the
+  // free slot
+  if(empty == 0)
+    panic("iget: no inodes");
+
+  ip->valid = 0;
+  ip = empty;
+  ip->dev = dev;
+  ip->inum = inum;
+  ip->ref = 1;
+  release(&icache.lock);
+
+  return ip;
+```
+
+- Output: `""` · End: The kernel did not reach the shell, so the page stopped it.
+- Hint (boot): The kernel did not start. It did not reach the shell. Does the new slot get all four fields: `dev`, `inum`, `ref = 1` and `valid = 0`?
+
 ### valid 1
 
 ```c

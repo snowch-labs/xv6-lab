@@ -182,6 +182,31 @@
 - Output: `"panic: ilock\n"` · End: The kernel stopped with a panic: `ilock`.
 - Hint (panic): The kernel stopped with a panic. It says `ilock`: `namex()` locked a slot whose users had all let go of it. It took the current directory without adding a user, and let go of it as it moved on. Take it with `idup(myproc()->cwd)`.
 
+### through a variable p
+
+```c
+  struct proc *p = myproc();
+  if(*path == '/')
+    ip = iget(ROOTDEV, ROOTINO);
+  else
+    ip = idup(p->cwd);
+```
+
+- Output: `"hi\nhi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): Paths start at the root when they begin with `/`, and at the current directory otherwise.
+
+### a test of myproc() alone
+
+```c
+  if(myproc() == 0)
+    ip = iget(ROOTDEV, ROOTINO);
+  else
+    ip = idup(myproc()->cwd);
+```
+
+- Output: `"exec /echo failed\nexec /cat failed\nexec /cat failed\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. A path that starts with `/` should start at the root, `iget(ROOTDEV, ROOTINO)`, and any other at `idup(myproc()->cwd)`. Is the test `*path == '/'`? [expects ""]
+
 ### braces
 
 ```c

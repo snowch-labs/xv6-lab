@@ -198,6 +198,30 @@
 - Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): xv6 reads its superblock from block 1, and finds every region of the disk from there.
 
+### a copy of the record
+
+```c
+  bp = bread(dev, 1);
+  *sb = *(struct superblock*)bp->data;
+  brelse(bp);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- PASS (pass): xv6 reads its superblock from block 1, and finds every region of the disk from there.
+
+### block 0 kept, block 1 read below it
+
+```c
+  bp = bread(dev, 0);
+  bp = bread(dev, 1);
+  memmove(sb, bp->data,
+          sizeof(*sb));
+  brelse(bp);
+```
+
+- Output: `"hi\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (require): Almost. Output is right, but read the disk once, with one `bread()`, of block 1. Each `bread()` gives a buffer that stays locked until `brelse()` gives it back: a buffer of block 0 that is never given back is lost for good. (general)
+
 ### brelse before the copy
 
 ```c

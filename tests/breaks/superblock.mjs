@@ -9,5 +9,7 @@ export default answer => edited(answer, [
   ['ROOTINO, which is 1', [READ, '  bp = bread(dev, ROOTINO);\n']],
   ['the size of the pointer', ['          sizeof(*sb));\n', '          sizeof(sb));\n']],
   ['the size of the record by name', ['          sizeof(*sb));\n', '          sizeof(struct superblock));\n']],
+  ['a copy of the record', [READ + '  memmove(sb, bp->data,\n          sizeof(*sb));\n', READ + '  *sb = *(struct superblock*)bp->data;\n']],
+  ['block 0 kept, block 1 read below it', [READ, '  bp = bread(dev, 0);\n' + READ]],
   ['brelse before the copy', ['  memmove(sb, bp->data,\n          sizeof(*sb));\n  brelse(bp);\n', '  brelse(bp);\n  memmove(sb, bp->data,\n          sizeof(*sb));\n']],
 ]);

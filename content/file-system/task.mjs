@@ -84,7 +84,7 @@ const BODY = String.raw`\bfreeblocks\s*\(\s*int\s+dev\s*\)\s*\{(?:(?!\n\})[^])*`
 const has = code => String.raw`${BODY}${code}`;
 const lacks = code => String.raw`^(?<![^])(?![^]*${BODY}${code})`;
 const BREAD = String.raw`\bbread\s*\(`, BRELSE = String.raw`\bbrelse\s*\(`;
-const WHERE = String.raw`\bbread\s*\(\s*dev\s*,\s*(?:BBLOCK\s*\(|sb\s*\.\s*bmapstart\b)`;
+const WHERE = String.raw`\bbread\s*\(\s*dev\s*,[^;]*(?:\bBBLOCK\s*\(|\bsb\s*\.\s*bmapstart\b)`;
 const SIZE = String.raw`\bsb\s*\.\s*size\b`;
 
 export default {
@@ -104,7 +104,7 @@ export default {
         'count the bits that are 0, one for each block from 0 to `sb.size - 1`: the bit of block `bi` is bit `bi % 8` of byte `bi / 8`;',
         'give the buffer back with `brelse()`, and give back the count.',
       ]},
-      'This disk has 1000 blocks, so its bitmap fits in one block. Write the loop so that it would count a larger disk too, as `balloc()` does: `BPB`, 8192, is the number of bits in one bitmap block.',
+      'This disk has 1000 blocks, so its bitmap fits in one block, and one `bread()` is enough. (`balloc()` has a second loop around its own, for a disk of more than `BPB`, 8192, blocks; you need not write one.)',
       'The page builds your kernel, starts it, and types three commands. `blocks` prints the free blocks, then makes a file `f` of 12 blocks, then of 13, removes it, and prints the differences. It runs twice. It should show this:',
       {code: `$ blocks\n${OUT}\n$ blocks\n${OUT}\n$ echo hi\nhi`},
       {strong: 'The C here:', text: '`bp->data` is the block\u2019s 1024 bytes. `1 << (bi % 8)` has only bit `bi % 8` set, and `x & m` keeps only that bit of `x`: it is 0 when the block is free.'},
@@ -124,14 +124,13 @@ export default {
     require: [
       {file: 'kernel/fs.c', source: has(WHERE), text: 'Output is right, but find the bitmap from the superblock: `bread(dev, BBLOCK(b, sb))`, or `bread(dev, sb.bmapstart)`. A number such as 45 is right only for this disk.'},
       {file: 'kernel/fs.c', source: has(SIZE), text: 'Output is right, but stop at the size that the superblock gives, `sb.size`, and not at a number such as 1000: that is right only for this disk.'},
-      {file: 'kernel/fs.c', source: has(String.raw`\bfor\s*\(\s*\w+\s*=\s*0\s*;[^;]*${SIZE}[^;]*;\s*\w+\s*\+=\s*BPB\s*\)(?:(?!\n\})[^])*\bbread\s*\(\s*dev\s*,\s*(?:BBLOCK\s*\(|sb\s*\.\s*bmapstart\s*\+)`), text: 'Output is right, but this disk\u2019s bitmap is one block, and a larger disk has more. Read one bitmap block for each `BPB` blocks of the disk, as `balloc()` does: `for(b = 0; b < sb.size; b += BPB)`, and `bread(dev, BBLOCK(b, sb))` in it.'},
     ],
     hints: [
       {stage: 'kernel', file: 'kernel/fs.c', message: 'bp|undeclared|not declared', source: lacks(String.raw`\bstruct\s+buf\s*\*`), text: 'Declare the buffer first, at the start of the body, as `balloc()` does: `struct buf *bp;`.'},
       {stage: 'run', command: 'blocks', out: '^free: 0\\n', file: 'kernel/fs.c', source: has(String.raw`\breturn\s+0\s*;\s*\n\}`), text: '`freeblocks()` gives back 0, as at the start of the task. Read the bitmap block, count the bits that are 0, and give back the count.'},
       {stage: 'endless', command: 'blocks', file: 'kernel/fs.c', source: lacks(BRELSE), text: '`freeblocks()` reads the bitmap with `bread()`, and never gives its buffer back with `brelse()`, so the buffer stays locked. The next `bread()` of the bitmap, by `freeblocks()` or by `balloc()`, waits for ever.',
         more: 'After the count, give the buffer back: `brelse(bp);`.'},
-      {stage: 'endless', command: 'blocks', text: 'A process waits for the bitmap\u2019s buffer. Does `freeblocks()` give back each buffer that it reads, with `brelse(bp)`, once?'},
+      {stage: 'endless', command: 'blocks', text: '`freeblocks()` never gave back its count: a loop that does not end, or a buffer that is not given back, so that the next `bread()` of it waits for ever. Do the loops stop at `sb.size`, and does each `bread()` have its `brelse(bp)`?'},
       {stage: 'panic', message: '^brelse$', text: 'It says `brelse`: a buffer was given back that this process did not hold. Does `freeblocks()` call `brelse(bp)` once for each `bread()`, after the count?'},
       {stage: 'panic', text: 'The kernel stopped. Does `freeblocks()` read each byte as `bp->data[bi/8]`, for `bi` below 8192, and give its buffer back once?'},
       {stage: 'run', command: 'blocks', out: '^free: 273\\n', text: '`free: 273` is the number of used blocks: 273 and 727 make 1000. Count the bits that are 0, `(bp->data[bi/8] & m) == 0`.'},

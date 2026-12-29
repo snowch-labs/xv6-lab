@@ -8,7 +8,7 @@ import {BALLOC_LOOP, BFREE} from './parts.mjs';
 const BODY = String.raw`\bbfree\s*\([^)]*\)\s*\{(?:(?!\n\})[^])*`;
 const BYTE = String.raw`\bbp\s*->\s*data\s*\[\s*bi\s*/\s*8\s*\]`;
 // The block's bit cleared, and no other: `&= ~m`, or `^= m` after the test that the bit is 1.
-const CLEARS = String.raw`${BYTE}\s*(?:&=\s*~\s*(?:m\b|\(\s*m\s*\))|\^=\s*m\b|-=\s*m\b|=\s*${BYTE}\s*&\s*~\s*(?:m\b|\(\s*m\s*\)))`;
+const CLEARS = String.raw`${BYTE}\s*(?:&=\s*~\s*(?:m\b|\(\s*m\s*\)|\(\s*1\s*<<\s*\(\s*bi\s*%\s*8\s*\)\s*\))|\^=\s*m\b|-=\s*m\b|=\s*${BYTE}\s*&\s*~\s*(?:m\b|\(\s*m\s*\)))`;
 const free = clear => `  bp = bread(dev, BBLOCK(b, sb));
   bi = b % BPB;
   m = 1 << (bi % 8);
@@ -66,7 +66,7 @@ export default {
   why: [
     'The bits of blocks 0 to 45 are 1: those blocks hold the file system\u2019s own records. The files and directories that are on the disk took blocks 46 to 255. So `balloc()` tested the bits of blocks 0 to 256, and took 256, the first one that was free. For `g` it tested one bit more, and took 257.',
     'The bit of block `n` is in byte `n / 8`, at place `n % 8`: block 256 is bit 0 of byte 32. Line 7 sets it, and `log_write()` puts the changed bitmap block in the log, which Chapter 14 is about. Then `bzero()` fills the new block with zeros, so that the file gets none of the bytes that the block held before.',
-    'With one bit for each block, one block of 1024 bytes has 8192 bits, enough for a disk of 8192 blocks. The loop stops at `sb.size`, the last block of this disk, 999: the bits after it stand for no block.',
+    'With one bit for each block, one block of 1024 bytes has 8192 bits, enough for a disk of 8192 blocks. The loop stops at `sb.size`, 1000: the last block of this disk is 999, and the bits after it stand for no block.',
     '`bfree()` gives a block back: it clears the block\u2019s bit, and no other. From then on, the next `balloc()` can take it again.',
   ],
   tries: ['Start the loop at `bi = 300`, and run it. Guess first: what do the two lines say now, and which blocks do `f` and `g` get?'],

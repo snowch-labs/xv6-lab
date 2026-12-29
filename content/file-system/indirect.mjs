@@ -81,9 +81,9 @@ export default {
   objective: 'Say where the numbers of a large file\u2019s blocks are kept, and what the 13th block costs.',
   intro: [
     'An inode keeps the numbers of its file\u2019s blocks in `addrs`, 13 numbers: `addrs[0]` to `addrs[12]`. `bmap(ip, bn)` in `kernel/fs.c` gives the disk block that holds block `bn` of the file, and takes a free one with `balloc()` when the file has none there yet. `writei()` writes a file one block at a time.',
-    'These lines are the loop of `writei()`. Lines 3 to 6 are new: for a file, they print where each block of the file goes, when the write reaches its start. The program `big f` writes 13,000 bytes to a new file `f`: 13 blocks, the last one not full.',
+    'These lines are the loop of `writei()`. Lines 3 to 7 are new: for a file, they print where each block of the file goes, when the write reaches its start. The program `big f` writes 13,000 bytes to a new file `f`: 13 blocks, the last one not full.',
   ],
-  focus: [2, 3, 4, 5, 6],
+  focus: [2, 3, 4, 5, 6, 7],
   program: `  for(tot = 0; tot < n;
       tot += m){
     uint a = bmap(ip, off/BSIZE);
@@ -109,7 +109,7 @@ export default {
   kernel: {file: 'kernel/fs.c', from: WRITEI_LOOP, programs: [{name: 'big', source: BIG}], commands: ['big f'], limit: 100},
   output: true,
   question: {
-    text: 'The disk\u2019s first free block is 273, and the blocks after it are free too. Blocks 0 to 11 of `f` go to 273 to 284. Where does block 12 go?',
+    text: 'The program `big` is a file too, and took blocks 256 to 272, so the disk\u2019s first free block is now 273, and the blocks after it are free too. Blocks 0 to 11 of `f` go to 273 to 284. Where does block 12 go?',
     choices: [
       {value: 'A', output: 'block 12 at 285',
         mistake: 'The inode lists every block of a file itself',
@@ -144,13 +144,17 @@ export default {
     lab: {file: 'kernel/fs.c', from: BMAP_INDIRECT, programs: [{name: 'two', source: two}], commands: ['two'], limit: 200, expect: ['f: 13000 right\ng: 13000 right'],
       require: [
         {file: 'kernel/fs.c', source: String.raw`\bbn\s*-=\s*NDIRECT\s*;\s*if\s*\(\s*bn\s*<\s*NINDIRECT\s*\)`, text: 'Output is right, but keep `bn -= NDIRECT;` as the first line, before the test `bn < NINDIRECT`: number 0 of the list is for block 12 of the file, and the test must see the place in the list, so that a file stops at 268 blocks, where the list ends.'},
+        {file: 'kernel/fs.c', source: String.raw`${HALF}\blog_write\s*\(\s*bp\s*\)\s*;(?:(?!\n\})[^])*\bbrelse\s*\(\s*bp\s*\)`, text: 'Output is right, but keep `log_write(bp);` after the new number is written into the list: the list block changed, and only a block in the log reaches the disk. Chapter 14 is about the log.'},
+        {file: 'kernel/fs.c', source: String.raw`${HALF}${KEEPS}(?:(?!\n\})[^])*\bbread\s*\(`, text: 'Output is right, but keep the list\u2019s number in `ip->addrs[NDIRECT]` as soon as the list is made, before `bread()`: later, `addr` holds the number of a data block, not of the list.'},
         {file: 'kernel/fs.c', source: String.raw`${HALF}\bbrelse\s*\(\s*bp\s*\)\s*;(?:(?!\n\})[^])*\breturn\s+addr\s*;`, text: 'Output is right, but give the list\u2019s buffer back, with `brelse(bp);`, before `return addr;`. A buffer that is not given back stays locked: the next read of the list waits for ever.'},
       ],
       hints: [
         {stage: 'panic', message: '^log_write outside of trans$', file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*${HALF}${KEEPS})`, text: 'It says `log_write outside of trans`: `bmap()` took a new block while `two` only read the file. `addrs[NDIRECT]` was still 0: the number of the list was never kept there, so each `bmap()` made a new list.',
           more: 'When `bmap()` takes a block for the list, keep its number: `ip->addrs[NDIRECT] = addr;`.'},
         {stage: 'panic', message: '^log_write outside of trans$', text: 'It says `log_write outside of trans`: `bmap()` took a new block while `two` only read the file. Is the number of the list block kept in `ip->addrs[NDIRECT]` when it is made?'},
-        {stage: 'endless', command: 'two', text: 'A process waits for a buffer that is never given back. Does the second half of `bmap()` call `brelse(bp)` once before it returns?'},
+        {stage: 'endless', command: 'two', file: 'kernel/fs.c', source: String.raw`^(?<![^])(?![^]*${HALF}\bbrelse\s*\(\s*bp\s*\))`, text: 'A process waits for a buffer that is never given back. Does the second half of `bmap()` call `brelse(bp)` once before it returns?'},
+        {stage: 'endless', command: 'two', file: 'kernel/fs.c', source: String.raw`${HALF}\bbread\s*\((?:(?!\n\})[^])*${KEEPS}`, text: 'The list\u2019s number is kept in `ip->addrs[NDIRECT]` after `bread()`, when `addr` already holds the number of a data block: the inode then names a data block as its list. Keep `ip->addrs[NDIRECT] = addr;` right where the list is made.'},
+        {stage: 'endless', command: 'two', text: 'Is the list\u2019s number kept in `ip->addrs[NDIRECT]` right where the list is made, and is `brelse(bp)` called once before `return addr;`?'},
         {stage: 'run', command: 'two', text: 'The files did not read back whole. Block 12 of each file must go to its own block, listed in its own list block: keep the list\u2019s number in `ip->addrs[NDIRECT]`, and the data block\u2019s in `a[bn]`.'},
         {stage: 'panic', text: 'The kernel stopped. Keep the lines as they were, and add only the line that keeps the list\u2019s number in the inode, `ip->addrs[NDIRECT] = addr;`, where the list is made.'},
         {stage: 'boot', text: 'It did not reach the shell: programs are files too, and the larger ones have a list block. Keep the lines as they were, and add only `ip->addrs[NDIRECT] = addr;` where the list is made.'},
