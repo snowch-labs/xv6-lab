@@ -23,7 +23,7 @@ export default {
   title: 'The header is the commit point',
   objective: 'Say what the disk holds after the power goes off at each step of a commit.',
   intro: [
-    'The log on the disk is a header block and room for 30 blocks after it. The header holds a count and the number of each block\u2019s home. A commit writes the blocks into the log (`write_log`), then the header (`write_head`), then copies each block home (`install_trans`), and last writes the header again with a count of 0. When xv6 starts, it reads the header, and copies home every block that it names.',
+    'The log on the disk is 30 blocks: a header block, and room for 29 blocks after it. The header holds a count and the number of each block\u2019s home. A commit writes the blocks into the log (`write_log`), then the header (`write_head`), then copies each block home (`install_trans`), and last writes the header again with a count of 0. When xv6 starts, it reads the header, and copies home every block that it names.',
     'These lines are the body of `commit()` in `kernel/log.c`, with two `printf` lines added. The page runs `save`, which makes the file `a` and writes `hello` and a new line to it, and turns the power off in the middle: after `save` has written its blocks to the log, before the header. Then it starts xv6 again on the same disk, and runs `show`, which prints how many bytes `a` holds.',
   ],
   focus: [4],
@@ -82,7 +82,6 @@ export default {
         {stage: 'boot', text: 'xv6 did not reach the shell the first time: a commit as it started went wrong. Are all five steps there, in this order: `write_log();`, `write_head();`, `install_trans(0);`, `log.lh.n = 0;`, `write_head();`?'},
         {stage: 'run', out: '^no file a', text: '`a` is not there at all: no block was copied to its home on the disk, and after the reboot the header named none. `install_trans(0)` copies the `log.lh.n` blocks of the log, so it must come before `log.lh.n = 0;`.'},
         {stage: 'run', out: '^a holds 0 bytes', text: 'The six bytes were lost. The power went off after four writes of the second `save`: in the right order, its three blocks of the log and then its header. Does `write_head();` come right after `write_log();`, while `log.lh.n` still counts the blocks?'},
-        {stage: 'run', out: '^a holds 6 bytes', text: '`a` holds the six bytes, though the power went off before the header could name them. Does `commit()` write the header before the blocks are in the log? Write the log first.'},
         {stage: 'kernel', text: 'The kernel did not build. Read the compiler\u2019s words: they name a line of these lines.'},
         {stage: 'panic', text: 'The kernel stopped. Are all five steps there, each once: `write_log();`, `write_head();`, `install_trans(0);`, `log.lh.n = 0;`, `write_head();`?'},
       ]},

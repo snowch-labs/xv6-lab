@@ -118,9 +118,13 @@ sys_write2(void)
 `;
 // In kernel/sysfile.c: the body of sys_write2, from its own `{` to the `}` that starts a line.
 const BODY = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?:(?!\n\})[^])*`;
-// One begin_op(), then both writes, then one end_op(), with no end_op() or begin_op() between.
+// Exactly one begin_op() and one end_op(), with the writes between them (two calls, or one in a loop).
 const NO_OP = String.raw`(?:(?!\n\}|\b(?:begin|end)_op\s*\()[^])*`;
-const ONE = String.raw`${BODY}\bbegin_op\s*\(\s*\)\s*;${NO_OP}\bwritei\s*\(${NO_OP}\bwritei\s*\(${NO_OP}\bend_op\s*\(\s*\)\s*;`;
+const ONE = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{${NO_OP}\bbegin_op\s*\(\s*\)\s*;${NO_OP}\bwritei\s*\(${NO_OP}\bend_op\s*\(\s*\)\s*;${NO_OP}\n\}`;
+// Each writei() under an inode lock: no writei() before the first ilock(), none after an iunlock()
+// without an ilock() between, and at least one ilock().
+const IN = String.raw`(?:(?!\n\})[^])*`, UNTIL_ILOCK = String.raw`(?:(?!\n\}|\bilock\s*\()[^])*`;
+const LOCKED = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?!${UNTIL_ILOCK}\bwritei\s*\()(?!${IN}\biunlock\s*\(${UNTIL_ILOCK}\bwritei\s*\()(?=${IN}\bilock\s*\()`;
 const OUT = ['', 'oldold', '', '', 'oldold', '', '', 'twotwo', '2\n2\n1024\n-1', 'abcdabcd', '', '', 'endend'];
 
 export default {
@@ -144,7 +148,7 @@ export default {
       'Then it runs `pair new`, and turns the power off when the kernel starts its fourth write to the disk; it starts xv6 again, and shows both files with `cat a b`. Then `pair two`, with the power off at its fifth write. Then `more` writes twice to the same two files, and tries 1024 and 1025 bytes, and `cat c d` shows the first two files. Last, `pair end`, a reboot, and `cat a b`:',
       {code: more},
       'Commands that the power cut short show nothing. It should show this:',
-      {code: '$ pair old\n$ cat a b\noldold$ pair new\n[the power goes off]\n[the power comes back, and xv6 starts again]\n$ cat a b\noldold$ pair two\n[the power goes off]\n[the power comes back, and xv6 starts again]\n$ cat a b\ntwotwo$ more\n2\n2\n1024\n-1\n$ cat c d\nabcdabcd$ pair end\n[the power comes back, and xv6 starts again]\n$ cat a b\nendend'},
+      {code: '$ pair old\n$ cat a b\noldold$ pair new\n[the power goes off]\n[the power comes back, and xv6 starts again]\n$ cat a b\noldold$ pair two\n[the power goes off]\n[the power comes back, and xv6 starts again]\n$ cat a b\ntwotwo$ more\n2\n2\n1024\n-1\n$ cat c d\nabcdabcd$ pair end\n[the power goes off]\n[the power comes back, and xv6 starts again]\n$ cat a b\nendend'},
       {list: [
         '`cat a b` shows `a` and then `b`, with no new line between: `pair` writes none.',
         'After `pair new`, both still hold `old`: the power went off before the header of its transaction.',
@@ -169,7 +173,8 @@ export default {
     expect: OUT,
     require: [
       {file: 'kernel/sysfile.c', source: String.raw`${BODY}\n\}`, text: '`kernel/sysfile.c` has no `sys_write2` now. Keep its first lines, `uint64`, `sys_write2(void)` and `{`, as they were.'},
-      {file: 'kernel/sysfile.c', source: ONE, text: 'Output is right, but the two writes are not in one operation: call `begin_op()` once, then `writei` for each file, then `end_op()` once.'},
+      {file: 'kernel/sysfile.c', source: ONE, text: 'Output is right, but `sys_write2` does not have exactly one `begin_op()` and one `end_op()`, with the writes between them. Call `begin_op()` once, then `writei` for each file, then `end_op()` once.'},
+      {file: 'kernel/sysfile.c', source: LOCKED, text: 'Output is right, but a `writei` runs without its inode locked. Another process may use the same file at the same time: lock it first, `ilock(f->ip)`, and let go after the write, `iunlock(f->ip)`.'},
     ],
     hints: [
       {stage: 'run', command: 'cat a b', out: '^(?:new|two)old', file: 'kernel/sysfile.c', source: String.raw`${BODY}\bfilewrite\s*\(`, text: 'One file changed and the other did not: the power went off between two transactions. `filewrite` is a whole operation of its own, with its own `begin_op()` and `end_op()`. Use one `begin_op()`, `writei` for each file, and one `end_op()`.'},
@@ -191,7 +196,7 @@ export default {
       {stage: 'panic', message: '^(?:iunlock|sched locks|release|acquiresleep)', text: 'The kernel stopped: a lock was let go that was not held, or kept too long. Does each `ilock(f->ip)` have one `iunlock(f->ip)` for the same file, after its `writei`?'},
       {stage: 'panic', text: 'The kernel stopped. Does `sys_write2` lock each inode before `writei`, and do both writes stand between one `begin_op()` and one `end_op()`?'},
       {stage: 'endless', text: 'A command did not end. Does every `begin_op()` have its `end_op()`, and every `ilock` its `iunlock`, on every way out of `sys_write2`? A `return` between them leaves the operation or the lock held.'},
-      {stage: 'boot', text: 'xv6 did not start again. Does `sys_write2` change only the two files, through `writei`?'},
+      {stage: 'boot', command: 'reboot', text: 'xv6 did not start again. Does `sys_write2` change only the two files, through `writei`?'},
     ],
     solution: {
       why: 'Both writes stand between one `begin_op()` and one `end_op()`, so their blocks go into one transaction and reach the disk with one header: both, or neither.',

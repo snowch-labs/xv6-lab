@@ -25,5 +25,8 @@ export default (answer, given) => [
   ['both writes at the first file\u2019s position', edit(answer, F, '    f2->off, n);\n', '    f1->off, n);\n')],
   ['returns 0', edit(answer, F, '  return n;\n}', '  return 0;\n}')],
   ['only the first file', edit(answer, F, W2, '  int r2 = n;\n')],
+  ['no inode locks', edit(edit(edit(edit(answer, F, '  ilock(f1->ip);\n', ''), F, '  iunlock(f1->ip);\n', ''), F, '  ilock(f2->ip);\n', ''), F, '  iunlock(f2->ip);\n', '')],
+  ['the second file not locked', edit(edit(answer, F, '  ilock(f2->ip);\n', ''), F, '  iunlock(f2->ip);\n', '')],
+  ['one writei in a loop (right)', edit(answer, F, '  begin_op();\n' + W1 + W2 + '  end_op();\n  if(r1 != n || r2 != n)\n    return -1;\n', '  struct file *fs[2] = {f1, f2};\n  int ok = 1;\n  begin_op();\n  for(int i = 0; i < 2; i++){\n    struct file *f = fs[i];\n    ilock(f->ip);\n    int r = writei(f->ip, 1, p,\n      f->off, n);\n    if(r > 0)\n      f->off += r;\n    iunlock(f->ip);\n    if(r != n)\n      ok = 0;\n  }\n  end_op();\n  if(!ok)\n    return -1;\n')],
   ['user_src 0', edit(answer, F, 'writei(f1->ip, 1, p,', 'writei(f1->ip, 0, p,')],
 ];

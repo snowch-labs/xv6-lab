@@ -315,9 +315,9 @@ A reboot may follow a command that ended at the shell, one that the power cut sh
 ended with a panic. Its `expect` is what the kernel printed as it started, without `xv6 kernel is
 booting` and `init: starting sh`: the lines of a part's `printf`, such as the replay's. A command that
 the power cut short is checked by what it printed until then; one that ended with a panic, before a
-reboot, passes only when its output, the panic's line too, is its `expect`. Output marks both in the
-page's own words, `[the power goes off]` and `[the power comes back, and xv6 starts again]`
-(`src/lab-check.mjs`). A start that never reaches the shell is the stage `boot`, with `command:
+reboot, passes only when its output, the panic's line too, is its `expect`. Output marks each reboot in
+the page's own words, `[the power goes off]` and `[the power comes back, and xv6 starts again]`
+(`src/lab-check.mjs`), wherever the power went off. A start that never reaches the shell is the stage `boot`, with `command:
 'reboot'`. A lab without these commands runs as before, with no stops.
 
 ### The network card and the host

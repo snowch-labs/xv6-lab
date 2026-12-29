@@ -25,8 +25,8 @@ export default {
   title: 'Replay, and replay again',
   objective: 'Say what xv6 does with a committed log as it starts, and why it may do it twice.',
   intro: [
-    'As xv6 starts, before the first program runs, it reads the log\u2019s header. If the header names blocks, a transaction was committed and perhaps not yet copied home: xv6 copies each block home from the log, and then writes the header again with a count of 0. This is the replay.',
-    'These lines are the body of `recover_from_log()` in `kernel/log.c`, with one `printf` added. The page runs `save`, and turns the power off just after its second header: the six bytes are committed, and not yet home. xv6 starts again and replays, and the page turns the power off again, after the replay has copied one block. Then xv6 starts a third time, and the page runs `show`.',
+    'As xv6 starts, it reads the log\u2019s header. If the header names blocks, a transaction was committed and perhaps not copied home: xv6 copies each block home from the log, then writes the header again with a count of 0. This is the replay.',
+    'These lines are the body of `recover_from_log()` in `kernel/log.c`, with a `printf` added. The power goes off just after `save`\u2019s second header, and again after the replay has copied one block. Then xv6 starts a third time, and runs `show`.',
   ],
   focus: [4, 5, 6],
   program: `  read_head();

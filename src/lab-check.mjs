@@ -28,10 +28,11 @@ const fits = (hint, facts, files) => (!hint.message || new RegExp(hint.message).
 // The power going off and coming back (a lab with a reboot): what a run of the transcript shows. A
 // reboot shows what the kernel printed as it started again, without the two lines that every start
 // prints; a command that the power cut short shows what it printed until then. `marked` adds the
-// page's own words, in brackets, for Output.
+// page's own words, in brackets, for Output: every reboot starts with the power going off, whether it
+// went off in the middle of a command, at the shell's prompt, or after a panic.
 export const POWER_OFF = '[the power goes off]\n', POWER_ON = '[the power comes back, and xv6 starts again]\n';
 export const runOut = run => run.reboot ? run.out.replace(/^\n*xv6 kernel is booting\n\n/, '').replace(/init: starting sh\n$/, '') : run.out;
-export const marked = run => (run.reboot ? POWER_ON + runOut(run) : run.out) + (run.end?.off ? POWER_OFF : '');
+export const marked = run => run.reboot ? POWER_OFF + POWER_ON + runOut(run) : run.out;
 
 // The file and line that a compiler's message names, such as kernel/sysproc.c:12: error: ...
 export const place = message => { const m = /^((?:kernel|user)\/[\w.]+):(\d+):/m.exec(message ?? ''); return m ? {file: m[1], line: Number(m[2])} : {}; };

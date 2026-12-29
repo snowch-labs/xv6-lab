@@ -7,11 +7,13 @@ import {END, two} from './parts.mjs';
 // The part: end_op() up to `if(do_commit)`, where xv6's own lines go on (and wake the waiters again).
 const BODY = String.raw`\bend_op\s*\(\s*void\s*\)\s*\{(?:(?!\n\}|\bif\s*\(\s*do_commit\b)[^])*`;
 // The commit decided by a test of log.outstanding; the waiters woken; a commit marked as in progress.
-const LAST = String.raw`${BODY}\bif\s*\(\s*!?\s*\(?\s*log\.outstanding\b`;
+// A test of log.outstanding: `log.outstanding == 0`, `!log.outstanding`, `0 == log.outstanding`, ...
+const TEST = String.raw`\bif\s*\(\s*(?:!\s*\(?\s*|0\s*(?:==|!=|<=|>=|<|>)\s*)?log\.outstanding\b`;
+const LAST = String.raw`${BODY}${TEST}`;
 // The waiters woken when this operation does not commit: in an else, after the if, or under a test that
 // some operation is still in progress.
 const WAKE = String.raw`\bwakeup\s*\(\s*&\s*log\s*\)`;
-const WAKES = String.raw`${BODY}(?:\belse\b\s*\{?\s*${WAKE}|\}\s*\n\s*${WAKE}|\bif\s*\(\s*log\.outstanding\s*(?:!=|>)\s*0\s*\)\s*\{?\s*${WAKE})`;
+const WAKES = String.raw`${BODY}(?:\belse\b\s*\{?\s*${WAKE}|\}\s*\n\s*${WAKE}|\bif\s*\(\s*(?:log\.outstanding\s*(?:(?:!=|>)\s*0\s*)?|0\s*(?:!=|<)\s*log\.outstanding\s*)\)\s*\{?\s*${WAKE})`;
 const MARKS = String.raw`${BODY}\blog\.committing\s*=\s*1\s*;`;
 
 const everyOne = `  acquire(&log.lock);
@@ -32,7 +34,7 @@ export default {
     'To commit is to make the blocks in the log count: the kernel writes them to the log on the disk, marks them as whole, and then copies each one home. `save` makes a file `a` and writes 6 bytes to it: two operations that change blocks. Run alone, it commits twice, once after each.',
     'These lines are the start of `end_op()` in `kernel/log.c`, which a system call calls after its last block, with two `printf` lines added. When `do_commit` is 1, the rest of `end_op()` commits. `two` makes a child, and parent and child each do what `save` does, to their own file, at the same time.',
   ],
-  focus: [5, 6, 12, 15],
+  focus: [5, 6, 12, 14],
   program: `  acquire(&log.lock);
   log.outstanding -= 1;
   if(log.committing)
@@ -41,8 +43,8 @@ export default {
     do_commit = 1;
     log.committing = 1;
     if(log.lh.n > 0)
-      printf("commit: %d blocks\\n",
-        log.lh.n);
+      printf("commit: %d "
+        "blocks\\n", log.lh.n);
   } else {
     printf("%d still busy\\n",
       log.outstanding);
@@ -88,7 +90,7 @@ export default {
       require: [
         {file: 'kernel/log.c', source: String.raw`\bend_op\s*\(\s*void\s*\)\s*\{(?:(?!\n\}|\blog\.outstanding\b)[^])*\bacquire\s*\(\s*&\s*log\.lock\s*\)`, text: 'Output is right, but `log.outstanding` is used before `acquire(&log.lock);`. Other processes change it too: take the lock first, as line 1 does.'},
         {file: 'kernel/log.c', source: LAST, text: 'Output is right, but the commit is not decided by `log.outstanding`. Commit only `if(log.outstanding == 0)`.'},
-        {file: 'kernel/log.c', source: String.raw`\bend_op\s*\(\s*void\s*\)\s*\{(?:(?!\n\}|\bdo_commit\s*=\s*1)[^])*\bif\s*\(\s*!?\s*\(?\s*log\.outstanding\b`, text: 'Output is right, but `do_commit = 1;` comes before the test of `log.outstanding`, so every operation commits. Set it only when the test finds no operation left.'},
+        {file: 'kernel/log.c', source: String.raw`\bend_op\s*\(\s*void\s*\)\s*\{(?:(?!\n\}|\bdo_commit\s*=\s*1)[^])*${TEST}`, text: 'Output is right, but `do_commit = 1;` comes before the test of `log.outstanding`, so every operation commits. Set it only when the test finds no operation left.'},
         {file: 'kernel/log.c', source: WAKES, text: 'Output is right, but an operation that ends without a commit wakes no one. A process may wait in `begin_op()` for the room that this operation reserved: add `else` with `wakeup(&log);`.'},
         {file: 'kernel/log.c', source: MARKS, text: 'Output is right, but the commit is not marked as in progress. Keep `log.committing = 1;` with `do_commit = 1;`: while it is 1, `begin_op()` makes new operations wait, so that none changes a block while the commit writes it.'},
       ],
@@ -98,8 +100,9 @@ export default {
           more: 'Put lines 6 and 7 in `if(log.outstanding == 0){ ... }`, and add `else` with `wakeup(&log);`.'},
         {stage: 'endless', text: 'A command did not end: a process waits for ever. Does every operation that ends while others are busy wake the waiting ones, with `wakeup(&log);`? And does the last one set `do_commit = 1;`?'},
         {stage: 'run', command: 'cat a b', text: 'The files do not hold what the two processes wrote. Does the last operation in progress set `do_commit = 1;` and `log.committing = 1;`?'},
-        {stage: 'boot', text: 'xv6 did not reach the shell: an operation as it started never committed, and the next ones waited for room for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?'},
+        {stage: 'boot', text: 'xv6 did not reach the shell: an operation as it started never committed, and the next ones waited in `begin_op()` for ever. Does line 2 take this operation away, `log.outstanding -= 1;`, and does the last one set `do_commit = 1;`?'},
         {stage: 'panic', message: '^(?:acquire|release)$', text: 'It says `acquire` or `release`: `log.lock` was taken while held, or given back while not held. Keep `acquire(&log.lock);` first and `release(&log.lock);` last, once each.'},
+        {stage: 'panic', message: '^log_write outside of trans$', text: 'It says `log_write outside of trans`: `log.outstanding` fell below 1 while an operation was still writing. Does line 2 take away 1 from it, once, for this operation?'},
         {stage: 'kernel', text: 'The kernel did not build. Read the compiler\u2019s words: they name a line of these lines.'},
         {stage: 'panic', text: 'The kernel stopped. Does line 2 still take this operation away, and does the `if` test `log.outstanding == 0`?'},
       ]},

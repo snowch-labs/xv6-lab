@@ -426,7 +426,7 @@ async function labBuild({files = {}, programs = [], commands = [], limit = 600})
     machine.layout = readLayout((await compileC(compilerModule ??= await WebAssembly.compile(assets.compiler), 'kernel/inspect-layout.c', withHeaders('kernel/inspect-layout.c', helper))).bytes);
   } catch { machine.layout = null; }
   // A lab that turns the power off and on keeps a copy of the disk (runChunk).
-  if (commands.some(c => isReboot(c) || c?.writes)) {
+  if (commands.some(c => isReboot(c) || (typeof c === 'object' && c !== null && 'writes' in c))) {
     try {
       const helper = {...kernelFiles, 'kernel/disk-layout.c': DISK_LAYOUT};
       const layout = readDiskLayout((await compileC(compilerModule, 'kernel/disk-layout.c', withHeaders('kernel/disk-layout.c', helper))).bytes);
