@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The course's contents, in order. Chapters 1 to 9 are written, and the projects of Parts 1 and 2.
+// The course's contents, in order. Chapters 1 to 9 are written, and the projects of Parts 1 to 3.
 // A lesson is data. It holds no page layout. README.md in this folder describes it.
 import {HOW} from './how.mjs';
 import {PLAN} from './plan.mjs';
@@ -61,18 +61,19 @@ import firstProcess from './boot/first-process.mjs';
 import bootTask from './boot/task.mjs';
 import starter from './projects/starter.mjs';
 import pipeline from './projects/pipeline.mjs';
+import watch from './projects/watch.mjs';
 
 const course = {
   name: 'xv6',
   mark: 'xv6',
   repository: 'https://github.com/snowch-labs/xv6-lab',
   heading: 'Learn how an operating system works, with xv6',
-  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel.',
+  lead: 'An operating system runs many programs on one computer, and keeps them apart. Here you write small C programs that run on xv6, a real teaching kernel, and see what the kernel does for them. Chapters 1 to 6 are ready, with optional projects at the end of Parts 1 and 2, and so are Chapters 7 to 9, the optional chapters of Part 3, inside the kernel, with a project of their own.',
   facts: ['For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'],
   how: HOW,
   plan: PLAN,
   // The optional project at the end of a part. `part` is the place of the part in plan.mjs, from 0.
-  projects: [starter, pipeline],
+  projects: [starter, pipeline, watch],
   chapters: [{
     number: 1,
     folder: 'calls',
@@ -152,7 +153,10 @@ const course = {
 const NOT_TEXT = new Set(['program', 'blank', 'answer', 'change', 'code', 'source', 'message', 'out', 'output', 'id']);
 // A project is one program in steps. Each step is a program to write, as a lesson's fix is: it has a
 // `fix`. A step's `program` is the answer of the step before, and its answer is the whole program.
-const projectPage = project => ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, help, outline, answer, why, ...fix}, i, all) => {
+// A kernel project (with `lab`) changes xv6's files in steps: each step is a lab check of its own, and
+// its `answer` changes the files as the step before left them.
+const projectPage = project => project.lab ? {...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, goal, help, outline, answer, why, programs, commands, expect, require, hints, pass}) =>
+  ({id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, goal, help, outline, answer, why, lab: {programs, commands, expect, require, hints, pass}}))} : ({...project, kind: 'project', folder: project.id, key: `projects/${project.id}`, steps: project.steps.map(({id, title, help, outline, answer, why, ...fix}, i, all) => {
   const program = i ? all[i - 1].answer : fix.program;
   return {id, key: `projects/${project.id}/${id}`, kind: 'project-step', title, help, outline, fix: {...fix, lang: 'c', program, whole: true, solution: {change: [[program, answer]], why}}};
 })});

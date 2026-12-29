@@ -209,7 +209,7 @@ the topics of that chapter: it asks the learner to use what the chapter's lesson
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
 own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`, Chapter 8's follows a process's page table by hand, in a system call `phys` that gives the physical address of a program's address, and Chapter 9's makes the first process by hand, in `uvminit()` and `userinit()`. A chapter is not ready without its task. The projects come with the parts
-that need them: Parts 1 and 2 have one each, below.
+that need them: Parts 1, 2 and 3 have one each, below. Part 3's is a kernel project.
 
 ## How to write a project
 
@@ -244,6 +244,25 @@ after the lessons".
 | `intro` | What the learner reads first |
 | `finished` | `{text, table}`: what the finished program does |
 | `steps` | Each `{id, title, goal, help, outline, program, expect, also, without, hints, general, answer, why, pass}`. Only the first step has `program` |
+
+### A kernel project
+
+A project with a `lab` field changes xv6 itself, as a chapter task does, and goes in steps, as a
+project does: `projects/watch.mjs`, the project of Part 3, is the model. The page shows the lab's
+files as tabs, with Build, boot and check, and the steps above them. The files go from step to step:
+each step begins with the files that passed the step before, and "Undo this step in this file" brings
+back a file as the step began. `src/kernel-project.mjs` runs it, and each step is checked by
+`src/lab-check.mjs`, as a chapter task is.
+
+| Field | What it holds |
+| --- | --- |
+| `lab` | `{files, start, limit}`, as in a chapter task: the tabs, the lines that the project gives ready-made or takes out, and how long a command may run |
+| `steps` | Each `{id, title, goal, help, outline, programs, commands, expect, require, hints, answer, why, pass}`. `programs` to `hints` are a lab's, for this step alone. `answer` maps each file to `[old text, new text]` pairs that change the files as the answer of the step before left them; the page offers it after three wrong tries, with `why` |
+
+`node tests/break-project.mjs http://127.0.0.1:8347/xv6-lab/projects/<id>/` checks a kernel project
+too: for each step, the files that it begins with, its answer, the answer with each line that the step
+adds deleted, doubled and swapped, and the project's own breaks in `tests/breaks/<id>.mjs`, which are
+`[name, files]` for each step. Each kernel is built and booted, as a chapter task's breaks are.
 
 ## A chapter task that changes the kernel
 

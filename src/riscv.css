@@ -71,3 +71,5 @@ html:not(.can-run) .needs-runtime,html.can-run .no-runtime{display:none!importan
 .project-bench{display:grid;gap:var(--gap);margin-top:var(--gap)}
 .project-bench>*{min-width:0}
 @media(min-width:48rem){.project-bench{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.project-bench>[data-done]{grid-column:1/-1}}
+/* A kernel project's files are whole files of xv6: they take the whole width. */
+@media(min-width:48rem){.project-bench.kernel-bench{grid-template-columns:minmax(0,1fr)}}

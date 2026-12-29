@@ -434,7 +434,94 @@ ${plain(part.code)}`).join('\n')}
 
 // A project: one program in steps. Without scripts every step is open, with the program that the
 // first step begins with. src/project.mjs moves the editor and Run into the step that the learner is at.
-export function projectPage(course, project) {
+// A kernel project: the steps of a project, each a lab of its own, and one set of xv6's files that
+// goes from step to step, with the tabs, the build and the console of a chapter task. Without
+// scripts every step is open, with the files as the project gives them. src/kernel-project.mjs runs it.
+function kernelProjectPage(course, project, sources) {
+  const {key, steps, finished, lab} = project, up = '../../', first = lab.files[0];
+  const after = course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0) + 1, next = course.chapters.find(chapter => chapter.number === after);
+  const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
+  for (const file of lab.files) if (sources[file] === undefined) throw Error(`${key}: the course has no ${file}`);
+  // [old text, new text] pairs, each old text there once.
+  const apply = (files, changes, what) => ({...files, ...Object.fromEntries(Object.entries(changes).map(([file, pairs]) => {
+    if (!lab.files.includes(file)) throw Error(`${key}: ${what} changes ${file}, which is not one of its files`);
+    return [file, pairs.reduce((text, [old, put]) => {
+      if (text.split(old).length !== 2) throw Error(`${key}: ${what}: ${file} does not have this text once: ${old}`);
+      return text.replace(old, () => put);
+    }, files[file])];
+  }))});
+  const given = apply(Object.fromEntries(lab.files.map(file => [file, sources[file]])), lab.start ?? {}, 'start');
+  const original = Object.fromEntries(Object.keys(lab.start ?? {}).map(file => [file, sources[file]]));
+  // Each step's answer: the files as the answer of the step before left them, with its changes. Only
+  // the files that differ from the given ones are in the page's data.
+  let files = given;
+  const answers = steps.map(step => { files = apply(files, step.answer, step.id); return Object.fromEntries(lab.files.filter(file => files[file] !== given[file]).map(file => [file, files[file]])); });
+  const more = (summary, body) => `<details class="step-more"><summary>${summary}</summary>${body}</details>`;
+  const step = ({title, goal, help, outline}, i) => `<li class="step">
+<h2 class="step-title" id="step-${i + 1}"><button type="button" aria-expanded="true" aria-controls="project-step-${i + 1}"><span class="step-name">${rich(title)}</span> <span class="step-result"></span></button></h2>
+<div class="step-body" id="project-step-${i + 1}">
+<div class="project-text">
+${blocks(goal)}
+${help.map((text, n) => more(`Hint ${n + 1}`, `<p>${rich(text)}</p>`)).join('\n')}
+${more('Show an outline', `<p>Each line is one thing to do. Write the C for it yourself.</p>${bullets(outline)}`)}
+</div>
+</div>
+</li>`;
+  // The answer of each step: the new text of each change, as a chapter task shows its answer.
+  const answer = ({answer: changes, why}, i) => `<div class="lab-answer" data-answer="${i}" tabindex="-1" hidden>
+<p>${rich(why)}</p>
+${Object.entries(changes).map(([file, pairs]) => `<h3>${esc(file)}</h3>\n${pairs.map(([, to]) => plain(to.replace(/^\n+|\n+$/g, ''))).join('\n')}`).join('\n')}
+</div>`;
+  const tabs = lab.files.map((file, i) => `<button type="button" role="tab" class="lab-tab" id="tab-${i}" data-file="${esc(file)}" aria-selected="${i ? 'false' : 'true'}" tabindex="${i ? -1 : 0}" aria-controls="lab-file">${esc(file)}<span class="visually-hidden" data-changed></span></button>`).join('');
+  const data = {key, files: lab.files, given, original, limit: lab.limit, steps: steps.map(({id, lab: check}, i) => ({id, ...check, answer: answers[i]}))};
+  return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'kernel-project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
+<article data-lesson="${key}" data-kernel-project>
+<h1 aria-describedby="place">Project: ${esc(project.title)}</h1>
+<div class="intro">
+${blocks(project.intro)}
+</div>
+<h2>What your finished kernel can do</h2>
+<div class="intro">
+<p>${rich(finished.text)}</p>
+${blocks([{table: finished.table}])}
+</div>
+${MACHINE}
+<ol class="steps project-steps">
+${steps.map(step).join('\n')}
+</ol>
+<div class="project-bench kernel-bench" data-project-bench>
+${LOOK_UP}
+<section class="lesson-card lab-files" aria-label="Files of xv6">
+<div class="lab-tabs" role="tablist" aria-label="Files">${tabs}</div>
+<div id="lab-file" role="tabpanel" aria-labelledby="tab-0">
+<div class="bar"><label for="program" data-file-name>${esc(first)}</label><span class="lab-file-buttons"><button type="button" class="lesson-quiet" data-diff aria-pressed="false">Show my changes</button><button type="button" class="reset-button" data-reset hidden>Undo this step in this file</button></span></div>
+${editor(given[first])}
+<pre class="lab-diff" data-diff-view tabindex="0" hidden></pre>
+</div>
+<p class="edit-note" data-storage role="status"></p>
+</section>
+<section class="lesson-card lesson-run" aria-label="Build and check">
+<p class="no-runtime">The kernel cannot be built here. You can still read the steps.</p>
+<div class="needs-runtime">
+<div class="controls"><button type="button" class="run-button primary" data-run>Build, boot and check</button><a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<p class="run-status" data-status role="status">Not built yet.</p>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+<div data-output-box><h3 id="output-title">Console</h3>
+<pre class="output lab-console" data-output tabindex="0" aria-labelledby="output-title"></pre></div>
+<p><button type="button" class="lesson-quiet" data-show-answer hidden>Show an answer</button></p>
+${steps.map(answer).join('\n')}
+<p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>
+</div>
+</section>
+<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
+</div>
+<script type="application/json" data-lesson-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</article>
+<nav class="pager" aria-label="Lessons"><a href="${up}">Contents</a><a href="${onward.href}">${esc(onward.text)}</a></nav>`});
+}
+
+export function projectPage(course, project, sources = {}) {
+  if (project.lab) return kernelProjectPage(course, project, sources);
   const {key, steps, finished} = project, [first] = steps, up = '../../';
   // The first chapter of the next part, by its number, if it is written.
   const after = course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0) + 1, next = course.chapters.find(chapter => chapter.number === after);
