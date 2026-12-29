@@ -188,13 +188,23 @@ function startAgain() {
 }
 
 // ---- Build, boot and check ----------------------------------------------------------------------
-// A reboot shows the power going off and coming back, in the page's own words, as a chapter task's
-// Output does (lab.mjs, lab-check.mjs).
+// As a chapter task shows it (lab.mjs): a step of the host at the other end of the network card's
+// wire is not a shell command, and shows what the host did, the frames on the wire, and what xv6
+// printed meanwhile. A reboot shows the power going off and coming back.
 function transcript(reply) {
-  return [reply.boot?.out ?? '', ...(reply.transcript ?? []).map(run => run.reboot ? marked(run) : `$ ${run.command}\n${marked(run)}`)].join('');
+  return [reply.boot?.out ?? '', ...(reply.transcript ?? []).map(run => run.step ? `[host] ${run.command}\n${run.out}${run.console ?? ''}` : run.reboot ? marked(run) : `$ ${run.command}\n${marked(run)}`)].join('');
 }
-// The commands, as the status line names them: a command that the power cuts short by its line.
-const named = command => typeof command === 'string' ? command : 'line' in command ? command.line : 'a reboot';
+// What the commands were, in words: a shell line, a reboot, or a step of the host's. Steps of the
+// host's in a row are named once, with how many there were.
+function ran(commands) {
+  const words = commands.map(c => typeof c === 'string' ? c : 'line' in c ? c.line : 'reboot' in c ? 'a reboot' : `the host's ${Object.keys(c).find(k => k !== 'wait')}`);
+  const runs = [];
+  for (const [i, word] of words.entries()) {
+    if (i && typeof commands[i] === 'object' && word === words[i - 1] && word.startsWith('the host')) runs.at(-1).n++;
+    else runs.push({word, n: 1});
+  }
+  return runs.map(({word, n}) => n > 1 ? `${word} ${n} times` : word).join(', ');
+}
 async function build() {
   if (busy) return;
   if (news()) enter();
@@ -215,7 +225,7 @@ async function build() {
     const verdict = labVerdict(lab, reply, built);
     output.textContent = reply.ok ? transcript(reply) : reply.out;
     output.scrollTop = output.scrollHeight;
-    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.map(named).join(', ')}.` : 'The build stopped.';
+    status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${ran(lab.commands)}.` : 'The build stopped.';
     const head = verdict.pass ? (record.stage === last ? 'Your kernel is right.' : `Step ${record.stage + 1} done.`) : verdict.head;
     feedback(hint, verdict.pass, head, verdict.text, verdict.expect);
     hint.hidden = false;

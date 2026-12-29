@@ -463,6 +463,13 @@ function kernelProjectPage(course, project, sources) {
   const {key, steps, finished, lab} = project, up = '../../', first = lab.files[0];
   const after = course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0) + 1, next = course.chapters.find(chapter => chapter.number === after);
   const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
+  // `lab.create` gives the text of a file that xv6 does not have, such as a program of the learner's.
+  const created = lab.create ?? {};
+  for (const file of Object.keys(created)) {
+    if (!lab.files.includes(file)) throw Error(`${key}: create makes ${file}, which is not one of its files`);
+    if (sources[file] !== undefined) throw Error(`${key}: create makes ${file}, which xv6 has already`);
+  }
+  sources = {...sources, ...created};
   for (const file of lab.files) if (sources[file] === undefined) throw Error(`${key}: the course has no ${file}`);
   // [old text, new text] pairs, each old text there once.
   const apply = (files, changes, what) => ({...files, ...Object.fromEntries(Object.entries(changes).map(([file, pairs]) => {
@@ -473,7 +480,9 @@ function kernelProjectPage(course, project, sources) {
     }, files[file])];
   }))});
   const given = apply(Object.fromEntries(lab.files.map(file => [file, sources[file]])), lab.start ?? {}, 'start');
-  const original = Object.fromEntries(Object.keys(lab.start ?? {}).map(file => [file, sources[file]]));
+  // A file is sent to the runtime when it differs from its original, so a created file, whose
+  // original is empty, is sent always.
+  const original = Object.fromEntries([...Object.keys(lab.start ?? {}).map(file => [file, sources[file]]), ...Object.keys(created).map(file => [file, ''])]);
   // Each step's answer: the files as the answer of the step before left them, with its changes. Only
   // the files that differ from the given ones are in the page's data.
   let files = given;
