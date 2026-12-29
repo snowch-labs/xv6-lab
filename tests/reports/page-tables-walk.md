@@ -101,7 +101,7 @@
 ```
 
 - Output: `"panic: walk\n"` · End: The kernel stopped with a panic: `walk`.
-- Hint (panic): The kernel stopped with a panic. It says `walk`: line 2 ran for an address below `MAXVA`. Keep `if(va >= MAXVA)` on line 1, so that only an address at `MAXVA` or above stops the kernel.
+- Hint (panic): The kernel stopped with a panic. It says `walk`: `panic("walk")` ran for an address below `MAXVA`. Keep it right under `if(va >= MAXVA)`, so that only an address at `MAXVA` or above stops the kernel.
 
 ### line 4 deleted
 
@@ -334,7 +334,7 @@
 ```
 
 - Output: `"panic: walk\n"` · End: The kernel stopped with a panic: `walk`.
-- Hint (panic): The kernel stopped with a panic. It says `walk`: line 2 ran for an address below `MAXVA`. Keep `if(va >= MAXVA)` on line 1, so that only an address at `MAXVA` or above stops the kernel.
+- Hint (panic): The kernel stopped with a panic. It says `walk`: `panic("walk")` ran for an address below `MAXVA`. Keep it right under `if(va >= MAXVA)`, so that only an address at `MAXVA` or above stops the kernel.
 
 ### lines 4 and 5 swapped
 

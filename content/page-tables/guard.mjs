@@ -95,7 +95,7 @@ export default {
     lang: 'c',
     focus: [4, 5, 6],
     goal: ['These lines are in `walkaddr()` in `kernel/vm.c`. It gives the physical address of a program\u2019s page, for `write` and the other calls that use a program\u2019s bytes, or 0 when the program may not use that page. This one does not check U.',
-      'The program `r` gives `write` its guard page, and its trapframe at `TRAPFRAME`, 0x3fffffe000, where the kernel keeps the program\u2019s registers and some of its own addresses. Each `write` goes into a pipe, and `r` prints how many bytes it took. It also gives `write` its own stack, and 0x40000000, where it has no page. Mend `walkaddr()`, so that the kernel refuses both, and Output shows:', {code: 'guard 0\ntrapframe 0\nstack 1\nnone 0'},
+      'The program `r` gives `write` its guard page, and its trapframe at `TRAPFRAME`, 0x3fffffe000, where the kernel keeps the program\u2019s registers and some of its own addresses. Each `write` goes into a pipe, and `r` prints how many bytes it took. It also gives `write` its own stack, which the kernel should take, and 0x40000000, where it has no page. Mend `walkaddr()`, so that the kernel refuses the guard page and the trapframe, and Output shows:', {code: 'guard 0\ntrapframe 0\nstack 1\nnone 0'},
       {strong: 'The C here:', text: '`*pte & PTE_V` keeps only the bit V of the entry: it is 0 when V is not set.'}],
     program: `  pte = walk(pagetable, va, 0);
   if(pte == 0)

@@ -4,6 +4,7 @@ import {edited} from './common.mjs';
 
 const CUT = '    n = PGSIZE - (dstva - va0);\n    if(n > len)\n      n = len;\n';
 export default answer => edited(answer, [
+  ['n < len, turned round', [CUT, '    n = PGSIZE - (dstva - va0);\n    if(n < len)\n      n = len;\n']],
   ['no if(n > len)', [CUT, '    n = PGSIZE - (dstva - va0);\n']],
   ['n = PGSIZE', [CUT, '    n = PGSIZE;\n    if(n > len)\n      n = len;\n']],
   ['n = PGSIZE - dstva', [CUT, '    n = PGSIZE - dstva;\n    if(n > len)\n      n = len;\n']],

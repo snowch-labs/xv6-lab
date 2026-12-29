@@ -72,7 +72,7 @@ export default {
         {file: 'kernel/vm.c', source: String.raw`if\s*\(\s*va\s*>=\s*MAXVA\s*\)\s*panic\s*\(\s*"walk"\s*\)\s*;`, text: 'Output is right, but keep lines 1 and 2: an address at `MAXVA` or above has bits that no index holds, so `walk()` must refuse it.'},
       ],
       hints: [
-        {stage: 'panic', message: '^walk$', text: 'It says `walk`: line 2 ran for an address below `MAXVA`. Keep `if(va >= MAXVA)` on line 1, so that only an address at `MAXVA` or above stops the kernel.'},
+        {stage: 'panic', message: '^walk$', text: 'It says `walk`: `panic("walk")` ran for an address below `MAXVA`. Keep it right under `if(va >= MAXVA)`, so that only an address at `MAXVA` or above stops the kernel.'},
         {stage: 'panic', file: 'kernel/vm.c', source: String.raw`level\s*>\s*1\b`, text: 'It says `remap`: `mappages()` asked `walk()` for the entry of a new page, and found that entry in use already. This loop goes down only from level 2, so the last index, for level 0, is taken in a page of level 1. Two pages then share one entry. Which levels must the loop go down from?',
           more: 'The loop goes down from level 2 and from level 1, and the last line takes the index for level 0: `level > 0`.'},
         {stage: 'panic', text: 'It happened as xv6 started, while it made its own page table. Does the loop go down from levels 2 and 1, does each level use its own index, `PX(level, va)`, and does the last line use `PX(0, va)`?'},

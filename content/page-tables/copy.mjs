@@ -24,11 +24,11 @@ export default {
   title: 'Copied page by page',
   objective: 'Say how the kernel copies bytes into a program\u2019s memory, and what happens at a page that the program does not have.',
   intro: [
-    'A program\u2019s pages need not lie side by side in RAM. So when `read` gives bytes to a program, `copyout()` in `kernel/vm.c` copies them a page at a time: it finds each page\u2019s physical address with `walkaddr()`, and copies at most up to the end of that page. These lines are its loop. Lines 5 to 7 are new: they print the address of a page that is not there.',
+    'A program\u2019s pages need not lie side by side in RAM. So when `read` gives bytes to a program, `copyout()` in `kernel/vm.c` copies them a page at a time: it finds each page\u2019s physical address with `walkaddr()`, and copies at most up to the end of that page. These lines are its loop. The `printf` on lines 6 and 7 is new: it prints the address of a page that is not there.',
     'The program `e` reads 8 bytes from the file `README`, which starts with `xv6 is a`, into `b`. `sbrk(0)` gives the end of its memory, so only the first 4 bytes of `b` are in its memory, and the other 4 are past its end.',
     {strong: 'The C here:', text: '`PGROUNDDOWN(dstva)` is the start of the page of `dstva`, so `dstva - va0` is the offset in the page. `memmove(to, from, n)` copies `n` bytes.'},
   ],
-  focus: [5, 6, 7],
+  focus: [6, 7],
   program: `  while(len > 0){
     va0 = PGROUNDDOWN(dstva);
     pa0 = walkaddr(pagetable,
@@ -52,7 +52,7 @@ export default {
   kernel: {file: 'kernel/vm.c', from: COPYOUT, programs: [{name: 'e', source: e}], commands: ['e'], limit: 100},
   output: true,
   question: {
-    text: 'Then `e` prints what `read` gave back, and writes the 4 bytes of `b` that are in its memory. What will it show?',
+    text: 'Then `e` prints what `read` gave back, and writes the 4 bytes of `b` that are in its memory. Below the kernel\u2019s own line, what will `e` show?',
     choices: [
       {value: 'A', output: 'n 4\nxv6 |',
         mistake: 'The kernel copies what fits, and says how much it copied',
@@ -106,6 +106,7 @@ export default {
         {stage: 'run', command: 'r', out: '^8 xv6 \\n', file: 'kernel/vm.c', source: String.raw`\bdstva\s*(?:=\s*dstva\s*\+|\+=)\s*PGSIZE\b`, text: '`r` shows `xv6 ` and lost `is a`. The next round must start at the start of the next page, `va0 + PGSIZE`. `dstva + PGSIZE` lands as far into that page as `dstva` was into its own, so the bytes went to the wrong place of the second page.'},
         {stage: 'run', command: 'r', out: '^-1 ', text: '`read` gave back -1: `copyout()` failed. Does each round still find its page with `walkaddr(pagetable, va0)`, and go on at the next page, `va0 + PGSIZE`?'},
         {stage: 'endless', text: 'A command did not end. Does each round copy to `pa0 + (dstva - va0)`, the place of `dstva` in its page, take `n` off `len`, and stop when `len` is 0?'},
+        {stage: 'panic', message: '^init exiting$', text: 'It says `init exiting`: the first program, `init`, could not start the shell. `exec` copies the arguments of `/init` onto its stack with `copyout()`, and that copy failed or went wrong. Does each round copy at most up to the end of its page, `n = PGSIZE - (dstva - va0);` and then `if(n > len)` `n = len;`, and take `n` off `len`?'},
         {stage: 'panic', text: 'The kernel stopped while it copied. Does each round copy at most up to the end of its page, `PGSIZE - (dstva - va0)` bytes, to `pa0 + (dstva - va0)`, and only when `pa0` is not 0?'},
         {stage: 'run', text: 'Each round copies `n` bytes from `src` to `dstva`, at most up to the end of its page: `n = PGSIZE - (dstva - va0);`, then `if(n > len)` `n = len;`. Then it takes `n` off `len`, adds `n` to `src`, and goes on at the next page, `va0 + PGSIZE`.'},
       ]},

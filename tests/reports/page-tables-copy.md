@@ -190,6 +190,30 @@
 - Output: `""` · End: `r` did not end, so the page stopped it.
 - Hint (run): `r` did not end. A command did not end. Does each round copy to `pa0 + (dstva - va0)`, the place of `dstva` in its page, take `n` off `len`, and stop when `len` is 0?
 
+### n < len, turned round
+
+```c
+  while(len > 0){
+    va0 = PGROUNDDOWN(dstva);
+    pa0 = walkaddr(pagetable,
+                   va0);
+    if(pa0 == 0)
+      return -1;
+    n = PGSIZE - (dstva - va0);
+    if(n < len)
+      n = len;
+    memmove((void *)(pa0 +
+      (dstva - va0)), src, n);
+
+    len -= n;
+    src += n;
+    dstva = va0 + PGSIZE;
+  }
+```
+
+- Output: `"panic: init exiting\n"` · End: The kernel stopped with a panic: `init exiting`.
+- Hint (panic): The kernel stopped with a panic. It says `init exiting`: the first program, `init`, could not start the shell. `exec` copies the arguments of `/init` onto its stack with `copyout()`, and that copy failed or went wrong. Does each round copy at most up to the end of its page, `n = PGSIZE - (dstva - va0);` and then `if(n > len)` `n = len;`, and take `n` off `len`?
+
 ### no if(n > len)
 
 ```c
@@ -210,7 +234,7 @@
 ```
 
 - Output: `"panic: init exiting\n"` · End: The kernel stopped with a panic: `init exiting`.
-- Hint (panic): The kernel stopped with a panic. The kernel stopped while it copied. Does each round copy at most up to the end of its page, `PGSIZE - (dstva - va0)` bytes, to `pa0 + (dstva - va0)`, and only when `pa0` is not 0?
+- Hint (panic): The kernel stopped with a panic. It says `init exiting`: the first program, `init`, could not start the shell. `exec` copies the arguments of `/init` onto its stack with `copyout()`, and that copy failed or went wrong. Does each round copy at most up to the end of its page, `n = PGSIZE - (dstva - va0);` and then `if(n > len)` `n = len;`, and take `n` off `len`?
 
 ### n = PGSIZE
 
@@ -399,7 +423,7 @@
 ```
 
 - Output: `"panic: init exiting\n"` · End: The kernel stopped with a panic: `init exiting`.
-- Hint (panic): The kernel stopped with a panic. The kernel stopped while it copied. Does each round copy at most up to the end of its page, `PGSIZE - (dstva - va0)` bytes, to `pa0 + (dstva - va0)`, and only when `pa0` is not 0?
+- Hint (panic): The kernel stopped with a panic. It says `init exiting`: the first program, `init`, could not start the shell. `exec` copies the arguments of `/init` onto its stack with `copyout()`, and that copy failed or went wrong. Does each round copy at most up to the end of its page, `n = PGSIZE - (dstva - va0);` and then `if(n > len)` `n = len;`, and take `n` off `len`?
 
 ### no src += n
 

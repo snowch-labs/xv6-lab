@@ -17,7 +17,7 @@ export default {
   title: 'The kernel\u2019s own page table',
   objective: 'Say what the kernel\u2019s page table maps, and why.',
   intro: [
-    'The kernel uses a page table too: `kernel_pagetable`, which `kvmmake()` in `kernel/vm.c` makes as xv6 starts. Each `kvmmap()` in it maps a range of addresses to the same addresses in the machine: the registers of each device, the kernel\u2019s code, and the RAM.',
+    'The kernel uses a page table too: `kernel_pagetable`, which `kvmmake()` in `kernel/vm.c` makes as xv6 starts. Most of its `kvmmap()` calls map a range of addresses to the same addresses in the machine: the registers of each device that the kernel drives, the kernel\u2019s code, and the RAM.',
     'These lines are part of `kvmmake()`. One `kvmmap()` is gone: the one for the registers of the disk, at `VIRTIO0`, which is 0x10001000.',
     {strong: 'The C here:', text: '`kvmmap(kpgtbl, va, pa, size, perm)` maps `size` bytes from `va` to `pa`, with the bits in `perm`. `PTE_R | PTE_W` has both R and W.'},
   ],
@@ -51,11 +51,11 @@ export default {
   run: 'Choose Run. The page builds xv6 with these lines and starts it. Then read Output.',
   why: [
     'The kernel stopped in `virtio_disk_init()`, which reads the disk\u2019s first register as xv6 starts. `scause` 0xd is a load that the page table does not allow, and `stval` is the address: 0x10001000, `VIRTIO0`.',
-    'Once `kvminithart()` has put `kernel_pagetable` into the register `satp`, every address that the kernel uses goes through it. A device\u2019s registers are at fixed physical addresses, so the kernel maps each at the same address, with R and W, but not X or U.',
-    'The RAM is mapped the same way, from `KERNBASE`, 0x80000000, to `PHYSTOP`. So in the kernel, a physical address that a walk finds is also an address that the kernel can use. That is how `copyout()` writes into a program\u2019s page, in lesson {copy}.',
+    'Once `kvminithart()` has put `kernel_pagetable` into the register `satp`, every address that the kernel uses goes through it. The registers of each device that the kernel drives are at fixed physical addresses, so the kernel maps them at the same addresses, with R and W, but not X or U.',
+    'The RAM is mapped the same way, from `KERNBASE`, 0x80000000, to `PHYSTOP`. So in the kernel, a physical address that a walk finds is also an address that the kernel can use. That is how `copyout()` writes into a program\u2019s page, in lesson {copy}. Two kinds of page are mapped at other addresses as well: the trampoline, at `TRAMPOLINE` (lesson {trampoline}), and each process\u2019s kernel stack, high up, with an unmapped page below it.',
   ],
   tries: ['Add the disk\u2019s line again below line 5, as `kvmmap(kpgtbl, VIRTIO0, VIRTIO0,` and `PGSIZE, PTE_R | PTE_W);` on two lines, and run it to see the shell come back.'],
-  takeaway: 'The kernel uses its own page table too. It maps each device\u2019s registers and all the RAM at the addresses that they have in the machine, so that a physical address is also an address that the kernel can use.',
+  takeaway: 'The kernel uses its own page table too. It maps the registers of each device that it drives, and all the RAM, at the addresses that they have in the machine, so that a physical address of RAM is also an address that the kernel can use.',
   fix: {
     lang: 'c',
     focus: [3, 4, 5, 6, 7],

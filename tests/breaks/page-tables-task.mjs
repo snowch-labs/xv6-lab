@@ -9,7 +9,7 @@ const F = 'kernel/sysproc.c';
 const MAX = '  if(va >= MAXVA)\n    return 0;\n';
 const MID = '    if((pte & PTE_V) == 0)\n      return 0;\n';
 const LAST = '  if((pte & PTE_V) == 0 ||\n     (pte & PTE_U) == 0)\n    return 0;\n';
-const RET = '  return PTE2PA(pte) + (va & 0xfff);\n';
+const RET = '  return PTE2PA(pte) +\n    (va & 0xfff);\n';
 const LOOP = '  for(int level = 2; level > 0;\n      level--){\n';
 
 export default (answer, given) => [
@@ -23,6 +23,11 @@ export default (answer, given) => [
   ['the offset with %', edit(answer, F, RET, '  return PTE2PA(pte) + va % 4096;\n')],
   ['the entry itself', edit(answer, F, RET, '  return pte;\n')],
   ['the entry plus the offset', edit(answer, F, RET, '  return pte + (va & 0xfff);\n')],
+  ['the offset not masked', edit(answer, F, RET, '  return PTE2PA(pte) + va;\n')],
+  ['the offset joined with |', edit(answer, F, RET, '  return PTE2PA(pte) | va;\n')],
+  ['the offset of 16 bits', edit(answer, F, RET, '  return PTE2PA(pte) + (va & 0xffff);\n')],
+  ['no PTE2PA on the way', edit(answer, F, '    pt = (pagetable_t)\n      PTE2PA(pte);\n', '    pt = (pagetable_t)pte;\n')],
+  ['a helper that calls walkaddr', edit(answer, F, /uint64\nsys_phys[^]*?\n}\n/.exec(answer[F])[0], 'static uint64\nfind(uint64 va)\n{\n  uint64 pa = walkaddr(myproc()->pagetable, va);\n  return pa ? pa + (va & 0xfff) : 0;\n}\n\nuint64\nsys_phys(void)\n{\n  uint64 va;\n\n  argaddr(0, &va);\n  if(va >= MAXVA)\n    return 0;\n  return find(va);\n}\n')],
   ['no V on the way', edit(answer, F, MID, '')],
   ['no U at the end', edit(answer, F, LAST, '  if((pte & PTE_V) == 0)\n    return 0;\n')],
   ['no V at the end', edit(answer, F, LAST, '  if((pte & PTE_U) == 0)\n    return 0;\n')],
