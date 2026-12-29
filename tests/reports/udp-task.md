@@ -1,6 +1,6 @@
 ### the files as given
 
-- Shown: `"\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n8 \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n8 \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n2 \u0000\u0000\n8 \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n8 \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\ngot 8\ngot 8\nstopped\n"`
+- Shown: `"\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n8 ........\n8 ........\n2 ..\n8 ........\n8 ........\ngot 8\ngot 8\nstopped\n"`
 - Hint (run): Not right yet. `wake` did not print `late`: its `recv()` came back at once, before the echo came, without a datagram. In `sys_recv()`, while no datagram waits, `pt->r == pt->w`, sleep: `sleep(pt, &netlock)`. Then take the oldest. [expects "late"]
 
 ### the answer
@@ -244,7 +244,110 @@
 ```
 
 - Shown: `"late\n3 one\n3 two\n2 th\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
-- Hint (require, general): Almost. Output is right, but the copy uses n before it is made no more than `d->len`. With a large n, `recv()` would copy bytes past the datagram, even past `d->data`, out of the kernel’s own memory. Make n no more than `d->len` before the copy. (goes to kernel/net.c)
+- Hint (require, general): Almost. Output is right, but the copy uses n before it is made no more than the datagram’s length. With a large n, `recv()` would copy bytes past the datagram, even past `d->data`, out of the kernel’s own memory. Make n no more than `d->len` before the copy. (goes to kernel/net.c)
+
+### copies d->len bytes
+
+`kernel/net.c`:
+
+```diff
++   struct dgram *d =
++     &pt->q[pt->w % NQ];
++   d->len = len;
++   memmove(d->data, udp + 1, len);
++   pt->w += 1;
++   wakeup(pt);
++   while(pt->r == pt->w){
++     if(myproc()->killed){
++       release(&netlock);
++       return -1;
++     }
++     sleep(pt, &netlock);
++   struct dgram *d =
++     &pt->q[pt->r % NQ];
++   if(n > d->len)
++     n = d->len;
++   if(copyout(p->pagetable, buf,
++              d->data, d->len) < 0)
++     n = -1;
++   pt->r += 1;
+-   // Put the datagram into the port's
+-   // queue, and wake recv().
+-   // Wait until a datagram waits on the
+-   // port. Then take the oldest: copy
+-   // at most n bytes of it to buf.
+```
+
+- Shown: `"late\n3 one\n3 two\n2 th past n\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
+- Hint (run): Not right yet. `recv()` wrote more than n bytes into `buf`: `show(2)` found the byte after the first 2 changed. Make n no more than the datagram’s length, and copy n bytes: `copyout(p->pagetable, buf, d->data, n)`. [expects "3 one\n3 two\n2 th\n4 four\n4 five"]
+
+### sleeps on ticks
+
+`kernel/net.c`:
+
+```diff
++   struct dgram *d =
++     &pt->q[pt->w % NQ];
++   d->len = len;
++   memmove(d->data, udp + 1, len);
++   pt->w += 1;
++   wakeup(pt);
++   while(pt->r == pt->w){
++     if(myproc()->killed){
++       release(&netlock);
++       return -1;
++     }
++     sleep(&ticks, &netlock);
++   struct dgram *d =
++     &pt->q[pt->r % NQ];
++   if(n > d->len)
++     n = d->len;
++   if(copyout(p->pagetable, buf,
++              d->data, n) < 0)
++     n = -1;
++   pt->r += 1;
+-   // Put the datagram into the port's
+-   // queue, and wake recv().
+-   // Wait until a datagram waits on the
+-   // port. Then take the oldest: copy
+-   // at most n bytes of it to buf.
+```
+
+- Shown: `"late\n3 one\n3 two\n2 th\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
+- Hint (require, general): Almost. Output is right, but `sys_recv()` sleeps on another channel than the one `udp_rx()` wakes: something else, such as the timer, woke it. Sleep on the channel that `udp_rx()` wakes: `sleep(pt, &netlock)` and `wakeup(pt)`. (goes to kernel/net.c)
+
+### other names (right)
+
+`kernel/net.c`:
+
+```diff
++   pt->q[pt->w % NQ].len = len;
++   memmove(pt->q[pt->w % NQ].data, udp + 1, len);
++   pt->w += 1;
++   wakeup(pt);
++   while(pt->r == pt->w){
++     if(myproc()->killed){
++       release(&netlock);
++       return -1;
++     }
++     sleep(pt, &netlock);
++   struct dgram *dg =
++     &pt->q[pt->r % NQ];
++   if(n > dg->len)
++     n = dg->len;
++   if(copyout(p->pagetable, buf,
++              dg->data, n) < 0)
++     n = -1;
++   pt->r += 1;
+-   // Put the datagram into the port's
+-   // queue, and wake recv().
+-   // Wait until a datagram waits on the
+-   // port. Then take the oldest: copy
+-   // at most n bytes of it to buf.
+```
+
+- Shown: `"late\n3 one\n3 two\n2 th\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
+- PASS: Done. Each datagram waits in its port’s queue, and `recv()` sleeps until one comes, takes the oldest, and stops waiting when its process is killed.
 
 ### r not counted
 
@@ -441,7 +544,7 @@
 ```
 
 - Shown: `"late\n3 one\n3 two\n2 th\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
-- Hint (require, general): Almost. Output is right, but `sys_recv()` never sleeps: it keeps the processor busy while it waits. Sleep while no datagram waits, as `piperead()` does: `sleep(pt, &netlock);`. (goes to kernel/net.c)
+- Hint (require, general): Almost. Output is right, but `sys_recv()` sleeps on another channel than the one `udp_rx()` wakes: something else, such as the timer, woke it. Sleep on the channel that `udp_rx()` wakes: `sleep(pt, &netlock)` and `wakeup(pt)`. (goes to kernel/net.c)
 
 ### the newest
 
@@ -579,8 +682,8 @@
 -   // at most n bytes of it to buf.
 ```
 
-- Shown: `"late\n3 one\n3 two\n5 three\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
-- Hint (run): Not right yet. `recv()` gave back 5, and copied all of `three` into a buffer of 2 bytes. Copy at most n bytes: `if(n > d->len)`, then `n = d->len`, and copy n. [expects "3 one\n3 two\n2 th\n4 four\n4 five"]
+- Shown: `"late\n3 one\n3 two\n5 three past n\n4 four\n4 five\ngot 1\ngot 2\nstopped\n"`
+- Hint (run): Not right yet. `recv()` wrote more than n bytes into `buf`: `show(2)` found the byte after the first 2 changed. Make n no more than the datagram’s length, and copy n bytes: `copyout(p->pagetable, buf, d->data, n)`. [expects "3 one\n3 two\n2 th\n4 four\n4 five"]
 
 ### never the datagram’s length
 

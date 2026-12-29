@@ -8,6 +8,7 @@ export default answer => edited(answer, [
   ['htons for ntohs', ['findport(ntohs(udp->dport));', 'findport(htons(udp->dport));']],
   ['no test of 0', ['  if(pt == 0){\n    // no program bound the port\n    release(&netlock);\n    return;\n  }\n', '']],
   ['no release before return', ['    release(&netlock);\n    return;\n', '    return;\n']],
+  ['without braces', ['  if(pt == 0){\n    // no program bound the port\n    release(&netlock);\n    return;\n  }\n', '  if(pt == 0)\n    release(&netlock);\n    return;\n']],
   ['pt != 0', ['  if(pt == 0){', '  if(pt != 0){']],
   ['!pt', ['  if(pt == 0){', '  if(!pt){']],
 ]);

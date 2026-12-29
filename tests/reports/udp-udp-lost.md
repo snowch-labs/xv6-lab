@@ -23,7 +23,7 @@
 ```
 
 - Output: `"scause 0x000000000000000d\nsepc=0x0000000080008a3c stval=0x0000000000000004\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic, at line 1 of these lines. The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read `pt->w`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.
+- Hint (panic): The kernel stopped with a panic, at line 1 of these lines. The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read a field of `pt`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.
 
 ### the answer
 
@@ -40,7 +40,7 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"got y\n1234\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
 
 ### line 1 deleted
@@ -202,7 +202,7 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"got y\n1234\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
 
 ### lines 5 and 6 swapped
@@ -220,8 +220,8 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
-- PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
+- Output: `"got y\n5634\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. `full` got 5 and 6 in place of 1 and 2: the full queue took them in, over the oldest. Keep the test of a full queue, `if(pt->w == pt->r + NQ)`, after the test of `pt == 0`, and drop the datagram there. [expects "1234"]
 
 ### lines 6 and 7 swapped
 
@@ -238,7 +238,7 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"got y\n1234\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
 
 ### !pt
@@ -256,7 +256,7 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"got y\n1234\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
 
 ### pt != 0
@@ -275,7 +275,7 @@
 ```
 
 - Output: `"scause 0x000000000000000d\nsepc=0x0000000080008a5c stval=0x0000000000000004\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic, at line 6 of these lines. The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read `pt->w`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.
+- Hint (panic): The kernel stopped with a panic, at line 6 of these lines. The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read a field of `pt`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.
 
 ### no release
 
@@ -290,7 +290,7 @@
 ```
 
 - Output: `"panic: acquire\n"` · End: The kernel stopped with a panic: `acquire`.
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: `netlock` was taken while it was still held. The echo of `x` was dropped without `release(&netlock)`, so the echo of `y` found the lock taken. Let go of it before each `return`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped: a `return` in `udp_rx()` left without `release(&netlock)`, so the lock stayed held. Let go of it before each `return`: with braces, `if(pt == 0){` holds both `release(&netlock);` and `return;`.
 
 ### one test with ||
 
@@ -303,7 +303,7 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"got y\n1234\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
 
 ### the test after the queue’s
@@ -322,7 +322,54 @@
 ```
 
 - Output: `"scause 0x000000000000000d\nsepc=0x0000000080008a3c stval=0x0000000000000004\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic, at line 1 of these lines. The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read `pt->w`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.
+- Hint (panic): The kernel stopped with a panic, at line 1 of these lines. The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read a field of `pt`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.
+
+### no test of a full queue
+
+```c
+  if(pt == 0){
+    // no program bound the port
+    release(&netlock);
+    return;
+  }
+```
+
+- Output: `"got y\n5634\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. `full` got 5 and 6 in place of 1 and 2: the full queue took them in, over the oldest. Keep the test of a full queue, `if(pt->w == pt->r + NQ)`, after the test of `pt == 0`, and drop the datagram there. [expects "1234"]
+
+### the full test changed to pt == 0
+
+```c
+  if(pt == 0){
+    // no program bound the port
+    release(&netlock);
+    return;
+  }
+  if(pt == 0){
+    // its queue is full
+    release(&netlock);
+    return;
+  }
+```
+
+- Output: `"got y\n5634\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. `full` got 5 and 6 in place of 1 and 2: the full queue took them in, over the oldest. Keep the test of a full queue, `if(pt->w == pt->r + NQ)`, after the test of `pt == 0`, and drop the datagram there. [expects "1234"]
+
+### without braces
+
+```c
+  if(pt == 0)
+    release(&netlock);
+    return;
+  if(pt->w == pt->r + NQ){
+    // its queue is full
+    release(&netlock);
+    return;
+  }
+```
+
+- Output: `""` · End: `late` did not end, so the page stopped it.
+- Hint (run): `late` did not end. `late` waits for ever: the echo of `y` did not get into port 2000’s queue. Drop a datagram only when `pt` is 0 or its queue is full, and let go of `netlock` each time.
 
 ### a panic of its own
 
@@ -353,6 +400,6 @@
   }
 ```
 
-- Output: `"got y\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"got y\n1234\n"` · End: The kernel started, and the program ran. The shell came back.
 - PASS (pass): The echo of `x` is dropped, because no program bound port 2001, and `late` gets `y`.
 

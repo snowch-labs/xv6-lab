@@ -75,7 +75,7 @@
   pt->r += 1;
 ```
 
-- Output: `"2 ab\n3 cde\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"2 ab\n3 cde past n\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. `recv()` gave back 3 when the program asked for 1 byte. It copied the whole datagram, though `buf` had room for only n bytes. Copy `d->len` bytes only when that is fewer than n. [expects "2 ab\n1 c"]
 
 ### line 5 deleted
@@ -297,7 +297,7 @@
   pt->r += 1;
 ```
 
-- Output: `"2 ab\n3 cde\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"2 ab\n3 cde past n\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. `recv()` gave back 3 when the program asked for 1 byte. It copied the whole datagram, though `buf` had room for only n bytes. Copy `d->len` bytes only when that is fewer than n. [expects "2 ab\n1 c"]
 
 ### >= for >
@@ -331,7 +331,7 @@
   pt->r += 1;
 ```
 
-- Output: `"64 ab\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n3 cde\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"64 ab\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n3 cde past n\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. `recv()` gave back 64 for a datagram of 2 bytes: n stayed as many bytes as the program has room for. Before the copy, make n no more than the datagram’s length, `d->len`, and copy n bytes. [expects "2 ab\n1 c"]
 
 ### with ?:
@@ -395,8 +395,25 @@
   pt->r += 1;
 ```
 
-- Output: `"64 ab\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n1 c\n"` · End: The kernel started, and the program ran. The shell came back.
+- Output: `"64 ab\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\n1 c past n\n"` · End: The kernel started, and the program ran. The shell came back.
 - Hint (run): Not right yet. `recv()` gave back 64 for a datagram of 2 bytes: n stayed as many bytes as the program has room for. Before the copy, make n no more than the datagram’s length, `d->len`, and copy n bytes. [expects "2 ab\n1 c"]
+
+### the length in the copy, n kept
+
+```c
+  struct dgram *d =
+    &pt->q[pt->r % NQ];
+  if(n > d->len)
+    n = d->len;
+  struct proc *p = myproc();
+  if(copyout(p->pagetable, buf,
+             d->data, d->len) < 0)
+    n = -1;
+  pt->r += 1;
+```
+
+- Output: `"2 ab\n1 c past n\n"` · End: The kernel started, and the program ran. The shell came back.
+- Hint (run): Not right yet. `recv()` wrote more than n bytes into `buf`: the program asked for 1, and the byte after it changed. Copy n bytes, after n is made no more than `d->len`. [expects "2 ab\n1 c"]
 
 ### MAXDATA
 

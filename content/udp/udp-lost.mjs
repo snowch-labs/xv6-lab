@@ -22,6 +22,17 @@ const late = c(`  char ch;
   recv(2000, &ch, 1);
   printf("got %c\\n", ch);
 `);
+const full = c(`  char ch;
+  bind(2000);
+  for(ch = 1; ch <= 6; ch++)
+    send(2000, 7, &ch, 1);
+  sleep(1);
+  for(int i = 0; i < 4; i++){
+    recv(2000, &ch, 1);
+    printf("%d", ch);
+  }
+  printf("\\n");
+`);
 const example = FULL.replace('    // its queue is full\n', '    // its queue is full\n    printf("drop %d\\n",\n      *(char *)(udp + 1));\n');
 const PART = UNBOUND + FULL;
 
@@ -63,17 +74,19 @@ export default {
     'No one is told. The host\u2019s echo sent each datagram and went on, and UDP sends no answer when it drops one. (A real kernel may send an ICMP message, "port unreachable", for a port that no program bound. It sends none for a full queue.) A program that must not lose a message counts what comes, and asks again for what is missing. TCP does that for it, and it is not in this course.',
   ],
   tries: ['Change `i < 4` to `i < 5`. Guess first: what does the fifth `recv()` do?'],
-  takeaway: 'UDP drops a datagram that no program can take: one for a port that no program bound, or one that finds its port\u2019s queue full. Neither the sender nor the receiver is told.',
+  takeaway: 'UDP drops a datagram that no program can take: one for a port that no program bound, or one that finds its port\u2019s queue full. UDP does not send it again, and the receiving program never learns of it.',
   fix: {
     lang: 'c',
     focus: [1],
-    goal: ['These lines are in `udp_rx()` in `kernel/net.c`, after `pt = findport(...)`. `findport()` gives back 0 when no program bound the port. The program `late` sends `x` from port 2001, which it did not bind, and `y` from port 2000, which it bound:', {code: late}, 'With these lines, the kernel stops with a panic. Mend them, so that the echo of `x` is dropped, and Output shows:', {code: 'got y'}],
+    goal: ['These lines are in `udp_rx()` in `kernel/net.c`, after `pt = findport(...)`. `findport()` gives back 0 when no program bound the port. The program `late` sends `x` from port 2001, which it did not bind, and `y` from port 2000, which it bound:', {code: late}, 'With these lines, the kernel stops with a panic. Mend them, so that the echo of `x` is dropped. The page then runs `full` too, which sends 1 to 6 to port 2000 before it takes four, as `six` did. Output shows:', {code: '$ late\ngot y\n$ full\n1234'}],
     program: FULL,
-    lab: {file: 'kernel/net.c', from: PART, ready: READY, programs: [{name: 'late', source: late}], commands: ['late'], limit: 100, expect: ['got y'],
+    lab: {file: 'kernel/net.c', from: PART, ready: READY, programs: [{name: 'late', source: late}, {name: 'full', source: full}], commands: ['late', 'full'], limit: 100, expect: ['got y', '1234'],
       hints: [
-        {stage: 'panic', message: '^acquire', text: 'The kernel stopped in `acquire()`: `netlock` was taken while it was still held. The echo of `x` was dropped without `release(&netlock)`, so the echo of `y` found the lock taken. Let go of it before each `return`.'},
+        {stage: 'panic', message: '^acquire|sched locks', text: 'The kernel stopped: a `return` in `udp_rx()` left without `release(&netlock)`, so the lock stayed held. Let go of it before each `return`: with braces, `if(pt == 0){` holds both `release(&netlock);` and `return;`.'},
+        {stage: 'run', command: 'full', out: '^56', text: '`full` got 5 and 6 in place of 1 and 2: the full queue took them in, over the oldest. Keep the test of a full queue, `if(pt->w == pt->r + NQ)`, after the test of `pt == 0`, and drop the datagram there.'},
+        {stage: 'run', command: 'full', text: '`full` should get the first four, 1 to 4: the queue holds 4, and 5 and 6 are dropped. Keep the test of a full queue as it was, after the test of `pt == 0`.'},
         {stage: 'panic', file: 'kernel/net.c', source: String.raw`\bpanic\s*\(`, text: 'The kernel stopped with a panic of your own. A datagram for a port that no program bound is no fault of the kernel: drop it, as a full queue\u2019s is dropped. Let go of `netlock`, and return.'},
-        {stage: 'panic', text: 'The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read `pt->w`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.',
+        {stage: 'panic', message: '^kerneltrap', text: 'The kernel stopped in `udp_rx()` when the echo of `x` came in: no program bound port 2001, so `pt` is 0, and the code read a field of `pt`, at an address near 0, where the kernel has no memory. Before the test of a full queue, test `pt == 0`, and drop the datagram there: let go of `netlock`, and return.',
           more: 'Add `if(pt == 0){`, `release(&netlock);`, `return;` and `}` before `if(pt->w == pt->r + NQ){`.'},
         {stage: 'endless', text: '`late` waits for ever: the echo of `y` did not get into port 2000\u2019s queue. Drop a datagram only when `pt` is 0 or its queue is full, and let go of `netlock` each time.'},
         {stage: 'run', text: '`late` should get `y`, the echo that came to the port it bound. Drop only when `pt == 0`, or when the queue is full.'},

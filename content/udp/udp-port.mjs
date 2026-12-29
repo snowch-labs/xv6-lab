@@ -74,7 +74,7 @@ export default {
         {stage: 'endless', file: 'kernel/net.c', source: String.raw`findport\s*\(\s*udp->dport\s*\)`, text: '`who` waits for ever. `udp->dport` is in the network\u2019s byte order: 3000 read that way is another number. Keep `ntohs()` around it.'},
         {stage: 'endless', text: '`who` waits for ever: the echo never got into port 3000\u2019s queue. Look up the port that the datagram goes to, `ntohs(udp->dport)`, and drop it only when there is no such entry, `pt == 0`.'},
         {stage: 'run', out: '^got y', text: '`who` got `y`, the echo that went to port 3001, which it did not bind. Look up the port that each datagram itself goes to: `findport(ntohs(udp->dport))`.'},
-        {stage: 'panic', message: '^acquire', text: 'The kernel stopped in `acquire()`: `netlock` was still held. The echo of `y` was dropped without `release(&netlock)`. Keep it before `return`.'},
+        {stage: 'panic', message: '^acquire|sched locks', text: 'The kernel stopped: a `return` in `udp_rx()` left without `release(&netlock)`, so the lock stayed held. Let go of it before each `return`: with braces, `if(pt == 0){` holds both `release(&netlock);` and `return;`.'},
         {stage: 'panic', text: 'The kernel stopped. Keep the test `if(pt == 0)` and its lines: when `findport()` gives back 0, they let go of the lock and drop the datagram, before anything uses `pt`.'},
       ]},
     solution: {change: [['findport(ntohs(udp->sport));', 'findport(ntohs(udp->dport));']],

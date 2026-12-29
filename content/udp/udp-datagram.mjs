@@ -24,9 +24,12 @@ const sizes = c(`  char buf[64];
   int n = recv(2000, buf, 64);
   printf("%d ", n);
   write(1, buf, n);
+  memset(buf, '.', 64);
   n = recv(2000, buf, 1);
   printf("\\n%d ", n);
   write(1, buf, n);
+  if(buf[1] != '.')
+    printf(" past n");
   printf("\\n");
 `);
 // In sys_recv(): the datagram's length is used before the copy.
@@ -75,8 +78,8 @@ export default {
   fix: {
     lang: 'c',
     focus: [4, 5],
-    goal: ['These lines are in `sys_recv()` in `kernel/net.c`, the kernel\u2019s side of `recv(port, buf, n)`. They take the oldest datagram of the port, `d`, and copy it to the program\u2019s `buf`. `recv()` should copy the datagram\u2019s own bytes, but at most n, and give back how many it copied. The page runs `sizes`, which sends `ab` and `cde`, and then asks for 64 bytes and for 1 byte:', {code: sizes}, 'Output should show each count, and the bytes:', {code: '2 ab\n1 c'},
-      {strong: 'The C here:', text: '`copyout(pagetable, va, src, n)` copies the other way: n bytes from `src` in the kernel to the address `va` of the program.'}],
+    goal: ['These lines are in `sys_recv()` in `kernel/net.c`, the kernel\u2019s side of `recv(port, buf, n)`. They take the oldest datagram of the port, `d`, and copy it to the program\u2019s `buf`. `recv()` should copy the datagram\u2019s own bytes, but at most n, and give back how many it copied. The page runs `sizes`, which sends `ab` and `cde`, and then asks for 64 bytes and for 1 byte:', {code: sizes}, 'Output should show each count, and the bytes. `sizes` fills `buf` with dots before the second `recv()`, and says `past n` if a byte after the first one changed:', {code: '2 ab\n1 c'},
+      {strong: 'The C here:', text: '`copyout(pagetable, va, src, n)` copies the other way: n bytes from `src` in the kernel to the address `va` of the program. In `sizes`, `memset(buf, \'.\', 64)` fills `buf` with dots.'}],
     program: given,
     lab: {file: 'kernel/net.c', from: TAKE, ready: READY, programs: [{name: 'sizes', source: sizes}], commands: ['sizes'], limit: 100, expect: ['2 ab\n1 c'],
       require: [
@@ -87,6 +90,7 @@ export default {
           more: 'Add `if(n > d->len)` and `n = d->len;` before the copy.'},
         {stage: 'run', out: '\\n3 ', text: '`recv()` gave back 3 when the program asked for 1 byte. It copied the whole datagram, though `buf` had room for only n bytes. Copy `d->len` bytes only when that is fewer than n.',
           more: 'Make n smaller only when the datagram is shorter: `if(n > d->len)` and `n = d->len;`.'},
+        {stage: 'run', out: 'past n', text: '`recv()` wrote more than n bytes into `buf`: the program asked for 1, and the byte after it changed. Copy n bytes, after n is made no more than `d->len`.'},
         {stage: 'run', out: '\\n1 a', text: 'The second `recv()` got the first byte of `ab` again: the datagram was not counted as taken out. Keep `pt->r += 1;` after the copy.'},
         {stage: 'run', text: '`recv()` should give back 2 for `ab` with room for 64, and 1 for `cde` with room for 1. Before the copy, make n no more than `d->len`, and keep the rest as it was.'},
         {stage: 'endless', text: 'A `recv()` waited for ever: it found no datagram to take. Count each datagram as taken out once, with `pt->r += 1;` at the end.'},

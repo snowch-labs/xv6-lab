@@ -228,7 +228,20 @@
 ```
 
 - Output: `"panic: acquire\n"` · End: The kernel stopped with a panic: `acquire`.
-- Hint (panic): The kernel stopped with a panic. The kernel stopped in `acquire()`: `netlock` was still held. The echo of `y` was dropped without `release(&netlock)`. Keep it before `return`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped: a `return` in `udp_rx()` left without `release(&netlock)`, so the lock stayed held. Let go of it before each `return`: with braces, `if(pt == 0){` holds both `release(&netlock);` and `return;`.
+
+### without braces
+
+```c
+  struct port *pt =
+    findport(ntohs(udp->dport));
+  if(pt == 0)
+    release(&netlock);
+    return;
+```
+
+- Output: `""` · End: `who` did not end, so the page stopped it.
+- Hint (run): `who` did not end. `who` waits for ever: the echo never got into port 3000’s queue. Look up the port that the datagram goes to, `ntohs(udp->dport)`, and drop it only when there is no such entry, `pt == 0`.
 
 ### pt != 0
 

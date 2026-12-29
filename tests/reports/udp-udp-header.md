@@ -297,6 +297,32 @@
 - Output: `""` · End: `ask` did not end, so the page stopped it.
 - Hint (run): `ask` did not end. `ask` waits for ever: the host dropped the datagram, because its checksum is wrong. A checksum of 0 means "none": keep `udp->sum = 0;`.
 
+### only sport fixed
+
+```c
+  udp->sport = htons(sport);
+  udp->dport = htons(sport);
+  udp->ulen =
+    htons(sizeof(*udp) + n);
+  udp->sum = 0;  // no checksum
+```
+
+- Output: `""` · End: `ask` did not end, so the page stopped it.
+- Hint (run): `ask` did not end. `ask` waits for ever: the datagram went to the host’s port 2000, the port that it came from, where no echo service is. `udp->dport` is the port that it goes to: `htons(dport)`.
+
+### only dport fixed
+
+```c
+  udp->sport = htons(dport);
+  udp->dport = htons(dport);
+  udp->ulen =
+    htons(sizeof(*udp) + n);
+  udp->sum = 0;  // no checksum
+```
+
+- Output: `""` · End: `ask` did not end, so the page stopped it.
+- Hint (run): `ask` did not end. `ask` waits for ever: the datagram came from this machine’s port 7, so the echo went back to port 7, which no program bound. `udp->sport` is the port that it comes from: `htons(sport)`.
+
 ### on one line
 
 ```c

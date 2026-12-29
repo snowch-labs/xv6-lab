@@ -27,10 +27,13 @@ const order = `${head}void
 show(int max)
 {
   char buf[8];
+  memset(buf, '.', 8);
   int n = recv(2001, buf, max);
   printf("%d ", n);
   if(n > 0)
     write(1, buf, n);
+  if(max < 8 && buf[max] != '.')
+    printf(" past n");
   printf("\\n");
 }
 
@@ -122,11 +125,11 @@ export default {
       'Write the two pieces in `kernel/net.c`, where the comments say. Both run with `netlock` held, which keeps the table of ports.',
       {list: [
         'In `udp_rx()`: the port\u2019s entry `pt` is found, and its queue is not full. Put the datagram into the queue, a ring of `NQ` places as in lesson {udp-lost}, and wake a `recv()` that waits for it. Its data starts at `udp + 1`, and is `len` bytes long. `pt->w` counts the datagrams put in, and `pt->q[pt->w % NQ]` is the next free place, a `struct dgram` with `len` and `data`.',
-        'In `sys_recv()`: the port\u2019s entry `pt` is found. While no datagram waits, `pt->r == pt->w`, sleep, as `piperead()` does: on a channel that `udp_rx()` wakes, giving up `netlock` while asleep. A process that is killed while it waits gives back -1, as in lesson {kill}. Then take the oldest datagram, at `pt->r % NQ`: copy at most n bytes of it to `buf` with `copyout()`, as in lesson {udp-datagram}, set n to how many it copied, and count it as taken out.',
+        'In `sys_recv()`: the port\u2019s entry `pt` is found. While no datagram waits, `pt->r == pt->w`, sleep, as `piperead()` does: on a channel that `udp_rx()` wakes, giving up `netlock` while asleep. A process that is killed while it waits gives back -1, as `piperead()` does. Then take the oldest datagram, at `pt->r % NQ`: copy at most n bytes of it to `buf` with `copyout()`, as in lesson {udp-datagram}, set n to how many it copied, and count it as taken out.',
       ]},
       'The calls are added already, as numbers 22 to 24 in `kernel/syscall.h`, in the table of `kernel/syscall.c`, and as stubs in `user/user.h` and `user/usys.pl`. The page builds your kernel and runs four programs. `wake` calls `recv()` before anything came: a child sends to the host\u2019s echo two ticks later.',
       {code: wake},
-      '`order` sends three datagrams, takes them, one of them into a buffer of 2 bytes, and then two more, so that the ring goes round:',
+      '`order` sends three datagrams, takes them, one of them into a buffer of 2 bytes, and then two more, so that the ring goes round. `show()` fills `buf` with dots first, and says `past n` if `recv()` wrote past `max` bytes:',
       {code: order},
       '`pair` has two children that wait on the same port. One datagram wakes both, and only one of them may take it; the other waits for the next:',
       {code: pair},
@@ -143,7 +146,8 @@ export default {
     expect: ['late', '3 one\n3 two\n2 th\n4 four\n4 five', 'got 1\ngot 2', 'stopped'],
     limit: 100,
     require: [
-      {file: 'kernel/net.c', source: `${RV}\\bd\\s*->\\s*len\\b${IN}\\bcopyout\\s*\\(`, text: 'Output is right, but the copy uses n before it is made no more than `d->len`. With a large n, `recv()` would copy bytes past the datagram, even past `d->data`, out of the kernel\u2019s own memory. Make n no more than `d->len` before the copy.'},
+      {file: 'kernel/net.c', source: String.raw`${RX}\bwakeup\s*\(\s*([^)]*?)\s*\)(?:(?!\n\})[^])*\n\}[^]*?${RV}\bsleep\s*\(\s*\1\s*,`, text: 'Output is right, but `sys_recv()` sleeps on another channel than the one `udp_rx()` wakes: something else, such as the timer, woke it. Sleep on the channel that `udp_rx()` wakes: `sleep(pt, &netlock)` and `wakeup(pt)`.'},
+      {file: 'kernel/net.c', source: `${RV}(?:->|\\.)\\s*len\\b${IN}\\bcopyout\\s*\\(`, text: 'Output is right, but the copy uses n before it is made no more than the datagram\u2019s length. With a large n, `recv()` would copy bytes past the datagram, even past `d->data`, out of the kernel\u2019s own memory. Make n no more than `d->len` before the copy.'},
       {file: 'kernel/net.c', source: `${RV}${SLEEP}`, text: 'Output is right, but `sys_recv()` never sleeps: it keeps the processor busy while it waits. Sleep while no datagram waits, as `piperead()` does: `sleep(pt, &netlock);`.'},
     ],
     hints: [
@@ -154,9 +158,10 @@ export default {
       {stage: 'endless', command: 'wake', text: '`wake` waits for ever: its `recv()` never came back. Does `udp_rx()` count the datagram in, `pt->w += 1`, and wake the channel that `sys_recv()` sleeps on? Does `sys_recv()` wait only while `pt->r == pt->w`?'},
       {stage: 'endless', text: 'A program waited for ever in `recv()`. Wait only while `pt->r == pt->w`, and count each datagram: `pt->w += 1` when it is put in, and `pt->r += 1` when it is taken out.'},
       {stage: 'run', command: 'wake', file: 'kernel/net.c', source: lacks('sys_recv', SLEEP), text: '`wake` did not print `late`: its `recv()` came back at once, before the echo came, without a datagram. In `sys_recv()`, while no datagram waits, `pt->r == pt->w`, sleep: `sleep(pt, &netlock)`. Then take the oldest.'},
-      {stage: 'run', command: 'wake', file: 'kernel/net.c', source: lacks('udp_rx', String.raw`->\s*len\s*=`), text: '`recv()` gave back 0: the datagram\u2019s place in the queue has no length. In `udp_rx()`, keep the length of the data in the place: `d->len = len;`.'},
-      {stage: 'run', command: 'wake', out: '^late\\x00', text: '`recv()` gave back 8 for `late`, which is 4 bytes: it copied n bytes, as many as the buffer holds. Copy the datagram\u2019s own length when that is less: `if(n > d->len)`, then `n = d->len`.'},
+      {stage: 'run', command: 'wake', out: '^\\n?$', file: 'kernel/net.c', source: lacks('udp_rx', String.raw`(?:->|\.)\s*len\s*=`), text: '`recv()` gave back 0: the datagram\u2019s place in the queue has no length. In `udp_rx()`, keep the length of the data in the place: `d->len = len;`.'},
+      {stage: 'run', command: 'wake', out: '^late\\x00', file: 'kernel/net.c', source: lacks('sys_recv', String.raw`(?:->|\.)\s*len\b`), text: '`recv()` gave back 8 for `late`, which is 4 bytes: it copied n bytes, as many as the buffer holds. Copy the datagram\u2019s own length when that is less: `if(n > d->len)`, then `n = d->len`.'},
       {stage: 'run', command: 'pair', out: '^got 1\\ngot (?!2)', text: '`pair`\u2019s second child came back from `recv()` without a datagram. The first datagram woke both children; one took it, and the other went on as if one were there. Test again after `sleep()` returns: wait in a loop, `while(pt->r == pt->w)`, not with `if`.'},
+      {stage: 'run', command: 'order', out: 'past n', text: '`recv()` wrote more than n bytes into `buf`: `show(2)` found the byte after the first 2 changed. Make n no more than the datagram\u2019s length, and copy n bytes: `copyout(p->pagetable, buf, d->data, n)`.'},
       {stage: 'run', command: 'order', out: '^5 three', text: '`recv()` gave the newest datagram first. Take the oldest: it is at `pt->r % NQ`. `pt->w % NQ` is where the next one goes in.'},
       {stage: 'run', command: 'order', out: '^\\d+ one\\n\\d+ one', text: '`recv()` gave `one` twice: it did not count it as taken out. Add 1 to `pt->r` after the copy.'},
       {stage: 'run', command: 'order', out: '\\n5 three', text: '`recv()` gave back 5, and copied all of `three` into a buffer of 2 bytes. Copy at most n bytes: `if(n > d->len)`, then `n = d->len`, and copy n.'},

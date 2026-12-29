@@ -12,5 +12,7 @@ export default answer => edited(answer, [
   ['both ports 7', ['  udp->sport = htons(sport);\n', '  udp->sport = htons(7);\n']],
   ['the port to 2000', ['  udp->dport = htons(dport);\n', '  udp->dport = htons(2000);\n']],
   ['a checksum of 1', ['  udp->sum = 0;', '  udp->sum = 1;']],
+  ['only sport fixed', ['  udp->sport = htons(sport);\n  udp->dport = htons(dport);\n', '  udp->sport = htons(sport);\n  udp->dport = htons(sport);\n']],
+  ['only dport fixed', ['  udp->sport = htons(sport);\n  udp->dport = htons(dport);\n', '  udp->sport = htons(dport);\n  udp->dport = htons(dport);\n']],
   ['on one line', ['  udp->sport = htons(sport);\n  udp->dport = htons(dport);\n', '  udp->sport = htons(sport); udp->dport = htons(dport);\n']],
 ]);
