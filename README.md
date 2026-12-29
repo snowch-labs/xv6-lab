@@ -27,7 +27,9 @@ node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/calls/write/ > tests/r
 
 It breaks the answer in many small ways, runs each program on the real kernel, and writes the
 hint that each one gets. The breaks that every lesson gets are in the script, and a lesson's own
-are in `tests/breaks/`. A person reads the report: every hint must be true.
+are in `tests/breaks/`. A person reads the report: every hint must be true. A chapter task that
+changes the kernel has `tests/break-lab.mjs`, and a project `tests/break-project.mjs`, with the
+address of its page (`.../projects/pipeline/`).
 
 ## The runtime
 

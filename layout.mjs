@@ -431,3 +431,57 @@ ${extra.parts.map(part => `${part.title ? `<h2>${esc(part.title)}</h2>\n` : ''}$
 ${plain(part.code)}`).join('\n')}
 <nav class="pager" aria-label="Lessons"><a href="../">Back to Chapter ${chapter.number}</a></nav>`});
 
+
+// A project: one program in steps. Without scripts every step is open, with the program that the
+// first step begins with. src/project.mjs moves the editor and Run into the step that the learner is at.
+export function projectPage(course, project) {
+  const {key, steps, finished} = project, [first] = steps, up = '../../';
+  const next = course.chapters[course.plan.slice(0, project.part + 1).reduce((sum, part) => sum + part.chapters.length, 0)];
+  const more = (summary, body) => `<details class="step-more"><summary>${summary}</summary>${body}</details>`;
+  const onward = next ? {href: `${up}${next.folder}/`, text: `Go on to Chapter ${next.number}: ${next.title}`} : {href: up, text: 'Back to the contents'};
+  const step = ({title, fix, help, outline}, i) => `<li class="step">
+<h2 class="step-title" id="step-${i + 1}"><button type="button" aria-expanded="true" aria-controls="project-step-${i + 1}"><span class="step-name">${rich(title)}</span> <span class="step-result"></span></button></h2>
+<div class="step-body" id="project-step-${i + 1}">
+<div class="project-text">
+${blocks(fix.goal)}
+${help.map((text, n) => more(`Hint ${n + 1}`, `<p>${rich(text)}</p>`)).join('\n')}
+${more('Show an outline', `<p>Each line is one thing to do. Write the C for it yourself.</p>${bullets(outline)}`)}
+</div>
+</div>
+</li>`;
+  const run = runCard({output: true}, {order: '<button type="button" class="run-button primary" data-run>Run and check</button>', sentence: ' You can still read the steps.'});
+  return page(course, {title: `Project: ${project.title} · ${course.name}`, up, script: 'project.mjs', body: `<p class="place" id="place"><a href="${up}">Contents</a> <span>Part ${project.part + 1}: ${esc(course.plan[project.part].title)}</span></p>
+<article data-lesson="${key}">
+<h1 aria-describedby="place">Project: ${esc(project.title)}</h1>
+<div class="intro">
+${blocks(project.intro)}
+</div>
+<h2>What your finished program can do</h2>
+<div class="intro">
+<p>${rich(finished.text)}</p>
+${blocks([{table: finished.table}])}
+</div>
+${MACHINE}
+<ol class="steps project-steps">
+${steps.map(step).join('\n')}
+</ol>
+<div class="project-bench" data-project-bench>
+<div>
+${LOOK_UP}
+<section class="lesson-code" aria-label="Program">
+<div class="bar"><label for="program">workbench.c</label><button type="button" class="reset-button" data-reset hidden>Undo this step</button></div>
+${editor(first.fix.program)}
+<p class="edit-note" data-storage role="status"></p>
+</section>
+</div>
+<div>
+${run}
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+<p class="project-next"><button type="button" class="button primary" data-next-step hidden>Go to step 2</button></p>
+</div>
+<div class="lesson-done" data-done hidden><p><strong>Project done.</strong></p><a class="button primary" href="${onward.href}">${esc(onward.text)}</a></div>
+</div>
+<script type="application/json" data-lesson-data>${JSON.stringify({key, steps: steps.map(({fix}) => ({fix}))}).replace(/</g, '\\u003c')}</script>
+</article>
+<nav class="pager" aria-label="Lessons"><a href="${up}">Contents</a><a href="${onward.href}">${esc(onward.text)}</a></nav>`});
+}

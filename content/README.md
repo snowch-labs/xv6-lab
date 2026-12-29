@@ -209,7 +209,41 @@ the topics of that chapter: it asks the learner to use what the chapter's lesson
 in one piece of work. Where the chapter's topics live in the kernel, the task is a kernel lab
 (below): Chapter 1's task adds a system call, Chapter 2's gives each process a setting of its
 own that fork copies, Chapter 3's counts the kernel's free memory, Chapter 4's moves the position of an open file, Chapter 5's writes the part of `piperead` that makes a reader wait, Chapter 6's writes `kill`, and Chapter 7's counts how often each process comes into the kernel, by the cause, with a new system call `trapcount`. A chapter is not ready without its task. The projects come with the parts
-that need them.
+that need them: Part 2 has one, below.
+
+## How to write a project
+
+A project stands at the end of a part, in a row of its own on the home page. It is optional, and it
+does not count in the course's progress: its row says Optional, or how many steps are done. It is
+one C program that the learner builds in four or five steps, and `projects/pipeline.mjs` is the
+model. `course.mjs` lists the projects, each with its `part`, counted from 0 in `plan.mjs`. Its page
+is `projects/<id>/`, and the learner's work is kept under that name. `src/project.mjs` runs it: the
+editor and Run go with the learner to the step that is open, and "Start this project again" clears
+the project alone. The form is the RISC-V course's, as the shared guide describes it under "Practice
+after the lessons".
+
+- **One program.** Step 1 begins with its `program`. Each later step begins with the program that
+  passed the step before, and the page offers the step's `answer` after three wrong tries: the whole
+  program after that step. `why` is one sentence about it.
+- **Each step** has a `goal` with Output as a block, `help` (one or two hints) and an `outline`, which
+  open when the learner asks, and the checks of a lesson's fix: `expect`, `also`, `without`, `hints`
+  with their `phase`, `general` and `pass` (see Fields). A goal names the lines that the learner
+  types, such as a new list for `exec`. An `also` item whose old text the learner types needs a
+  `without` rule that asks for that text exactly, so that the learner knows why.
+- **Use only what Part 2 and the parts before it showed,** and say on the line what a new piece of C
+  means, as a lesson does.
+- **The report.** `node tests/break-project.mjs http://127.0.0.1:8347/xv6-lab/projects/<id>/` checks
+  every step: the program that it begins with, its answer, and the answer with each line that the
+  step adds deleted, doubled and swapped. `tests/breaks/<id>.mjs` adds the project's own breaks, by
+  the name of the step. Keep the report in `tests/reports/projects-<id>.md`, and read every hint
+  beside its program.
+
+| Field of a project | What it holds |
+| --- | --- |
+| `id`, `part`, `title`, `objective` | Its name, which never changes, the part, its heading, and one line about it |
+| `intro` | What the learner reads first |
+| `finished` | `{text, table}`: what the finished program does |
+| `steps` | Each `{id, title, goal, help, outline, program, expect, also, without, hints, general, answer, why, pass}`. Only the first step has `program` |
 
 ## A chapter task that changes the kernel
 
