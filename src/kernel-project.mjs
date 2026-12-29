@@ -49,13 +49,16 @@ function news() {
 const step = () => steps[record.stage];
 const text = name => record.files[name] ?? given[name];
 const baseOf = name => record.base[name] ?? given[name];
-const changed = name => text(name) !== baseOf(name);
+// What "Undo this step in this file" brings back: the file as it passed, or else as the step began.
+const undoTo = name => record.passed !== null ? JSON.parse(record.passed)[name] ?? given[name] : baseOf(name);
+const changed = name => text(name) !== undoTo(name);
 const all = () => Object.fromEntries(names.map(name => [name, text(name)]));
 const mine = () => JSON.stringify(record.files);
 const worthKeeping = () => record.stage > 0 || record.done || record.misses > 0 || record.passed !== null || Object.keys(record.files).length > 0;
 let file = names[0], busy = false;
 
 function save() {
+  if (news()) { enter(); return; }
   if (!worthKeeping() && !stored) return;
   const kept = write(id, {...record, step: step().id});
   if (kept) { stored = true; seen = JSON.stringify(read(id)); }
@@ -161,8 +164,8 @@ function goOn() {
 }
 $('next-step').addEventListener('click', goOn);
 $('reset').addEventListener('click', () => {
-  if (busy || !confirm(`Bring back ${file} as it was when this step began?`)) return;
-  if (baseOf(file) === given[file]) delete record.files[file]; else record.files[file] = baseOf(file);
+  if (busy || !confirm(record.passed === null ? `Bring back ${file} as it was when this step began?` : `Bring back ${file} as it was when it passed?`)) return;
+  if (undoTo(file) === given[file]) delete record.files[file]; else record.files[file] = undoTo(file);
   show(file); save(); draw();
   code.focus();
 });
@@ -194,6 +197,8 @@ async function build() {
   busy = true; $('run').disabled = true;
   status.textContent = 'Building your kernel\u2026'; hint.hidden = true;
   const now = step(), lab = {...now, ...limit && {limit}};
+  // The files as they are built: what the learner types during the build is not judged, nor kept as passed.
+  const built = all(), builtMine = mine();
   // What the runtime builds: every file that differs from xv6's own, also one that the project started.
   const sent = Object.fromEntries(names.filter(name => text(name) !== (original[name] ?? given[name])).map(name => [name, text(name)]));
   try {
@@ -203,7 +208,7 @@ async function build() {
       const end = reply.transcript?.at(-1)?.end ?? reply.boot?.end;
       return !reply.ok ? 'build-failed' : end?.prompt ? 'done' : end?.timeout ? 'timed-out' : end?.stopped ? 'stopped' : 'program-failed';
     }, words => { status.textContent = words; });
-    const verdict = labVerdict(lab, reply, all());
+    const verdict = labVerdict(lab, reply, built);
     output.textContent = reply.ok ? transcript(reply) : reply.out;
     output.scrollTop = output.scrollHeight;
     status.textContent = reply.ok ? `Built ${!reply.compiled.length ? 'nothing new' : reply.compiled.length > 3 ? `${reply.compiled.length} files` : reply.compiled.join(', ')}, booted, and ran ${lab.commands.join(', ')}.` : 'The build stopped.';
@@ -211,9 +216,9 @@ async function build() {
     feedback(hint, verdict.pass, head, verdict.text, verdict.expect);
     hint.hidden = false;
     if (verdict.file) goTo(verdict.file, verdict.line);
-    if (verdict.pass) { record.passed = mine(); if (record.stage === last) record.done = true; }
+    if (verdict.pass) { record.passed = builtMine; if (record.stage === last) record.done = true; }
     // Files that have not changed since the last wrong try, or since the step began, are no new try.
-    else if (mine() !== (record.tried ?? JSON.stringify(record.base))) { record.misses++; record.tried = mine(); }
+    else if (builtMine !== (record.tried ?? JSON.stringify(record.base))) { record.misses++; record.tried = builtMine; }
     save(); draw();
   } catch (error) {
     status.textContent = error.message;

@@ -9,7 +9,7 @@ const edit = (files, file, ...pairs) => ({...files, [file]: pairs.reduce((text, 
 const SYS = 'kernel/sysproc.c', TRAP = 'kernel/trap.c', VM = 'kernel/vm.c', DEFS = 'kernel/defs.h';
 const MAX = '  if(va >= MAXVA)\n    return -1;\n';
 const ENTRY = '  if(pte == 0 ||\n     (*pte & PTE_V) == 0)\n    return -1;\n';
-const BITS = '  if((*pte & PTE_U) == 0 ||\n     (*pte & PTE_W) == 0)\n    return -1;\n';
+const BITS = '  if((*pte & PTE_U) == 0)\n    return -1;\n  if((*pte & PTE_W) == 0 &&\n     (*pte & PTE_WATCH) == 0)\n    return -1;\n';
 const MARK = '  *pte = (*pte & ~PTE_W) |\n         PTE_WATCH;\n';
 const BODY = /uint64\nsys_watch\(void\)\n\{[^]*?\n\}\n/;
 const HANDLER = /int\nwatched\(pagetable_t pt, uint64 va\)\n\{[^]*?\n\}\n/;
@@ -38,12 +38,15 @@ export default {
     ['MAXVA tested with >', edit(answer, SYS, ['va >= MAXVA', 'va > MAXVA'])],
     ['no test for a missing entry', edit(answer, SYS, [ENTRY, '  if((*pte & PTE_V) == 0)\n    return -1;\n'])],
     ['no test of V', edit(answer, SYS, [ENTRY, '  if(pte == 0)\n    return -1;\n'])],
-    ['no test of U', edit(answer, SYS, [BITS, '  if((*pte & PTE_W) == 0)\n    return -1;\n'])],
+    ['no test of U', edit(answer, SYS, [BITS, '  if((*pte & PTE_W) == 0 &&\n     (*pte & PTE_WATCH) == 0)\n    return -1;\n'])],
     ['no test of W', edit(answer, SYS, [BITS, '  if((*pte & PTE_U) == 0)\n    return -1;\n'])],
-    ['0 for a page that it may not write', edit(answer, SYS, [MAX, '  if(va >= MAXVA)\n    return 0;\n'], [ENTRY, '  if(pte == 0 ||\n     (*pte & PTE_V) == 0)\n    return 0;\n'], [BITS, '  if((*pte & PTE_U) == 0 ||\n     (*pte & PTE_W) == 0)\n    return 0;\n'])],
+    ['W asked for, also of a watched page', edit(answer, SYS, [BITS, '  if((*pte & PTE_U) == 0 ||\n     (*pte & PTE_W) == 0)\n    return -1;\n'])],
+    ['0 for a page that it may not write', edit(answer, SYS, [MAX, '  if(va >= MAXVA)\n    return 0;\n'], [ENTRY, '  if(pte == 0 ||\n     (*pte & PTE_V) == 0)\n    return 0;\n'], [BITS, BITS.replaceAll('return -1', 'return 0')])],
     ['W kept: only the mark', edit(answer, SYS, [MARK, '  *pte = *pte | PTE_WATCH;\n'])],
     ['W taken away, no mark', edit(answer, SYS, [MARK, '  *pte = *pte & ~PTE_W;\n'])],
     ['& PTE_W in place of & ~PTE_W', edit(answer, SYS, [MARK, '  *pte = (*pte & PTE_W) | PTE_WATCH;\n'])],
+    ['&= ~PTE_W | PTE_WATCH: no mark', edit(answer, SYS, [MARK, '  *pte &= ~PTE_W | PTE_WATCH;\n'])],
+    ['&= ~(PTE_W | PTE_WATCH)', edit(answer, SYS, [MARK, '  *pte &= ~(PTE_W | PTE_WATCH);\n'])],
     ['the mark in place of the entry', edit(answer, SYS, [MARK, '  *pte = PTE_WATCH;\n'])],
     ['V taken away in place of W', edit(answer, SYS, [MARK, '  *pte = (*pte & ~PTE_V) | PTE_WATCH;\n'])],
     ['the entry changed in a copy', edit(answer, SYS, [MARK, '  pte_t e = *pte;\n  e = (e & ~PTE_W) | PTE_WATCH;\n'])],
@@ -53,6 +56,8 @@ export default {
   ],
   catch: answer => [
     ['the handler in usertrap() itself', edit(answer, TRAP, [CAUGHT, INLINE], [answer[TRAP].match(HANDLER)[0], ''])],
+    ['the mark tested with != 1', edit(answer, TRAP, ['(*pte & PTE_WATCH) == 0', '(*pte & PTE_WATCH) != 1'])],
+    ['step 1 sets no mark (&= ~PTE_W | PTE_WATCH)', edit(answer, SYS, [MARK, '  *pte &= ~PTE_W | PTE_WATCH;\n'])],
     ['epc += 4, as for a system call', edit(answer, TRAP, [CAUGHT, CAUGHT + '    p->trapframe->epc += 4;\n'])],
     ['W not given back', edit(answer, TRAP, [GIVE, '  *pte = *pte & ~PTE_WATCH;\n'])],
     ['the mark kept', edit(answer, TRAP, [GIVE, '  *pte = *pte | PTE_W;\n'])],
@@ -81,6 +86,7 @@ export default {
   copy: (answer, begin) => [
     ['the call once, before the loop', edit(answer, VM, [CALL, ''], ['  uint64 n, va0, pa0;\n\n  while(len > 0){\n    va0 = PGROUNDDOWN(dstva);\n    pa0 = walkaddr(pagetable, va0);', '  uint64 n, va0, pa0;\n\n  watched(pagetable, dstva);\n  while(len > 0){\n    va0 = PGROUNDDOWN(dstva);\n    pa0 = walkaddr(pagetable, va0);'])],
     ['the call with va0', edit(answer, VM, [CALL, '    watched(pagetable, va0);\n'])],
+    ['the call with the page\'s start', edit(answer, VM, [CALL, '    watched(pagetable, PGROUNDDOWN(dstva));\n'])],
     ['the call after memmove', edit(answer, VM, [CALL, ''], ['    memmove((void *)(pa0 + (dstva - va0)), src, n);\n', '    memmove((void *)(pa0 + (dstva - va0)), src, n);\n    watched(pagetable, dstva);\n'])],
     ['the call in copyin() in place of copyout()', edit(answer, VM, [CALL, ''], ['    pa0 = walkaddr(pagetable, va0);\n    if(pa0 == 0)\n      return -1;\n    n = PGSIZE - (srcva - va0);', '    pa0 = walkaddr(pagetable, va0);\n    if(pa0 == 0)\n      return -1;\n    watched(pagetable, srcva);\n    n = PGSIZE - (srcva - va0);'])],
     ['no declaration', edit(answer, DEFS, ['int             watched(pagetable_t, uint64);\n', ''])],

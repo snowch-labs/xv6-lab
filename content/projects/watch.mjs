@@ -25,6 +25,8 @@ main(void)
     watch((char *) (1L << 38)));
   printf("watch %d\\n",
     watch(p));
+  printf("again %d\\n",
+    watch(p));
   printf("read %d\\n", p[100]);
   p[100] = 'a';
   printf("after\\n");
@@ -108,7 +110,7 @@ main(void)
 `);
 
 // What each step's program shows, on the kernel of that step's answer.
-const OUT1 = 'none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064';
+const OUT1 = 'none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064';
 const OUT2 = 'watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1';
 const OUT3 = 'child 99\nwatch: pid 3 wrote at offset 2\nparent 100';
 const OUT4 = 'watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend';
@@ -146,8 +148,10 @@ sys_watch(void)
   if(pte == 0 ||
      (*pte & PTE_V) == 0)
     return -1;
-  if((*pte & PTE_U) == 0 ||
-     (*pte & PTE_W) == 0)
+  if((*pte & PTE_U) == 0)
+    return -1;
+  if((*pte & PTE_W) == 0 &&
+     (*pte & PTE_WATCH) == 0)
     return -1;
   *pte = (*pte & ~PTE_W) |
          PTE_WATCH;
@@ -218,36 +222,34 @@ export default {
     title: 'Take W away from the page',
     goal: [
       'The call is added already: its number 22, its place in the table, its stub, and an empty `sys_watch` in `kernel/sysproc.c`. So is a bit for the entry of a watched page, `PTE_WATCH`, in `kernel/riscv.h`. It is bit 8, one of the two bits of an entry that the processor leaves to the kernel; xv6 uses neither. `kernel/defs.h` now declares `walk()`, which gives the address of the last entry for an address, or 0 where a level is missing, as in lesson {walk}.',
-      'Write `sys_watch`. Find the entry of the page of `va` in the calling process\u2019s page table, with `walk(pt, va, 0)`. Give back -1 when the program may not write there: `va` at `MAXVA` or above, no entry, no V, no U or no W. Otherwise take W away, set `PTE_WATCH`, and give back 0.',
+      'Write `sys_watch`. Find the entry of the page of `va` in the calling process\u2019s page table, with `walk(pt, va, 0)`. Give back -1 when the program may not write there: `va` at `MAXVA` or above, no entry, no V, no U, or no W and no `PTE_WATCH`. A page that is watched already has no W, but may be watched again. Otherwise take W away, set `PTE_WATCH`, and give back 0.',
       'The page builds your kernel, and runs this program, `watch1`:',
       {code: WATCH1},
       'It should show this:',
       {code: `$ watch1\n${OUT1}`},
       {list: [
         '`none`: there is no page at 0x40000000. `guard`: the guard page has no U (lesson {guard}). `high`: 2^38 is `MAXVA`.',
-        '`read 0`: after `watch(p)` the program can still read its page. It has no W now, so `p[100] = \'a\'` traps, with `scause` 15, as lesson {ecall} shows. The kernel does not know this trap yet, so xv6 ends the program, and `after` does not show. The next step catches it.',
+        '`again 0`: a second `watch(p)` finds the mark, so it gives back 0, though the page has no W now. `read 0`: the program can still read its page. But `p[100] = \'a\'` traps, with `scause` 15, a store that the page table does not allow (lesson {guard}). The kernel does not know this trap yet, so xv6 ends the program, and `after` does not show. The next step catches it.',
       ]},
     ],
     help: [
       '`walk()` panics for an address at `MAXVA` or above. Test `va >= MAXVA` before you call it.',
       'An entry is a number: `*pte & PTE_W` is not 0 when W is set. `*pte & ~PTE_W` is the entry without W, and `| PTE_WATCH` sets the bit.',
     ],
-    outline: ['give back -1 for `va >= MAXVA`', 'find the entry: `walk(myproc()->pagetable, va, 0)`', 'give back -1 for no entry, or no V', 'give back -1 for no U, or no W', 'take W away and set `PTE_WATCH`', 'give back 0'],
+    outline: ['give back -1 for `va >= MAXVA`', 'find the entry: `walk(myproc()->pagetable, va, 0)`', 'give back -1 for no entry, or no V', 'give back -1 for no U, and for no W unless `PTE_WATCH` is set', 'take W away and set `PTE_WATCH`', 'give back 0'],
     programs: [{name: 'watch1', source: WATCH1}],
     commands: ['watch1'],
     expect: [OUT1],
-    require: [
-      {file: 'kernel/sysproc.c', source: String.raw`\bPTE_WATCH\b`, text: 'Output is right: the page has no W now. But its entry is not marked, so the next step cannot tell it from a page that the program may not write. Set `PTE_WATCH` too, as you take W away.'},
-    ],
     hints: [
       {stage: 'panic', message: '^walk$', text: 'The kernel stopped in `walk()`, which panics for an address at `MAXVA` or above. `high` asks about 2^38, which is `MAXVA`. Give back -1 for `va >= MAXVA` before you call `walk()`.'},
-      {stage: 'panic', message: '^kerneltrap$', where: '^sys_watch', file: 'kernel/sysproc.c', source: `^(?![^]*(?:${NULL_TEST}))`, text: 'The kernel stopped in `sys_watch`, with a load from address 0. For 0x40000000, a level of the table is missing, so `walk()` gave back 0, and `*pte` read address 0. Give back -1 when `pte` is 0, before you read `*pte`.'},
+      {stage: 'panic', message: '^kerneltrap$', where: '^sys_watch', file: 'kernel/sysproc.c', source: `^(?<![^])(?![^]*(?:${NULL_TEST}))`, text: 'The kernel stopped in `sys_watch`, with a load from address 0. For 0x40000000, a level of the table is missing, so `walk()` gave back 0, and `*pte` read address 0. Give back -1 when `pte` is 0, before you read `*pte`.'},
       {stage: 'panic', message: '^uvmunmap', text: 'After `watch(p)`, the program could not even read its page: `usertrap()` shows `scause` 0xd, a load. Then xv6 panicked as it freed the page. The entry lost its V or its page\u2019s address. Take only W away: `*pte & ~PTE_W` keeps every other bit, and `| PTE_WATCH` adds the mark.'},
       {stage: 'run', out: '^none 0\\n', text: '`none 0`: there is no page at 0x40000000, so `watch` should give back -1. Give back -1 when `walk()` gives back 0, or when the entry has no V.'},
       {stage: 'run', out: '^none -1\\nguard 0\\n', text: '`guard 0`: the guard page has V and W, but no U, so the program may not use it (lesson {guard}). Give back -1 when the entry has no U.'},
-      {stage: 'run', out: '^none -1\\nguard -1\\nhigh -1\\nwatch -1\\nread 0\\nafter\\n', text: '`watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1.'},
-      {stage: 'run', out: '^none -1\\nguard -1\\nhigh -1\\nwatch -1\\nread 0\\n' + UNEXPECTED, text: '`watch -1`, though the write to `p` was stopped: `sys_watch` took W away, but then gave back -1. Give back 0 when it has watched the page.'},
-      {stage: 'run', out: '\\nread 0\\nafter\\n', text: '`after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`.'},
+      {stage: 'run', out: '^none -1\\nguard -1\\nhigh -1\\nwatch -1\\nagain -1\\nread 0\\nafter\\n', text: '`watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1.'},
+      {stage: 'run', out: '^none -1\\nguard -1\\nhigh -1\\nwatch -1\\nagain -?\\d\\nread 0\\n' + UNEXPECTED, text: '`watch -1`, though the write to `p` was stopped: `sys_watch` took W away, but then gave back -1. Give back 0 when it has watched the page.'},
+      {stage: 'run', out: '\\nwatch 0\\nagain -1\\n', text: '`again -1`: the second `watch(p)` did not find the mark. The page has no W now, so only `PTE_WATCH` says that it is watched. Set the bit with `|`, as you take W away: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. And give back -1 only when the page has neither W nor `PTE_WATCH`.'},
+      {stage: 'run', out: '\\nagain -?\\d\\nread 0\\nafter\\n', text: '`after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`.'},
     ],
     answer: {'kernel/sysproc.c': [[SYS_GIVEN, SYS_ANSWER]]},
     why: '`walk()` finds the entry. Each test gives back -1 for a page that the program may not write, and the last line changes the entry in the page table itself.',
@@ -285,10 +287,11 @@ export default {
     ],
     hints: [
       {stage: 'panic', message: '^walk$', text: 'The kernel stopped in `walk()`, which panics for an address at `MAXVA` or above. The last `try` writes at 2^38, `MAXVA`, and `r_stval()` gives that address. Test `va >= MAXVA` before `walk()`, and let xv6 end the process there, as before.'},
-      {stage: 'panic', message: '^kerneltrap$', file: 'kernel/trap.c', source: `^(?![^]*(?:${NULL_TEST}))`, text: 'The kernel stopped with a load that it may not make. The child that writes to 0x40000000 traps too, and there is no page there, so `walk()` gives back 0. Test the entry for 0 before you read `*pte`.'},
+      {stage: 'panic', message: '^kerneltrap$', file: 'kernel/trap.c', source: `^(?<![^])(?![^]*(?:${NULL_TEST}))`, text: 'The kernel stopped with a load that it may not make. The child that writes to 0x40000000 traps too, and there is no page there, so `walk()` gives back 0. Test the entry for 0 before you read `*pte`.'},
       {stage: 'endless', out: '(?:watch: pid 5 wrote at offset 4095\\n){2}', text: 'The child\u2019s write to its guard page is caught, again and again. The guard page has no `PTE_WATCH`, but your code gave it W. It still has no U, so the write traps once more. Catch only a page whose entry has `PTE_WATCH`; any other write that traps ends the process, as before.'},
       {stage: 'endless', out: '^(?:watch: pid 3 wrote at offset 100\\n){2}', text: 'The same write is caught again and again. The store runs again, but its page still has no W, so it traps once more. When you catch the write, give the page its W back, and take `PTE_WATCH` away: `*pte = (*pte & ~PTE_WATCH) | PTE_W;`.'},
-      {stage: 'run', out: '^' + UNEXPECTED + ' pid=3\\n', text: 'xv6 still ends `watch2` at its first write to `p`: the trap did not reach your code. In `usertrap()`, add an `else if` for `r_scause() == 15`, before the last `else`, and look up the address that the write went to, `r_stval()`. That is not `r_sepc()`, the address of the store instruction.'},
+      {stage: 'run', out: '^' + UNEXPECTED + ' pid=3\\n', file: 'kernel/trap.c', source: String.raw`^(?<![^])(?![^]*r_scause\(\)\s*==\s*(?:15|0xf)\b)`, text: 'xv6 still ends `watch2` at its first write to `p`: the trap did not reach your code. In `usertrap()`, add an `else if` for `r_scause() == 15`, before the last `else`, and look up the address that the write went to, `r_stval()`. That is not `r_sepc()`, the address of the store instruction.'},
+      {stage: 'run', out: '^' + UNEXPECTED + ' pid=3\\n', text: 'xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`.'},
       {stage: 'run', out: '^watch: pid 3 wrote at offset 100\\n' + UNEXPECTED + ' pid=3\\n', text: 'The write was caught, but when it ran again it trapped once more, and xv6 ended `watch2`: the page still has no W. When you catch the write, give the page its W back.'},
       {stage: 'run', out: '^watch: pid 3 wrote at offset 100\\n?$', text: 'Only the first line shows: the write was caught, and then xv6 ended `watch2`. A caught write is not a fault. Do not set `p->killed` for it, and let `usertrap()` go back to the program.'},
       {stage: 'run', out: '^watch: pid 3 wrote at offset 100\\nbytes 0 98\\n', text: '`bytes 0 98`: the write to `p[100]` was caught, but it never happened, so the byte is still 0. The program should go on at the store itself, which now may write: no `epc += 4`. That skips the instruction, as it should only for `ecall` (lesson {return}).'},
@@ -329,7 +332,7 @@ export default {
     id: 'copy',
     title: 'Catch the kernel\u2019s writes too',
     goal: [
-      'A program can also have the kernel write into its memory: `read()` copies the bytes into the program\u2019s page with `copyout()`, as lesson {copy} showed. `copyout()` finds the page with `walkaddr()`, and writes through the kernel\u2019s own map of RAM (lesson {kernel-map}), where every page has W. So it does not trap, and the watch misses the write.',
+      'A program can also have the kernel write into its memory: `read()` copies the bytes into the program\u2019s page with `copyout()`, as lesson {copy} showed. `copyout()` finds the page with `walkaddr()`, and writes through the kernel\u2019s own map of the RAM after its code (lesson {kernel-map}), where every page has W. So it does not trap, and the watch misses the write.',
       'In `copyout()` in `kernel/vm.c`, call the function of step 2 for each page that it writes into, before it writes there. Declare that function in `kernel/defs.h`, with the other lines of `trap.c`, so that `vm.c` can call it.',
       'The page builds your kernel, and runs `watch4`:',
       {code: WATCH4},
@@ -353,8 +356,8 @@ export default {
     hints: [
       {stage: 'run', out: 'watch: pid 4 wrote at offset 30\\n', text: 'The child\u2019s `read()` into its copy of the page was caught: the child\u2019s entry kept `PTE_WATCH`. In `uvmcopy()`, from step 3, take `PTE_WATCH` away from `flags`, as well as giving W.'},
       {stage: 'run', out: '^watch: pid 3 wrote at offset 10\\nread xv6\\nwatch: pid 3 wrote at offset 1\\nwatch: pid 3 wrote at offset 20\\n', text: 'The `read()` into `p + 20` was caught, though the store to `p[1]` had used that watch. Your function from step 2 gives W back, but keeps `PTE_WATCH`. Take it away too, so that a watch catches one write.'},
-      {stage: 'run', out: '^watch: pid 3 wrote at offset 0\\nread xv6\\nwatch: pid 3 wrote at offset 1\\nwatch: pid 3 wrote at offset 0\\n', file: 'kernel/vm.c', source: String.raw`\(\s*pagetable\s*,\s*va0\s*\)`, text: 'The `read()` into `p + 10` was caught at offset 0. Give your function `dstva`, the address where `copyout()` writes in this page, not `va0`, the page\u2019s start.'},
-      {stage: 'run', out: '^watch: pid 3 wrote at offset 0\\nread xv6\\n', text: 'The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel\u2019s own map of RAM, so the missing W does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`.'},
+      {stage: 'run', out: '^watch: pid 3 wrote at offset 0\\nread xv6\\nwatch: pid 3 wrote at offset 1\\nwatch: pid 3 wrote at offset 0\\n', text: 'The `read()` into `p + 10` was caught at offset 0. Give your function `dstva`, the address where `copyout()` writes in this page, not `va0`, the page\u2019s start.'},
+      {stage: 'run', out: '^watch: pid 3 wrote at offset 0\\nread xv6\\n', text: 'The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel\u2019s own map of that page, which has W, so the missing W in the program\u2019s entry does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`.'},
       {stage: 'run', out: '^watch: pid 3 wrote at offset 10\\nread xv6\\nwatch: pid 3 wrote at offset 1\\n(?!watch: pid 3 wrote at offset 0\\n)', text: 'The `read()` into `p + 4094` was not caught. It writes into two pages, and only the second is watched. Call your function in each turn of the loop of `copyout()`, with `dstva`, which is in the page that this turn writes.'},
     ],
     answer: {'kernel/defs.h': [[TRAP_DEFS, TRAP_DEFS + 'int             watched(pagetable_t, uint64);\n']], 'kernel/vm.c': [[COPY, '    if(pa0 == 0)\n      return -1;\n    watched(pagetable, dstva);\n    n = PGSIZE - (dstva - va0);\n']]},

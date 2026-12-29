@@ -2,8 +2,8 @@
 
 ### the files that the step begins with
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nread 0\nafter\n"`
-- Hint (run): Not right yet. `watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nagain -1\nread 0\nafter\n"`
+- Hint (run): Not right yet. `watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### the answer
 
@@ -16,8 +16,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -25,7 +26,7 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
 ### kernel/sysproc.c: line 93 deleted
@@ -38,8 +39,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -47,8 +49,8 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nread 0\nafter\n"`
-- Hint (run): Not right yet. `watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nagain -1\nread 0\nafter\n"`
+- Hint (run): Not right yet. `watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### kernel/sysproc.c: line 95 deleted
 
@@ -60,8 +62,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -82,8 +85,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -104,8 +108,9 @@
 +     myproc()->pagetable;
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -126,8 +131,9 @@
 +     myproc()->pagetable;
 +   pte_t *pte = walk(pt, va, 0);
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -148,8 +154,9 @@
 +     myproc()->pagetable;
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -171,7 +178,8 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -179,10 +187,10 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:101: error: ';' expected (got ')')"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:101)
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nagain -1\nread 0\nafter\n"`
+- Hint (run): Not right yet. `watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
-### kernel/sysproc.c: line 102 deleted
+### kernel/sysproc.c: line 103 deleted
 
 `kernel/sysproc.c`:
 
@@ -193,7 +201,8 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
++   if((*pte & PTE_U) == 0)
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -201,8 +210,8 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:102: error: expression expected before 'return'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:102)
+- Shown: `"kernel/sysproc.c:103: error: ';' expected (got ')')"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:103)
 
 ### kernel/sysproc.c: line 104 deleted
 
@@ -215,18 +224,19 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nafter\n"`
-- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"kernel/sysproc.c:104: error: expression expected before 'return'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:104)
 
-### kernel/sysproc.c: line 105 deleted
+### kernel/sysproc.c: line 106 deleted
 
 `kernel/sysproc.c`:
 
@@ -237,16 +247,40 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
++          PTE_WATCH;
+-   // Take W away from the page
+-   // of va here.
+-   return -1;
+```
+
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nafter\n"`
+- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
+
+### kernel/sysproc.c: line 107 deleted
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++   pagetable_t pt =
++     myproc()->pagetable;
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 ||
++      (*pte & PTE_V) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:105: error: expression expected before 'return'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:105)
+- Shown: `"kernel/sysproc.c:107: error: expression expected before 'return'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:107)
 
 ### kernel/sysproc.c: line 93 twice
 
@@ -260,8 +294,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -269,7 +304,7 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
 ### kernel/sysproc.c: line 95 twice
@@ -284,8 +319,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -308,8 +344,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -317,7 +354,7 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
 ### kernel/sysproc.c: line 97 twice
@@ -332,8 +369,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -356,8 +394,9 @@
 +   if(pte == 0 ||
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -380,8 +419,9 @@
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -403,9 +443,10 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -413,10 +454,10 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:102: error: expression expected before 'if'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:102)
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
-### kernel/sysproc.c: line 102 twice
+### kernel/sysproc.c: line 103 twice
 
 `kernel/sysproc.c`:
 
@@ -427,9 +468,10 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -437,8 +479,8 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:103: error: ';' expected (got ')')"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:103)
+- Shown: `"kernel/sysproc.c:104: error: expression expected before 'if'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:104)
 
 ### kernel/sysproc.c: line 104 twice
 
@@ -451,9 +493,10 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
-+   *pte = (*pte & ~PTE_W) |
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -461,10 +504,10 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:105: error: lvalue expected"`
+- Shown: `"kernel/sysproc.c:105: error: ';' expected (got ')')"`
 - Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:105)
 
-### kernel/sysproc.c: line 105 twice
+### kernel/sysproc.c: line 106 twice
 
 `kernel/sysproc.c`:
 
@@ -475,8 +518,34 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
++   *pte = (*pte & ~PTE_W) |
++   *pte = (*pte & ~PTE_W) |
++          PTE_WATCH;
+-   // Take W away from the page
+-   // of va here.
+-   return -1;
+```
+
+- Shown: `"kernel/sysproc.c:107: error: lvalue expected"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:107)
+
+### kernel/sysproc.c: line 107 twice
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++   pagetable_t pt =
++     myproc()->pagetable;
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 ||
++      (*pte & PTE_V) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 +          PTE_WATCH;
@@ -485,7 +554,7 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
 ### kernel/sysproc.c: lines 93 and 94 swapped
@@ -499,8 +568,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -522,8 +592,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -545,8 +616,9 @@
 +     myproc()->pagetable;
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -568,8 +640,9 @@
 +   if(pte == 0 ||
 +   pte_t *pte = walk(pt, va, 0);
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -591,8 +664,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +      (*pte & PTE_V) == 0)
 +   if(pte == 0 ||
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -614,8 +688,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -637,8 +712,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+      (*pte & PTE_W) == 0)
-+   if((*pte & PTE_U) == 0 ||
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -646,10 +722,10 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:101: error: ';' expected (got ')')"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:101)
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nagain -1\nread 0\nafter\n"`
+- Hint (run): Not right yet. `watch -1`: `sys_watch` gave back -1 for `p`, a new page that the program may write, and the write went through. Does it get to the end, where it takes W away and gives back 0? Look at each test that gives back -1. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
-### kernel/sysproc.c: lines 102 and 103 swapped
+### kernel/sysproc.c: lines 103 and 104 swapped
 
 `kernel/sysproc.c`:
 
@@ -660,8 +736,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++      (*pte & PTE_WATCH) == 0)
++   if((*pte & PTE_W) == 0 &&
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -669,8 +746,8 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:102: error: expression expected before 'return'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:102)
+- Shown: `"kernel/sysproc.c:103: error: ';' expected (got ')')"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:103)
 
 ### kernel/sysproc.c: lines 104 and 105 swapped
 
@@ -683,19 +760,20 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
-+          PTE_WATCH;
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
++          PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:106: error: expression expected before 'return'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:106)
+- Shown: `"kernel/sysproc.c:104: error: expression expected before 'return'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:104)
 
-### kernel/sysproc.c: lines 105 and 106 swapped
+### kernel/sysproc.c: lines 106 and 107 swapped
 
 `kernel/sysproc.c`:
 
@@ -706,8 +784,33 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
++          PTE_WATCH;
++   *pte = (*pte & ~PTE_W) |
+-   // Take W away from the page
+-   // of va here.
+-   return -1;
+```
+
+- Shown: `"kernel/sysproc.c:108: error: expression expected before 'return'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:108)
+
+### kernel/sysproc.c: lines 107 and 108 swapped
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++   pagetable_t pt =
++     myproc()->pagetable;
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 ||
++      (*pte & PTE_V) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -715,8 +818,8 @@
 -   return -1;
 ```
 
-- Shown: `"kernel/sysproc.c:105: error: expression expected before 'return'"`
-- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:105)
+- Shown: `"kernel/sysproc.c:107: error: expression expected before 'return'"`
+- Hint (kernel, general): The kernel did not build. The compiler names the file and the line. Read its words below, and look at that line. (goes to kernel/sysproc.c:107)
 
 ### no test of MAXVA
 
@@ -728,8 +831,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -751,8 +855,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -773,8 +878,9 @@
 +     myproc()->pagetable;
 +   pte_t *pte = walk(pt, va, 0);
 +   if((*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -795,8 +901,9 @@
 +     myproc()->pagetable;
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -804,7 +911,7 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
 ### no test of U
@@ -818,7 +925,8 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_W) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -826,8 +934,8 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard 0\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. `guard 0`: the guard page has V and W, but no U, so the program may not use it (lesson 8.3). Give back -1 when the entry has no U. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard 0\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `guard 0`: the guard page has V and W, but no U, so the program may not use it (lesson 8.3). Give back -1 when the entry has no U. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### no test of W
 
@@ -848,8 +956,31 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
+
+### W asked for, also of a watched page
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++   pagetable_t pt =
++     myproc()->pagetable;
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 ||
++      (*pte & PTE_V) == 0)
++   if((*pte & PTE_U) == 0 ||
++      (*pte & PTE_W) == 0)
++   *pte = (*pte & ~PTE_W) |
++          PTE_WATCH;
+-   // Take W away from the page
+-   // of va here.
+-   return -1;
+```
+
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `again -1`: the second `watch(p)` did not find the mark. The page has no W now, so only `PTE_WATCH` says that it is watched. Set the bit with `|`, as you take W away: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. And give back -1 only when the page has neither W nor `PTE_WATCH`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### 0 for a page that it may not write
 
@@ -864,8 +995,10 @@
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
 +     return 0;
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++     return 0;
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +     return 0;
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
@@ -874,8 +1007,8 @@
 -   return -1;
 ```
 
-- Shown: `"none 0\nguard 0\nhigh 0\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. `none 0`: there is no page at 0x40000000, so `watch` should give back -1. Give back -1 when `walk()` gives back 0, or when the entry has no V. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none 0\nguard 0\nhigh 0\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `none 0`: there is no page at 0x40000000, so `watch` should give back -1. Give back -1 when `walk()` gives back 0, or when the entry has no V. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### W kept: only the mark
 
@@ -888,16 +1021,17 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = *pte | PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nafter\n"`
-- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nafter\n"`
+- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### W taken away, no mark
 
@@ -910,16 +1044,17 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = *pte & ~PTE_W;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
-- Hint (require, general): Almost. Output is right: the page has no W now. But its entry is not marked, so the next step cannot tell it from a page that the program may not write. Set `PTE_WATCH` too, as you take W away. (goes to kernel/sysproc.c)
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `again -1`: the second `watch(p)` did not find the mark. The page has no W now, so only `PTE_WATCH` says that it is watched. Set the bit with `|`, as you take W away: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. And give back -1 only when the page has neither W nor `PTE_WATCH`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### & PTE_W in place of & ~PTE_W
 
@@ -932,16 +1067,63 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & PTE_W) | PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nusertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000000120 stval=0x0000000000006064\npanic: uvmunmap: not mapped\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nusertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\npanic: uvmunmap: not mapped\n"`
 - Hint (panic): The kernel stopped with a panic. After `watch(p)`, the program could not even read its page: `usertrap()` shows `scause` 0xd, a load. Then xv6 panicked as it freed the page. The entry lost its V or its page’s address. Take only W away: `*pte & ~PTE_W` keeps every other bit, and `| PTE_WATCH` adds the mark.
+
+### &= ~PTE_W | PTE_WATCH: no mark
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++   pagetable_t pt =
++     myproc()->pagetable;
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 ||
++      (*pte & PTE_V) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
++   *pte &= ~PTE_W | PTE_WATCH;
+-   // Take W away from the page
+-   // of va here.
+-   return -1;
+```
+
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `again -1`: the second `watch(p)` did not find the mark. The page has no W now, so only `PTE_WATCH` says that it is watched. Set the bit with `|`, as you take W away: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. And give back -1 only when the page has neither W nor `PTE_WATCH`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
+
+### &= ~(PTE_W | PTE_WATCH)
+
+`kernel/sysproc.c`:
+
+```diff
++   if(va >= MAXVA)
++   pagetable_t pt =
++     myproc()->pagetable;
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 ||
++      (*pte & PTE_V) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
++   *pte &= ~(PTE_W | PTE_WATCH);
+-   // Take W away from the page
+-   // of va here.
+-   return -1;
+```
+
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `again -1`: the second `watch(p)` did not find the mark. The page has no W now, so only `PTE_WATCH` says that it is watched. Set the bit with `|`, as you take W away: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. And give back -1 only when the page has neither W nor `PTE_WATCH`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### the mark in place of the entry
 
@@ -954,15 +1136,16 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nusertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000000120 stval=0x0000000000006064\npanic: uvmunmap: not mapped\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nusertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\npanic: uvmunmap: not mapped\n"`
 - Hint (panic): The kernel stopped with a panic. After `watch(p)`, the program could not even read its page: `usertrap()` shows `scause` 0xd, a load. Then xv6 panicked as it freed the page. The entry lost its V or its page’s address. Take only W away: `*pte & ~PTE_W` keeps every other bit, and `| PTE_WATCH` adds the mark.
 
 ### V taken away in place of W
@@ -976,15 +1159,16 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_V) | PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nusertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000000120 stval=0x0000000000006064\npanic: uvmunmap: not mapped\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain -1\nusertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\npanic: uvmunmap: not mapped\n"`
 - Hint (panic): The kernel stopped with a panic. After `watch(p)`, the program could not even read its page: `usertrap()` shows `scause` 0xd, a load. Then xv6 panicked as it freed the page. The entry lost its V or its page’s address. Take only W away: `*pte & ~PTE_W` keeps every other bit, and `| PTE_WATCH` adds the mark.
 
 ### the entry changed in a copy
@@ -998,8 +1182,9 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   pte_t e = *pte;
 +   e = (e & ~PTE_W) | PTE_WATCH;
 -   // Take W away from the page
@@ -1007,8 +1192,8 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nafter\n"`
-- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nafter\n"`
+- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### walk() that makes missing levels
 
@@ -1021,8 +1206,9 @@
 +   pte_t *pte = walk(pt, va, 1);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
@@ -1030,7 +1216,7 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
 - PASS: Done. The page of `p` has no W now, and its entry is marked. Its write traps, and the next step catches it.
 
 ### with walkaddr(), and no entry to change
@@ -1044,8 +1230,8 @@
 -   return -1;
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nafter\n"`
-- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nafter\n"`
+- Hint (run): Not right yet. `after` shows: the write to `p[100]` went through, so the page still has W. Take W away in the entry itself, through the address that `walk()` gave: `*pte = (*pte & ~PTE_W) | PTE_WATCH;`. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ### 0 given back at the end
 
@@ -1058,16 +1244,17 @@
 +   pte_t *pte = walk(pt, va, 0);
 +   if(pte == 0 ||
 +      (*pte & PTE_V) == 0)
-+   if((*pte & PTE_U) == 0 ||
-+      (*pte & PTE_W) == 0)
++   if((*pte & PTE_U) == 0)
++   if((*pte & PTE_W) == 0 &&
++      (*pte & PTE_WATCH) == 0)
 +   *pte = (*pte & ~PTE_W) |
 +          PTE_WATCH;
 -   // Take W away from the page
 -   // of va here.
 ```
 
-- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. `watch -1`, though the write to `p` was stopped: `sys_watch` took W away, but then gave back -1. Give back 0 when it has watched the page. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000140 stval=0x0000000000006064"]
+- Shown: `"none -1\nguard -1\nhigh -1\nwatch -1\nagain -1\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. `watch -1`, though the write to `p` was stopped: `sys_watch` took W away, but then gave back -1. Give back 0 when it has watched the page. [expects "none -1\nguard -1\nhigh -1\nwatch 0\nagain 0\nread 0\nusertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x0000000000000160 stval=0x0000000000006064"]
 
 ## Step 2: Catch the write, and let it run
 
@@ -1119,7 +1306,7 @@
 ```
 
 - Shown: `"usertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x00000000000000fc stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: the trap did not reach your code. In `usertrap()`, add an `else if` for `r_scause() == 15`, before the last `else`, and look up the address that the write went to, `r_stval()`. That is not `r_sepc()`, the address of the store instruction. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
+- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
 
 ### kernel/trap.c: line 39 deleted
 
@@ -1163,7 +1350,7 @@
 ```
 
 - Shown: `"usertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x00000000000000fc stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: the trap did not reach your code. In `usertrap()`, add an `else if` for `r_scause() == 15`, before the last `else`, and look up the address that the write went to, `r_stval()`. That is not `r_sepc()`, the address of the store instruction. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
+- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
 
 ### kernel/trap.c: line 42 deleted
 
@@ -1626,7 +1813,7 @@
 ```
 
 - Shown: `"usertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x00000000000000fc stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: the trap did not reach your code. In `usertrap()`, add an `else if` for `r_scause() == 15`, before the last `else`, and look up the address that the write went to, `r_stval()`. That is not `r_sepc()`, the address of the store instruction. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
+- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
 
 ### kernel/trap.c: lines 42 and 43 swapped
 
@@ -1787,6 +1974,60 @@
 
 - Shown: `"watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1\n"`
 - PASS: Done. The kernel caught the write, gave the page its W back, and the store ran again. Other faults still end a process.
+
+### the mark tested with != 1
+
+`kernel/trap.c`:
+
+```diff
++ // A write to a watched page: say
++ // so, and give the page its W back.
++ watched(pagetable_t pt, uint64 va)
++   if(va >= MAXVA)
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 || (*pte & PTE_WATCH) != 1)
++   printf("watch: pid %d wrote at offset %d\n",
++          myproc()->pid, (int)(va % PGSIZE));
++   *pte = (*pte & ~PTE_WATCH) | PTE_W;
++   return 1;
++   } else if(r_scause() == 15 &&
++             watched(p->pagetable, r_stval())){
++     // no epc += 4: the write runs again.
+```
+
+- Shown: `"usertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x00000000000000fc stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
+
+### step 1 sets no mark (&= ~PTE_W | PTE_WATCH)
+
+`kernel/sysproc.c`:
+
+```diff
++   *pte &= ~PTE_W | PTE_WATCH;
+-   *pte = (*pte & ~PTE_W) |
+-          PTE_WATCH;
+```
+
+`kernel/trap.c`:
+
+```diff
++ // A write to a watched page: say
++ // so, and give the page its W back.
++ watched(pagetable_t pt, uint64 va)
++   if(va >= MAXVA)
++   pte_t *pte = walk(pt, va, 0);
++   if(pte == 0 || (*pte & PTE_WATCH) == 0)
++   printf("watch: pid %d wrote at offset %d\n",
++          myproc()->pid, (int)(va % PGSIZE));
++   *pte = (*pte & ~PTE_WATCH) | PTE_W;
++   return 1;
++   } else if(r_scause() == 15 &&
++             watched(p->pagetable, r_stval())){
++     // no epc += 4: the write runs again.
+```
+
+- Shown: `"usertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x00000000000000fc stval=0x0000000000006064\n"`
+- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
 
 ### epc += 4, as for a system call
 
@@ -2084,7 +2325,7 @@
 ```
 
 - Shown: `"usertrap(): unexpected scause 0x000000000000000f pid=3\n            sepc=0x00000000000000fc stval=0x0000000000006064\n"`
-- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: the trap did not reach your code. In `usertrap()`, add an `else if` for `r_scause() == 15`, before the last `else`, and look up the address that the write went to, `r_stval()`. That is not `r_sepc()`, the address of the store instruction. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
+- Hint (run): Not right yet. xv6 still ends `watch2` at its first write to `p`: your code did not take it for a watched write. Look at each part: the test of `scause` 15; the address, `r_stval()`, not `r_sepc()`, the address of the store instruction; the test of `PTE_WATCH` in the entry; and in `sys_watch`, from step 1, the line that sets `PTE_WATCH` with `|`. [expects "watch: pid 3 wrote at offset 100\nbytes 97 98\nusertrap(): unexpected scause 0x000000000000000f pid=4\n            sepc=0x0000000000000070 stval=0x0000000040000000\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=5\n            sepc=0x0000000000000070 stval=0x0000000000004fff\nstatus -1\nusertrap(): unexpected scause 0x000000000000000f pid=6\n            sepc=0x0000000000000070 stval=0x0000004000000000\nstatus -1"]
 
 ### no pid
 
@@ -2372,7 +2613,7 @@
 ### the files that the step begins with
 
 - Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 5\nend\n"`
-- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of RAM, so the missing W does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
+- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of that page, which has W, so the missing W in the program’s entry does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
 
 ### the answer
 
@@ -2400,7 +2641,7 @@
 ```
 
 - Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 5\nend\n"`
-- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of RAM, so the missing W does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
+- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of that page, which has W, so the missing W in the program’s entry does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
 
 ### kernel/vm.c: line 362 twice
 
@@ -2471,6 +2712,23 @@
 - Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend\n"`
 - Hint (run): Not right yet. The `read()` into `p + 10` was caught at offset 0. Give your function `dstva`, the address where `copyout()` writes in this page, not `va0`, the page’s start. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
 
+### the call with the page's start
+
+`kernel/vm.c`:
+
+```diff
++     watched(pagetable, PGROUNDDOWN(dstva));
+```
+
+`kernel/defs.h`:
+
+```diff
++ int             watched(pagetable_t, uint64);
+```
+
+- Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend\n"`
+- Hint (run): Not right yet. The `read()` into `p + 10` was caught at offset 0. Give your function `dstva`, the address where `copyout()` writes in this page, not `va0`, the page’s start. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
+
 ### the call after memmove
 
 `kernel/vm.c`:
@@ -2503,7 +2761,7 @@
 ```
 
 - Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 5\nend\n"`
-- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of RAM, so the missing W does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
+- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of that page, which has W, so the missing W in the program’s entry does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
 
 ### no declaration
 
@@ -2581,10 +2839,10 @@
 ```
 
 - Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 5\nend\n"`
-- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of RAM, so the missing W does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
+- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of that page, which has W, so the missing W in the program’s entry does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
 
 ### nothing new
 
 - Shown: `"watch: pid 3 wrote at offset 0\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 5\nend\n"`
-- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of RAM, so the missing W does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
+- Hint (run): Not right yet. The `read()` into `p + 10` was not caught, and then the store to `p[0]` was, at offset 0. `copyout()` writes through the kernel’s own map of that page, which has W, so the missing W in the program’s entry does not stop it. In the loop of `copyout()`, call your function from step 2 with `pagetable` and `dstva`. [expects "watch: pid 3 wrote at offset 10\nread xv6\nwatch: pid 3 wrote at offset 1\nwatch: pid 3 wrote at offset 0\nwatch: pid 3 wrote at offset 5\nend"]
 
