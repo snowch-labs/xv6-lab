@@ -142,7 +142,7 @@
 ```
 
 - Shown: `"user/echod.c:6: error: expression expected before '<eof>'"`
-- Hint (program): The program echod did not build. `echod` did not build: the error is in your `user/echod.c`, at the line whose number the words below give. The page builds the program `echod` from that file.
+- Hint (program): The program echod did not build. `echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.
 
 ### user/echod.c: line 16 deleted
 
@@ -349,7 +349,7 @@
 ```
 
 - Shown: `"user/echod.c:6: error: expression expected before '<eof>'"`
-- Hint (program): The program echod did not build. `echod` did not build: the error is in your `user/echod.c`, at the line whose number the words below give. The page builds the program `echod` from that file.
+- Hint (program): The program echod did not build. `echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.
 
 ### user/echod.c: line 10 twice
 
@@ -399,7 +399,7 @@
 ```
 
 - Shown: `"user/echod.c:6: error: expression expected before '<eof>'"`
-- Hint (program): The program echod did not build. `echod` did not build: the error is in your `user/echod.c`, at the line whose number the words below give. The page builds the program `echod` from that file.
+- Hint (program): The program echod did not build. `echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.
 
 ### user/echod.c: line 13 twice
 
@@ -499,7 +499,7 @@
 ```
 
 - Shown: `"user/echod.c:6: error: expression expected before '<eof>'"`
-- Hint (program): The program echod did not build. `echod` did not build: the error is in your `user/echod.c`, at the line whose number the words below give. The page builds the program `echod` from that file.
+- Hint (program): The program echod did not build. `echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.
 
 ### user/echod.c: line 17 twice
 
@@ -1200,7 +1200,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"hello\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"hello\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"hello\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"hello\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"hello\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"h…"`
-- Hint (run): Not right yet. The answer went to another port of the host than 5000, where no program waits for it. In this step the host’s program waits on port 5000: `send(2000, 5000, buf, n)`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\""]
+- Hint (run): Not right yet. The answer went to the host’s echo service, port 7. The echo service answered back with the same bytes, `echod` answered that, and so on, for as long as the host listened. In this step the host’s program waits on port 5000: `send(2000, 5000, buf, n)`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\""]
 
 ### the ports the other way round
 
@@ -1274,7 +1274,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n"`
-- PASS: Done. `echod` answers each datagram with the same bytes, while the shell goes on.
+- Hint (require, general): Almost. Output is right, but `echod` prints as it works. It runs in the background, and what it prints lands in the middle of other commands’ output. Take out the `printf` after `recv()`. (goes to user/echod.c)
 
 ### a printf as it starts
 
@@ -1372,6 +1372,104 @@
 - Shown: `"user/user/echod.c:23: error: too few arguments to function"`
 - Hint (program): The program echod did not build. `echod` calls `bind`, `send` or `recv` with another number of arguments than `user/user.h` gives it: `bind(port)`, `send(sport, dport, buf, n)` and `recv(port, buf, n)`.
 
+### a loop of two turns
+
+`user/echod.c`:
+
+```diff
++   char buf[64];
++   if(bind(2000) < 0){
++     printf("echod: no port\n");
++     exit(1);
++   }
++   for(int i = 0; i < 2; i++){
++     // one datagram, of n bytes
++     int n = recv(2000, buf,
++                  sizeof(buf));
++     if(n < 0)
++       break;
++     // the same n bytes, back
++     send(2000, 5000, buf, n);
++   }
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n"`
+- Hint (require, general): Almost. Output is right, but `echod` answers only as many datagrams as its lines or its loop count. Take and answer them in a loop that never ends, `for(;;)`, so that it answers every one that comes. (goes to user/echod.c)
+
+### while(1)
+
+`user/echod.c`:
+
+```diff
++   char buf[64];
++   if(bind(2000) < 0){
++     printf("echod: no port\n");
++     exit(1);
++   }
++   while(1){
++     // one datagram, of n bytes
++     int n = recv(2000, buf,
++                  sizeof(buf));
++     if(n < 0)
++       break;
++     // the same n bytes, back
++     send(2000, 5000, buf, n);
++   }
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n"`
+- PASS: Done. `echod` answers each datagram with the same bytes, while the shell goes on.
+
+### the port in a variable, and the whole buffer sent
+
+`user/echod.c`:
+
+```diff
++   char buf[64];
++   int port = 2000;
++   if(bind(port) < 0){
++     printf("echod: no port\n");
++     exit(1);
++   }
++   for(;;){
++     // one datagram, of n bytes
++     int n = recv(2000, buf,
++                  sizeof(buf));
++     if(n < 0)
++       break;
++     // the same n bytes, back
++     send(port, 5000, buf, sizeof(buf));
++   }
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 0x68656c6c6f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 0x68696c6c6f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n"`
+- Hint (run): Not right yet. The answer is not `hello`, all 5 bytes of it, and nothing more. `recv(2000, buf, sizeof(buf))` takes up to 64 bytes of a datagram, and gives back how many it took, n. Send back those n bytes: `send(2000, 5000, buf, n)`. [expects "host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\""]
+
+### the last } missing
+
+`user/echod.c`:
+
+```diff
++   char buf[64];
++   if(bind(2000) < 0){
++     printf("echod: no port\n");
++     exit(1);
++   }
++   for(;;){
++     // one datagram, of n bytes
++     int n = recv(2000, buf,
++                  sizeof(buf));
++     if(n < 0)
++       break;
++     // the same n bytes, back
++     send(2000, 5000, buf, n);
++   }
+- }
+```
+
+- Shown: `"user/echod.c:6: error: expression expected before '<eof>'"`
+- Hint (program): The program echod did not build. `echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.
+
 ### a syntax error
 
 `user/echod.c`:
@@ -1425,7 +1523,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: line 121 deleted
@@ -1473,7 +1571,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 0\n"`
+- Shown: `"2 bytes from port 0\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 0\n2 from 0\n"`
 - Hint (run): Not right yet. `who` got port 0: either nothing was copied to `from`, which `who` set to 0, or the port that was copied is not this datagram’s. `udp_rx()` keeps each datagram’s port, `d->sport = ntohs(udp->sport);`, and `sys_recv()` reads `from` with `argaddr(3, &from)` and copies `d->sport` of the datagram that it takes, before `pt->r += 1`. [expects "2 bytes from port 7"]
 
 ### kernel/net.c: line 270 deleted
@@ -1521,7 +1619,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"-1 bytes from port 0\n"`
+- Shown: `"-1 bytes from port 0\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n-1 from 0\n-1 from 0\n"`
 - Hint (run): Not right yet. `recv()` gave back -1: a `copyout()` failed. Is `from` read with `argaddr(3, &from)` before the copy? Without it, `from` holds whatever was there, which is no address of the program’s, and `copyout()` fails there. [expects "2 bytes from port 7"]
 
 ### kernel/net.c: line 299 deleted
@@ -1545,7 +1643,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: line 300 deleted
@@ -1669,7 +1767,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: line 270 twice
@@ -1721,7 +1819,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: line 299 twice
@@ -1747,7 +1845,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: line 300 twice
@@ -1850,7 +1948,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: lines 175 and 176 swapped
@@ -1875,7 +1973,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: lines 275 and 276 swapped
@@ -1900,7 +1998,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"-1 bytes from port 0\n"`
+- Shown: `"-1 bytes from port 0\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n-1 from 0\n-1 from 0\n"`
 - Hint (run): Not right yet. `recv()` gave back -1: a `copyout()` failed. Is `from` read with `argaddr(3, &from)` before the copy? Without it, `from` holds whatever was there, which is no address of the program’s, and `copyout()` fails there. [expects "2 bytes from port 7"]
 
 ### kernel/net.c: lines 299 and 300 swapped
@@ -1925,7 +2023,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 7\n"`
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
 - PASS: Done. `recv()` now says which port each datagram came from.
 
 ### kernel/net.c: lines 300 and 301 swapped
@@ -2025,7 +2123,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 1792\n"`
+- Shown: `"2 bytes from port 1792\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 34835\n2 from 28695\n"`
 - Hint (run): Not right yet. `who` got 1792, which is 0x0700: the bytes of 7 the other way round. The header holds the port in the network’s byte order, the high byte first. Turn it with `ntohs()`: `d->sport = ntohs(udp->sport);`. [expects "2 bytes from port 7"]
 
 ### the destination port kept
@@ -2050,7 +2148,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 2003\n"`
+- Shown: `"2 bytes from port 2003\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 2001\n2 from 2001\n"`
 - Hint (run): Not right yet. `who` got 2003, its own port: the datagram’s destination port, `dport`. The sender’s port is `sport`: `d->sport = ntohs(udp->sport);`. [expects "2 bytes from port 7"]
 
 ### the port never kept
@@ -2074,7 +2172,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 0\n"`
+- Shown: `"2 bytes from port 0\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 0\n2 from 0\n"`
 - Hint (run): Not right yet. `who` got port 0: either nothing was copied to `from`, which `who` set to 0, or the port that was copied is not this datagram’s. `udp_rx()` keeps each datagram’s port, `d->sport = ntohs(udp->sport);`, and `sys_recv()` reads `from` with `argaddr(3, &from)` and copies `d->sport` of the datagram that it takes, before `pt->r += 1`. [expects "2 bytes from port 7"]
 
 ### no copyout() of the port
@@ -2095,7 +2193,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 0\n"`
+- Shown: `"2 bytes from port 0\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 0\n2 from 0\n"`
 - Hint (run): Not right yet. `who` got port 0: either nothing was copied to `from`, which `who` set to 0, or the port that was copied is not this datagram’s. `udp_rx()` keeps each datagram’s port, `d->sport = ntohs(udp->sport);`, and `sys_recv()` reads `from` with `argaddr(3, &from)` and copies `d->sport` of the datagram that it takes, before `pt->r += 1`. [expects "2 bytes from port 7"]
 
 ### the port written as if from were the kernel's
@@ -2142,7 +2240,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 1768423431\n"`
+- Shown: `"2 bytes from port 1768423431\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 6361992\n2 from 1650595696\n"`
 - Hint (run): Not right yet. `who` got a large number. Were more bytes copied than `sport` has? Give `struct dgram` an `int sport`, and copy `sizeof(d->sport)` bytes of it. [expects "2 bytes from port 7"]
 
 ### the port of the next datagram copied
@@ -2168,7 +2266,7 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"2 bytes from port 0\n"`
+- Shown: `"2 bytes from port 0\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 6000\n2 from 0\n"`
 - Hint (run): Not right yet. `who` got port 0: either nothing was copied to `from`, which `who` set to 0, or the port that was copied is not this datagram’s. `udp_rx()` keeps each datagram’s port, `d->sport = ntohs(udp->sport);`, and `sys_recv()` reads `from` with `argaddr(3, &from)` and copies `d->sport` of the datagram that it takes, before `pt->r += 1`. [expects "2 bytes from port 7"]
 
 ### n set to the copy's result
@@ -2194,8 +2292,82 @@
 - int recv(int, char*, int);
 ```
 
-- Shown: `"4 bytes from port 7\n"`
+- Shown: `"4 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n4 from 5000\n4 from 6000\n"`
 - Hint (run): Not right yet. `who` should get the 2 bytes of `hi`, as before: `recv()` gives back how many bytes of data it copied. Copy the port to `from` besides, and keep n as it was. [expects "2 bytes from port 7"]
+
+### the port kept per port, not per datagram
+
+`kernel/net.c`:
+
+```diff
++   int sport;
++   pt->sport = ntohs(udp->sport);
++   uint64 buf, from;
++   argaddr(3, &from);
++   // the sender's port, to *from
++   if(copyout(p->pagetable, from,
++              (char *)&pt->sport,
++              sizeof(pt->sport)) < 0)
+```
+
+`user/user.h`:
+
+```diff
++ int recv(int, char*, int, int*);
+- int recv(int, char*, int);
+```
+
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 6000\n2 from 6000\n"`
+- Hint (run): Not right yet. `keep` got the same port for both datagrams, though they came from 5000 and 6000. The port is kept in one place for the whole port, not with each datagram, so the second overwrote the first while both waited. Keep it in the datagram’s place in the queue: an `int sport` in `struct dgram`, set as `d->sport` in `udp_rx()`. [expects "1 from 5000\n2 from 6000"]
+
+### the address of d copied
+
+`kernel/net.c`:
+
+```diff
++   int sport;            // the sender's port
++   d->sport = ntohs(udp->sport);
++   uint64 buf, from;
++   argaddr(3, &from);
++   // the sender's port, to *from
++   if(copyout(p->pagetable, from,
++              (char *)&d,
++              sizeof(d->sport)) < 0)
+```
+
+`user/user.h`:
+
+```diff
++ int recv(int, char*, int, int*);
+- int recv(int, char*, int);
+```
+
+- Shown: `"2 bytes from port -2147167668\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from -2147167368\n2 from -2147167296\n"`
+- Hint (run): Not right yet. `who` got a negative number: the bytes copied to `from` are not a port. Copy from the field itself, `(char *)&d->sport`, the address of `sport` in the datagram’s place, `sizeof(d->sport)` bytes. [expects "2 bytes from port 7"]
+
+### the port turned in sys_recv(), not in udp_rx()
+
+`kernel/net.c`:
+
+```diff
++   int sport;            // the sender's port
++   d->sport = udp->sport;
++   uint64 buf, from;
++   argaddr(3, &from);
++   int s = ntohs(d->sport);
++   if(copyout(p->pagetable, from,
++              (char *)&s, sizeof(s)) < 0)
+```
+
+`user/user.h`:
+
+```diff
++ int recv(int, char*, int, int*);
+- int recv(int, char*, int);
+```
+
+- Shown: `"2 bytes from port 7\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"a\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2001 \"bb\"\n1 from 5000\n2 from 6000\n"`
+- PASS: Done. `recv()` now says which port each datagram came from.
 
 ### user.h not changed
 
@@ -2228,9 +2400,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2249,9 +2421,9 @@
 `user/echod.c`:
 
 ```diff
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2271,8 +2443,8 @@
 
 ```diff
 +   int from;  // the sender's port
-+     // never answer an echo service:
-+     // it would answer back, for ever
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2292,8 +2464,8 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2313,8 +2485,8 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
++       sizeof(buf), &from);
++     // not an echo service: it
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2334,9 +2506,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +       continue;
 +     // the same n bytes, back to
 +     // the port they came from
@@ -2355,9 +2527,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +     // the same n bytes, back to
 +     // the port they came from
@@ -2376,9 +2548,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the port they came from
@@ -2397,9 +2569,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2418,9 +2590,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2440,9 +2612,9 @@
 ```diff
 +   int from;  // the sender's port
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2462,10 +2634,10 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2485,10 +2657,10 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2508,10 +2680,10 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2531,9 +2703,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +     if(from == 7)
 +       continue;
@@ -2554,9 +2726,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +       continue;
@@ -2577,9 +2749,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2600,9 +2772,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2623,9 +2795,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2646,9 +2818,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2668,9 +2840,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // it would answer back, for ever
-+     // never answer an echo service:
++       sizeof(buf), &from);
++     // would answer back for ever
++     // not an echo service: it
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2690,10 +2862,10 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
++       sizeof(buf), &from);
++     // not an echo service: it
 +     if(from == 7)
-+     // it would answer back, for ever
++     // would answer back for ever
 +       continue;
 +     // the same n bytes, back to
 +     // the port they came from
@@ -2712,9 +2884,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +       continue;
 +     if(from == 7)
 +     // the same n bytes, back to
@@ -2734,9 +2906,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +     // the same n bytes, back to
 +       continue;
@@ -2756,9 +2928,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the port they came from
@@ -2778,9 +2950,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2800,9 +2972,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2822,8 +2994,8 @@
 
 ```diff
 +   int from;  // the sender's port
-+     // never answer an echo service:
-+     // it would answer back, for ever
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2842,9 +3014,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2862,9 +3034,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     // the same n bytes, back to
 +     // the port they came from
 +     send(2000, from, buf, n);
@@ -2882,9 +3054,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +     // the same n bytes, back to
 +     // the port they came from
@@ -2903,9 +3075,9 @@
 
 ```diff
 +   int from;  // the sender's port
-+                  sizeof(buf), &from);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
 +     // the same n bytes, back to
 +     // the port they came from
 +     send(2000, from, buf, n);
@@ -2919,6 +3091,76 @@
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:6000 \"hi\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"loop\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"loop\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:7 \"loop\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop…"`
 - Hint (run): Not right yet. `echod` answered the host’s echo service, port 7. The echo service answered back with the same bytes, `echod` answered that, and so on, for as long as the host listened. Do not answer a datagram from port 7: `if(from == 7) continue;`, before the `send()`. [expects "host: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop\""]
 
+### a loop of three turns
+
+`user/echod.c`:
+
+```diff
++   int from;  // the sender's port
++   for(int i = 0; i < 3; i++){
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
++     if(from == 7)
++       continue;
++     // the same n bytes, back to
++     // the port they came from
++     send(2000, from, buf, n);
+-   for(;;){
+-                  sizeof(buf));
+-     // the same n bytes, back
+-     send(2000, 5000, buf, n);
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:6000 \"hi\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"more\"\n"`
+- Hint (run): Not right yet. `echod` did not answer `more`, which came after the others: it stopped taking datagrams. Its loop must go on for ever, `for(;;)`, and skip a datagram from port 7 with `continue`. [expects "host: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"more\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"more\""]
+
+### a printf for each datagram
+
+`user/echod.c`:
+
+```diff
++   int from;  // the sender's port
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
++     if(from == 7)
++       continue;
++     // the same n bytes, back to
++     // the port they came from
++     send(2000, from, buf, n);
++     printf("echod: %d\n", from);
+-                  sizeof(buf));
+-     // the same n bytes, back
+-     send(2000, 5000, buf, n);
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:6000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:6000 \"hi\"\nhost: UDP 10.0.2.2:7 > 10.0.2.15:2000 \"loop\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"more\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"more\"\n"`
+- Hint (require, general): Almost. Output is right, but `echod` prints as it works. It runs in the background, and what it prints lands in the middle of other commands’ output. Take out the `printf` after `recv()`. (goes to user/echod.c)
+
+### the last } missing
+
+`user/echod.c`:
+
+```diff
++   int from;  // the sender's port
++       sizeof(buf), &from);
++     // not an echo service: it
++     // would answer back for ever
++     if(from == 7)
++       continue;
++     // the same n bytes, back to
++     // the port they came from
++     send(2000, from, buf, n);
+-                  sizeof(buf));
+-     // the same n bytes, back
+-     send(2000, 5000, buf, n);
+- }
+```
+
+- Shown: `"user/echod.c:6: error: expression expected before '<eof>'"`
+- Hint (program): The program echod did not build. `echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.
+
 ### recv() given 0 for from
 
 `user/echod.c`:
@@ -2926,8 +3168,8 @@
 ```diff
 +   int from;  // the sender's port
 +                  sizeof(buf), 0);
-+     // never answer an echo service:
-+     // it would answer back, for ever
++     // not an echo service: it
++     // would answer back for ever
 +     if(from == 7)
 +       continue;
 +     // the same n bytes, back to
@@ -2945,7 +3187,7 @@
 
 ### the files that the step begins with
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-1\n-1\n-1\n-1\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-1\n-1\n-1\n-1\n-1\n"`
 - Hint (run): Not right yet. `drops 2001` gave back -1, though `hold` bound port 2001. Write the body of `sys_drops()`: find the port’s entry with `findport(port)`, and give back its `drops`; -1 only when there is none. [expects "2"]
 
 ### the answer
@@ -2963,7 +3205,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n0\n"`
 - PASS: Done. The kernel counts what each port lost, and a program can ask: a datagram that finds its queue full is no longer lost without a trace.
 
 ### kernel/net.c: line 129 deleted
@@ -2997,7 +3239,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n0\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n0\n0\n0\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` gave back 0: no drop was counted. In `udp_rx()`, in the test of a full queue, add 1 to `pt->drops` before `return`. [expects "2"]
 
 ### kernel/net.c: line 238 deleted
@@ -3014,7 +3256,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n2\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n2\n"`
 - Hint (run): Not right yet. `again` should show 0: binding port 2001 again starts its queue afresh, and its count too. In `sys_bind()`, set `pt->drops` to 0 with `pt->r` and `pt->w`. [expects "0"]
 
 ### kernel/net.c: line 323 deleted
@@ -3065,7 +3307,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\nscause 0x000000000000000d\nsepc=0x000000008000939c stval=0x000000000000012c\npanic: kernel…"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\nscause 0x000000000000000d\nsepc=0x000000008000939c stval=0x000000000000012c\npanic: kern…"`
 - Hint (panic): The kernel stopped with a panic, at line 325 of `kernel/net.c`. The kernel stopped in `sys_drops()` for port 2002, which no program bound: `findport()` gave back 0, and the code read a field at an address near 0. Test `pt == 0` first, and give back -1 then. (goes to kernel/net.c:325)
 
 ### kernel/net.c: line 326 deleted
@@ -3082,7 +3324,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-2147317368\n-2147317368\n-1\npanic: sched locks\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-2147317368\n-2147317368\n-2147317368\n-1\npanic: sched locks\n"`
 - Hint (run): Not right yet. `drops 2001` should give back 2: the queue holds 4 of the 6 datagrams. Add 1 to `pt->drops` once for each datagram that finds the queue full, and give back `pt->drops` for a port that a program bound. [expects "2"]
 
 ### kernel/net.c: line 129 twice
@@ -3120,7 +3362,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n4\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n4\n4\n0\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` gave back 4: the datagrams that went into the queue were counted. Count those that find the queue full, in its test in `udp_rx()`. [expects "2"]
 
 ### kernel/net.c: line 238 twice
@@ -3139,7 +3381,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n0\n"`
 - PASS: Done. The kernel counts what each port lost, and a program can ask: a datagram that finds its queue full is no longer lost without a trace.
 
 ### kernel/net.c: line 323 twice
@@ -3158,7 +3400,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-2147317368\n-2147317368\n-1\n-2147317368\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-2147317368\n-2147317368\n-2147317368\n-1\n-2147317368\n"`
 - Hint (run): Not right yet. `drops 2001` should give back 2: the queue holds 4 of the 6 datagrams. Add 1 to `pt->drops` once for each datagram that finds the queue full, and give back `pt->drops` for a port that a program bound. [expects "2"]
 
 ### kernel/net.c: line 324 twice
@@ -3215,7 +3457,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\nscause 0x000000000000000d\nsepc=0x00000000800093b0 stval=0x000000000000012c\npanic: kernel…"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\nscause 0x000000000000000d\nsepc=0x00000000800093b0 stval=0x000000000000012c\npanic: kern…"`
 - Hint (panic): The kernel stopped with a panic, at line 327 of `kernel/net.c`. The kernel stopped in `sys_drops()` for port 2002, which no program bound: `findport()` gave back 0, and the code read a field at an address near 0. Test `pt == 0` first, and give back -1 then. (goes to kernel/net.c:327)
 
 ### kernel/net.c: lines 170 and 171 swapped
@@ -3233,8 +3475,8 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n0\n"`
-- PASS: Done. The kernel counts what each port lost, and a program can ask: a datagram that finds its queue full is no longer lost without a trace.
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n0\n"`
+- Hint (require, general): Almost. Output is right, but `udp_rx()` counts the drop after `release(&netlock)`. Then `sys_drops()` or `sys_bind()` may use the port’s entry at the same moment, and a count can be lost. Add 1 to `pt->drops` before `release(&netlock)`, in the test of a full queue. (goes to kernel/net.c)
 
 ### kernel/net.c: lines 238 and 239 swapped
 
@@ -3251,7 +3493,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n0\n"`
 - PASS: Done. The kernel counts what each port lost, and a program can ask: a datagram that finds its queue full is no longer lost without a trace.
 
 ### kernel/net.c: lines 323 and 324 swapped
@@ -3323,7 +3565,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\nscause 0x000000000000000d\nsepc=0x00000000800093b0 stval=0x000000000000012c\npanic: kernel…"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\nscause 0x000000000000000d\nsepc=0x00000000800093b0 stval=0x000000000000012c\npanic: kern…"`
 - Hint (panic): The kernel stopped with a panic, at line 327 of `kernel/net.c`. The kernel stopped in `sys_drops()` for port 2002, which no program bound: `findport()` gave back 0, and the code read a field at an address near 0. Test `pt == 0` first, and give back -1 then. (goes to kernel/net.c:327)
 
 ### no count
@@ -3340,7 +3582,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n0\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n0\n0\n0\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` gave back 0: no drop was counted. In `udp_rx()`, in the test of a full queue, add 1 to `pt->drops` before `return`. [expects "2"]
 
 ### the count set to 1, not added
@@ -3358,7 +3600,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n1\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n1\n1\n0\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` should give back 2: the queue holds 4 of the 6 datagrams. Add 1 to `pt->drops` once for each datagram that finds the queue full, and give back `pt->drops` for a port that a program bound. [expects "2"]
 
 ### the count where no program bound the port
@@ -3394,7 +3636,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n6\n1\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n6\n6\n1\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` gave back 6: every datagram that came was counted. Count only those that find the queue full, in its test in `udp_rx()`. [expects "2"]
 
 ### the datagrams that went in counted
@@ -3412,8 +3654,45 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n4\n1\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n4\n4\n1\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` gave back 4: the datagrams that went into the queue were counted. Count those that find the queue full, in its test in `udp_rx()`. [expects "2"]
+
+### the count after release()
+
+`kernel/net.c`:
+
+```diff
++   int drops;            // datagrams that found it full
++     pt->drops += 1;
++   pt->drops = 0;
++   if(pt == 0)
++     n = -1;  // not bound
++   else
++     n = pt->drops;
+-   return -1;
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n0\n"`
+- Hint (require, general): Almost. Output is right, but `udp_rx()` counts the drop after `release(&netlock)`. Then `sys_drops()` or `sys_bind()` may use the port’s entry at the same moment, and a count can be lost. Add 1 to `pt->drops` before `release(&netlock)`, in the test of a full queue. (goes to kernel/net.c)
+
+### read and clear, no 0 in bind()
+
+`kernel/net.c`:
+
+```diff
++   int drops;            // datagrams that found it full
++     pt->drops += 1;
++   if(pt == 0)
++     n = -1;  // not bound
++   else
++     n = pt->drops;
++   if(pt)
++     pt->drops = 0;
+-   return -1;
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n0\n-1\n0\n"`
+- Hint (run): Not right yet. `drops 2001` gave back 0 the second time: `sys_drops()` sets the count to 0 as it reads it. The count is of the datagrams lost since the port was bound; only `sys_bind()` sets it to 0. [expects "2"]
 
 ### no 0 in bind()
 
@@ -3429,7 +3708,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n2\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n2\n"`
 - Hint (run): Not right yet. `again` should show 0: binding port 2001 again starts its queue afresh, and its count too. In `sys_bind()`, set `pt->drops` to 0 with `pt->r` and `pt->w`. [expects "0"]
 
 ### sys_drops() without netlock
@@ -3447,7 +3726,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\n0\n"`
 - Hint (require, general): Almost. Output is right, but `sys_drops()` reads the ports without `netlock`. `udp_rx()` may change a port’s entry at any moment, in the card’s interrupt, and `sys_bind()` may give it to another port. Take `netlock` around `findport()` and the read of `pt->drops`. (goes to kernel/net.c)
 
 ### sys_drops() without a test of pt
@@ -3462,7 +3741,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\nscause 0x000000000000000d\nsepc=0x0000000080009388 stval=0x000000000000012c\npanic: kernel…"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\nscause 0x000000000000000d\nsepc=0x0000000080009388 stval=0x000000000000012c\npanic: kern…"`
 - Hint (panic): The kernel stopped with a panic, at line 323 of `kernel/net.c`. The kernel stopped in `sys_drops()` for port 2002, which no program bound: `findport()` gave back 0, and the code read a field at an address near 0. Test `pt == 0` first, and give back -1 then. (goes to kernel/net.c:323)
 
 ### sys_drops() gives 0 for a port that no program bound
@@ -3480,7 +3759,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n0\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n0\n0\n"`
 - Hint (run): Not right yet. `drops 2002` gave back 0, but no program bound port 2002. Give back -1 when `findport()` gives back 0, so that a program can tell the two apart. [expects "-1"]
 
 ### sys_drops() returns -1 with netlock held
@@ -3497,7 +3776,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n-1\npanic: sched locks\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n2\n0\n-1\npanic: sched locks\n"`
 - Hint (panic): The kernel stopped with a panic. The kernel stopped: `netlock` was let go of when it was not held, or kept as the process went on. In `sys_drops()`, take it once, and let go of it once on each way out, also before `return -1`.
 
 ### sys_drops() takes netlock twice
@@ -3533,6 +3812,6 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n0\n0\n-1\n0\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n0\n0\n0\n-1\n0\n"`
 - Hint (run): Not right yet. `drops 2001` gave back 0: no drop was counted. In `udp_rx()`, in the test of a full queue, add 1 to `pt->drops` before `return`. [expects "2"]
 

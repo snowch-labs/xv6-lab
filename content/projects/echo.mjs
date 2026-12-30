@@ -14,8 +14,8 @@ ${body}`;
 
 // The learner's program, a new file: as given, and after each step.
 const ECHOD = c(`// echod: the echo service. It
-// answers each datagram that comes
-// to port 2000 with the same bytes.
+// answers each datagram to port
+// 2000 with the same bytes.
 int
 main(void)
 {
@@ -55,11 +55,11 @@ const RECV1 = `    int n = recv(2000, buf,
     send(2000, 5000, buf, n);
 `;
 const RECV2 = `    int n = recv(2000, buf,
-                 sizeof(buf), &from);
+      sizeof(buf), &from);
     if(n < 0)
       break;
-    // never answer an echo service:
-    // it would answer back, for ever
+    // not an echo service: it
+    // would answer back for ever
     if(from == 7)
       continue;
     // the same n bytes, back to
@@ -85,8 +85,26 @@ main(void)
   send(2003, 7, "hi", 2);
   int n = recv(2003, buf, 8,
                &from);
-  printf("%d bytes from port %d\\n",
-         n, from);
+  printf("%d bytes from port",
+         n);
+  printf(" %d\\n", from);
+  exit(0);
+}
+`);
+// Two datagrams from two ports wait in one queue before keep takes them.
+const KEEPER = c(`int
+main(void)
+{
+  char buf[8];
+  int from;
+  bind(2001);
+  sleep(30); // both come now
+  for(int i = 0; i < 2; i++){
+    int n = recv(2001, buf, 8,
+                 &from);
+    printf("%d from %d\\n",
+           n, from);
+  }
   exit(0);
 }
 `);
@@ -118,6 +136,7 @@ const PROGRAMS = {
   echod: {name: 'echod', source: '#include "user/echod.c"\n'},
   sleep: {name: 'sleep', source: SLEEP},
   who: {name: 'who', source: WHO},
+  keep: {name: 'keep', source: KEEPER},
   hold: {name: 'hold', source: HOLD},
   drops: {name: 'drops', source: DROPS},
   again: {name: 'again', source: AGAIN},
@@ -130,6 +149,8 @@ const ARP = 'host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply
 const IN = (from, data, port = 2000) => `host: UDP 10.0.2.2:${from} > 10.0.2.15:${port} "${data}"`;
 const OUT = (to, data) => `xv6: UDP 10.0.2.15:2000 > 10.0.2.2:${to} "${data}"`;
 const ASKED = (from, data) => `${IN(from, data)}\n${OUT(from, data)}`;
+// The line that Output shows for a step of the host's, before the frames on the wire.
+const HOST = (port, data) => `[host] ${said(port, data)}`;
 
 // The lines that the project gives ready-made (lab.start): Chapter 18's UDP and its calls, and a
 // system call drops(port), number 25, whose body gives back -1 until step 3.
@@ -198,14 +219,16 @@ sys_drops(void)
 }
 `;
 
-// Patterns for hints and checks. A function, from its name to its own `{`; its body, up to the `}`
-// that starts a line; and a function whose body lacks a pattern.
+// Patterns for hints and checks. A function, from its name to its own `{`, and its body, up to the
+// `}` that starts a line.
 const fn = name => String.raw`\n${name}\s*\([^)]*\)\s*\{`;
 const BODY = String.raw`(?:(?!\n\})[^])*`;
-const lacks = (name, pattern) => String.raw`${fn(name)}(?:(?!\n\})(?!${pattern})[^])*\n\}`;
-const LOOP = String.raw`\b(?:for|while)\s*\(`;
+// A loop with no end: for(;;) or while(1).
+const LOOP = String.raw`\bfor\s*\(\s*;\s*;\s*\)|\bwhile\s*\(\s*1\s*\)`;
+// No printf after the first recv(): in echod's loop.
+const QUIET = String.raw`^(?<![^])(?![^]*\brecv\s*\([^]*\bprintf\s*\()`;
 const BINDS = String.raw`\bbind\s*\(\s*2000\s*\)`;
-// A line that the host shows for an answer of xv6's: from port 2000, to the host's port 5000.
+// A line that the host shows for any UDP datagram that xv6 sent.
 const ANSWER = String.raw`xv6: UDP 10\.0\.2\.15:\d+ > 10\.0\.2\.2:\d+ `;
 
 export default {
@@ -220,7 +243,7 @@ export default {
   finished: {
     text: 'In the end `echod` answers each datagram from the port that it came from, and the kernel counts the datagrams that a port could not take:',
     table: {head: ['What happens', 'What Output shows'], rows: [
-      ['The host sends `hello` to port 2000, from its port 6000', '`xv6: UDP 10.0.2.15:2000 > 10.0.2.2:6000 "hello"`: `echod`\u2019s answer'],
+      ['The host sends `hi` to port 2000, from its port 6000', '`xv6: UDP 10.0.2.15:2000 > 10.0.2.2:6000 "hi"`: `echod`\u2019s answer'],
       ['The host\u2019s echo service, port 7, sends `loop`', 'No answer: two echo services would answer each other for ever'],
       ['Six datagrams come to a port whose program does not read', '`drops 2001` shows `2`: its queue held 4'],
     ]},
@@ -245,8 +268,8 @@ export default {
       ]},
       'The page builds your kernel and `echod`, and types this:',
       {code: '$ echod &\n$ sleep 5'},
-      'With `&` the shell starts `echod` and comes back at once, without waiting for it to end. `sleep 5` waits 5 ticks, so that `echod` has loaded and bound its port before anything comes to it. Then the host sends `hello` and `hi` to port 2000, from its port 5000. Output should show this, a line for each frame on the wire:',
-      {code: `host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\n${ASKED(5000, 'hello')}\n${ASKED(5000, 'hi')}`},
+      'With `&` the shell starts `echod` and comes back at once, without waiting for it to end. `sleep 5` waits 5 ticks, so that `echod` has loaded and bound its port before anything comes to it. Then the host sends `hello` and `hi` to port 2000, from its port 5000. Output should show this. Each `[host]` line says what the host did, and the lines under it are the frames on the wire, one line each:',
+      {code: `$ echod &\n$ sleep 5\n${HOST(2000, 'hello')}\n${ARP}${ASKED(5000, 'hello')}\n${HOST(2000, 'hi')}\n${ASKED(5000, 'hi')}`},
       'The host asks for xv6\u2019s hardware address first, with ARP, as in Chapter 17.',
       {strong: 'The C here:', text: '`for(;;){ ... }` is a loop with no test: it runs for ever, until a `break` leaves it, or the program ends.'},
     ],
@@ -258,18 +281,21 @@ export default {
     commands: ['echod &', 'sleep 5', udp(2000, 5000, 'hello'), udp(2000, 5000, 'hi')],
     expect: ['', '', `${ARP}${ASKED(5000, 'hello')}`, ASKED(5000, 'hi')],
     require: [
-      {file: 'user/echod.c', source: LOOP, text: 'Output is right, but `echod` answers only as many datagrams as it has lines for. Take and answer them in a loop, `for(;;)`, so that it answers every one that comes.'},
+      {file: 'user/echod.c', source: LOOP, text: 'Output is right, but `echod` answers only as many datagrams as its lines or its loop count. Take and answer them in a loop that never ends, `for(;;)`, so that it answers every one that comes.'},
+      {file: 'user/echod.c', source: QUIET, text: 'Output is right, but `echod` prints as it works. It runs in the background, and what it prints lands in the middle of other commands\u2019 output. Take out the `printf` after `recv()`.'},
     ],
     hints: [
       {stage: 'program', message: 'too few arguments|too many arguments', text: '`echod` calls `bind`, `send` or `recv` with another number of arguments than `user/user.h` gives it: `bind(port)`, `send(sport, dport, buf, n)` and `recv(port, buf, n)`.'},
+      {stage: 'program', message: '<eof>', text: '`echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.'},
       {stage: 'program', text: '`echod` did not build: the error is in your `user/echod.c`, at the line whose number the words below give. The page builds the program `echod` from that file.'},
       {stage: 'run', command: 'echod &', out: '\\S', text: '`echod` printed something. It runs in the background, and prints nothing: what it prints would land in the middle of other commands\u2019 output. Take out its `printf`s.'},
       {stage: 'run', command: 'sleep 5', out: '\\S', text: '`echod` printed something while `sleep 5` ran. It runs in the background, and prints nothing: what it prints would land in the middle of other commands\u2019 output. Take out its `printf`s.'},
-      {stage: 'run', command: said(2000, 'hello'), file: 'user/echod.c', source: String.raw`^(?<![^])(?![^]*${BINDS})`, text: 'No answer came: `echod` did not bind port 2000, so the kernel dropped `hello`, as lesson {udp-lost} showed. Call `bind(2000)` first, once.'},
+      {stage: 'run', command: said(2000, 'hello'), out: String.raw`^(?![^]*${ANSWER})`, file: 'user/echod.c', source: String.raw`^(?<![^])(?![^]*${BINDS})`, text: 'No answer came: `echod` did not bind port 2000, so the kernel dropped `hello`, as lesson {udp-lost} showed. Call `bind(2000)` first, once.'},
       {stage: 'run', command: said(2000, 'hello'), out: String.raw`^(?![^]*${ANSWER})`, file: 'user/echod.c', source: String.raw`^(?<![^])(?![^]*\brecv\s*\()`, text: 'No answer came: `echod` never takes a datagram. In a loop, take one with `recv(2000, buf, sizeof(buf))`, and send it back.'},
       {stage: 'run', command: said(2000, 'hello'), out: String.raw`^(?![^]*${ANSWER})`, text: 'No answer came to `hello`. `echod` should bind port 2000, take the datagram with `recv()`, and send its n bytes back with `send(2000, 5000, buf, n)`. Does it reach the `send()`? A program that ends, or faults, before it answers sends nothing.'},
       {stage: 'run', out: String.raw`xv6: UDP 10\.0\.2\.15:(?!2000 )\d+ `, text: 'The answer came from another port than 2000. `send()`\u2019s first argument is the port that it is sent from: send from 2000, the port that the host sent to, so that the host knows which service answered.'},
-      {stage: 'run', out: String.raw`xv6: UDP 10\.0\.2\.15:2000 > 10\.0\.2\.2:(?!5000 )\d+ `, text: 'The answer went to another port of the host than 5000, where no program waits for it. In this step the host\u2019s program waits on port 5000: `send(2000, 5000, buf, n)`.'},
+      {stage: 'run', out: String.raw`xv6: UDP 10\.0\.2\.15:2000 > 10\.0\.2\.2:7 `, text: 'The answer went to the host\u2019s echo service, port 7. The echo service answered back with the same bytes, `echod` answered that, and so on, for as long as the host listened. In this step the host\u2019s program waits on port 5000: `send(2000, 5000, buf, n)`.'},
+      {stage: 'run', out: String.raw`xv6: UDP 10\.0\.2\.15:2000 > 10\.0\.2\.2:(?!5000 |7 )\d+ `, text: 'The answer went to another port of the host than 5000, where no program waits for it. In this step the host\u2019s program waits on port 5000: `send(2000, 5000, buf, n)`.'},
       {stage: 'run', out: String.raw`xv6: UDP [^\n]*\nxv6: UDP `, text: 'Two datagrams went out for one that came. Send one answer for each datagram that `recv()` takes, with all its bytes.'},
       {stage: 'run', command: said(2000, 'hello'), out: String.raw`> 10\.0\.2\.2:5000 (?!"hello"\n)`, text: 'The answer is not `hello`, all 5 bytes of it, and nothing more. `recv(2000, buf, sizeof(buf))` takes up to 64 bytes of a datagram, and gives back how many it took, n. Send back those n bytes: `send(2000, 5000, buf, n)`.'},
       {stage: 'run', command: said(2000, 'hi'), out: String.raw`^(?![^]*${ANSWER})`, text: '`echod` answered `hello`, but not `hi`: it took one datagram, and then ended or stopped taking them. Take and answer them in a loop that never ends, `for(;;)`.'},
@@ -291,20 +317,23 @@ export default {
       ]},
       'The page builds your kernel and runs `who`, which sends `hi` to the host\u2019s echo service, port 7, and takes the echo:',
       {code: WHO},
-      'It should show this:',
-      {code: '$ who\n2 bytes from port 7'},
-      'This step builds only `who`. `echod` still calls `recv()` with three arguments; the next step changes it.',
+      'Then it runs `keep` in the background. `keep` binds port 2001 and sleeps, while the host sends `a` from its port 5000 and `bb` from 6000, so that both wait in the queue. Then it takes them:',
+      {code: KEEPER},
+      'Output should show this:',
+      {code: `$ who\n2 bytes from port 7\n$ keep &\n$ sleep 2\n${HOST(2001, 'a')}\n${ARP}${IN(5000, 'a', 2001)}\n${HOST(2001, 'bb')}\n${IN(6000, 'bb', 2001)}\n$ sleep 40\n1 from 5000\n2 from 6000`},
+      '`keep` prints while `sleep 40` runs, as it wakes. This step builds only `who` and `keep`. `echod` still calls `recv()` with three arguments; the next step changes it.',
       {strong: 'The C here:', text: '`&from` is the address of the variable `from`: `recv()` writes the port there. `(char *)&d->sport` is the address of the field `sport`, as `copyout()` wants it.'},
     ],
     help: [
       '`copyout(pagetable, dst, src, len)` copies `len` bytes from the kernel\u2019s address `src` to the program\u2019s address `dst`. For an `int`, `len` is `sizeof(int)`, 4.',
     ],
     outline: ['in `struct dgram`: `int sport;`', 'in `udp_rx()`: `d->sport = ntohs(udp->sport);`', 'in `sys_recv()`: `uint64 from;` and `argaddr(3, &from);`', 'in `sys_recv()`, after the copy of the data: `copyout(p->pagetable, from, (char *)&d->sport, sizeof(d->sport))`', 'in `user/user.h`: `int recv(int, char*, int, int*);`'],
-    programs: [PROGRAMS.who],
-    commands: ['who'],
-    expect: ['2 bytes from port 7'],
+    programs: [PROGRAMS.who, PROGRAMS.keep, PROGRAMS.sleep],
+    commands: ['who', 'keep &', 'sleep 2', udp(2001, 5000, 'a', 1), udp(2001, 6000, 'bb', 1), 'sleep 40'],
+    expect: ['2 bytes from port 7', '', '', `${ARP}${IN(5000, 'a', 2001)}`, IN(6000, 'bb', 2001), '1 from 5000\n2 from 6000'],
     require: [
-      {file: 'kernel/net.c', source: String.raw`${fn('udp_rx')}${BODY}\bntohs\s*\(\s*udp\s*->\s*sport\s*\)`, text: 'Output is right, but keep the sender\u2019s port in `udp_rx()`, from the header that came: `d->sport = ntohs(udp->sport);`.'},
+      {file: 'kernel/net.c', source: String.raw`${fn('udp_rx')}${BODY}\budp\s*->\s*sport\b`, text: 'Output is right, but `udp_rx()` does not read the sender\u2019s port from the header that came, `udp->sport`. Keep it with the datagram there: `d->sport = ntohs(udp->sport);`.'},
+      {file: 'kernel/net.c', source: String.raw`\bntohs\s*\([^)]*\bsport\b`, text: 'Output is right, but turn the header\u2019s port into the machine\u2019s byte order with `ntohs()`, as lesson {who-has} did, and not by hand: `d->sport = ntohs(udp->sport);`.'},
     ],
     hints: [
       {stage: 'program', message: 'too many arguments', text: '`who` calls `recv` with four arguments, but `user/user.h` still says three. Give it the fourth there: `int recv(int, char*, int, int*);`.'},
@@ -315,9 +344,12 @@ export default {
       {stage: 'run', command: 'who', out: '^-1 bytes ', text: '`recv()` gave back -1: a `copyout()` failed. Is `from` read with `argaddr(3, &from)` before the copy? Without it, `from` holds whatever was there, which is no address of the program\u2019s, and `copyout()` fails there.'},
       {stage: 'run', command: 'who', out: '^2 bytes from port 1792\\n', text: '`who` got 1792, which is 0x0700: the bytes of 7 the other way round. The header holds the port in the network\u2019s byte order, the high byte first. Turn it with `ntohs()`: `d->sport = ntohs(udp->sport);`.'},
       {stage: 'run', command: 'who', out: '^2 bytes from port 2003\\n', text: '`who` got 2003, its own port: the datagram\u2019s destination port, `dport`. The sender\u2019s port is `sport`: `d->sport = ntohs(udp->sport);`.'},
-      {stage: 'run', command: 'who', out: '^2 bytes from port (?:\\d{6,}|-)', text: '`who` got a large number. Were more bytes copied than `sport` has? Give `struct dgram` an `int sport`, and copy `sizeof(d->sport)` bytes of it.'},
+      {stage: 'run', command: 'who', out: '^2 bytes from port \\d{6,}\\n', text: '`who` got a large number. Were more bytes copied than `sport` has? Give `struct dgram` an `int sport`, and copy `sizeof(d->sport)` bytes of it.'},
+      {stage: 'run', command: 'who', out: '^2 bytes from port -', text: '`who` got a negative number: the bytes copied to `from` are not a port. Copy from the field itself, `(char *)&d->sport`, the address of `sport` in the datagram\u2019s place, `sizeof(d->sport)` bytes.'},
       {stage: 'run', command: 'who', out: '^(?!2 bytes )', text: '`who` should get the 2 bytes of `hi`, as before: `recv()` gives back how many bytes of data it copied. Copy the port to `from` besides, and keep n as it was.'},
       {stage: 'run', command: 'who', text: '`who` should show `2 bytes from port 7`: the echo came from the host\u2019s port 7. Keep the sender\u2019s port with the datagram in `udp_rx()`, and copy it to `from` in `sys_recv()`.'},
+      {stage: 'run', command: 'sleep 40', out: '^1 from (\\d+)\\n2 from \\1\\n', text: '`keep` got the same port for both datagrams, though they came from 5000 and 6000. The port is kept in one place for the whole port, not with each datagram, so the second overwrote the first while both waited. Keep it in the datagram\u2019s place in the queue: an `int sport` in `struct dgram`, set as `d->sport` in `udp_rx()`.'},
+      {stage: 'run', command: 'sleep 40', text: '`keep` should show `1 from 5000` and `2 from 6000`: each datagram with its own length and the port that it came from. Keep `sport` with each datagram, in `struct dgram`, and copy that of the datagram that `recv()` takes.'},
     ],
     answer: {
       'kernel/net.c': [[FIELD, FIELD2], [KEEP, KEEP2], [ARGS, ARGS2], [COPY, COPY2]],
@@ -331,7 +363,7 @@ export default {
     goal: [
       'Now change `echod`: take the sender\u2019s port with `recv()`, and answer that port. But never answer port 7: that is the host\u2019s echo service, and it would answer back, and so would `echod`, for ever.',
       'The page starts `echod` as before, and the host sends `hello` from port 5000, `hi` from port 6000, `loop` from port 7, and `more` from port 5000 again. Output should show this:',
-      {code: `$ echod &\n$ sleep 5\n${ARP}${ASKED(5000, 'hello')}\n${ASKED(6000, 'hi')}\n${IN(7, 'loop')}\n${ASKED(5000, 'more')}`},
+      {code: `$ echod &\n$ sleep 5\n${HOST(2000, 'hello')}\n${ARP}${ASKED(5000, 'hello')}\n${HOST(2000, 'hi')}\n${ASKED(6000, 'hi')}\n${HOST(2000, 'loop')}\n${IN(7, 'loop')}\n${HOST(2000, 'more')}\n${ASKED(5000, 'more')}`},
       {strong: 'The C here:', text: '`continue` in a loop skips the rest of its body, and goes on with the next turn.'},
     ],
     help: [
@@ -341,8 +373,12 @@ export default {
     programs: [PROGRAMS.echod, PROGRAMS.sleep],
     commands: ['echod &', 'sleep 5', udp(2000, 5000, 'hello'), udp(2000, 6000, 'hi'), udp(2000, 7, 'loop', 5), udp(2000, 5000, 'more')],
     expect: ['', '', `${ARP}${ASKED(5000, 'hello')}`, ASKED(6000, 'hi'), IN(7, 'loop'), ASKED(5000, 'more')],
+    require: [
+      {file: 'user/echod.c', source: QUIET, text: 'Output is right, but `echod` prints as it works. It runs in the background, and what it prints lands in the middle of other commands\u2019 output. Take out the `printf` after `recv()`.'},
+    ],
     hints: [
       {stage: 'program', message: 'too few arguments', text: '`echod` calls `recv` with three arguments, but `user/user.h` now says four: `recv(2000, buf, sizeof(buf), &from)`.'},
+      {stage: 'program', message: '<eof>', text: '`echod` did not build: the compiler reached the end of `user/echod.c` inside a block. A `{` has no `}` that closes it. Count them: each `{` of `main`, of the `if` and of the loop needs its own `}`.'},
       {stage: 'program', text: '`echod` did not build: the error is in your `user/echod.c`, at the line whose number the words below give.'},
       {stage: 'run', command: 'echod &', out: '\\S', text: '`echod` printed something. It runs in the background, and prints nothing: what it prints would land in the middle of other commands\u2019 output. Take out its `printf`s.'},
       {stage: 'run', command: 'sleep 5', out: '\\S', text: '`echod` printed something while `sleep 5` ran. It runs in the background, and prints nothing: what it prints would land in the middle of other commands\u2019 output. Take out its `printf`s.'},
@@ -353,7 +389,8 @@ export default {
       {stage: 'run', command: said(2000, 'hi'), out: String.raw`^(?![^]*${ANSWER})`, text: '`echod` answered `hello`, but not `hi`: it stopped taking datagrams. Keep the loop going for every port but 7: `continue` goes on with the next datagram, and `break` would leave the loop.'},
       {stage: 'run', out: '> 10\\.0\\.2\\.2:0 ', text: 'The answer went to port 0: `from` was never written. Give `recv()` the address of `from`, `&from`, as its fourth argument, so that the kernel can write the port there.'},
       {stage: 'run', out: String.raw`xv6: UDP [^\n]*\nxv6: UDP `, text: 'Two datagrams went out for one that came. Send one answer for each datagram that `recv()` takes.'},
-      {stage: 'run', command: said(2000, 'more'), out: String.raw`^(?![^]*${ANSWER})`, text: '`echod` did not answer `more`, which came after `loop`: it stopped at the datagram from port 7. `break` leaves the loop, and `echod` ends; `continue` skips only this datagram, and goes on with the next.'},
+      {stage: 'run', command: said(2000, 'more'), out: String.raw`^(?![^]*${ANSWER})`, file: 'user/echod.c', source: String.raw`\bfrom\s*==\s*7\s*\)\s*\{?\s*(?:break|exit|return)\b`, text: '`echod` did not answer `more`, which came after `loop`: it stopped at the datagram from port 7. `break` leaves the loop, and `echod` ends; `continue` skips only this datagram, and goes on with the next.'},
+      {stage: 'run', command: said(2000, 'more'), out: String.raw`^(?![^]*${ANSWER})`, text: '`echod` did not answer `more`, which came after the others: it stopped taking datagrams. Its loop must go on for ever, `for(;;)`, and skip a datagram from port 7 with `continue`.'},
       {stage: 'run', command: said(2000, 'loop'), out: '\\nxv6: UDP ', text: '`echod` answered the host\u2019s echo service, port 7. The echo service answered back with the same bytes, `echod` answered that, and so on, for as long as the host listened. Do not answer a datagram from port 7: `if(from == 7) continue;`, before the `send()`.'},
       {stage: 'run', out: 'xv6: UDP ', text: 'The answer went to another port than the one that the datagram came from, or was not the same bytes. `echod` should answer `from`, the port that `recv()` wrote, with the n bytes that it took.'},
     ],
@@ -376,7 +413,7 @@ export default {
       {code: DROPS},
       {code: AGAIN},
       'Output should show this, after `echod`\u2019s answer to `hi`:',
-      {code: '$ drops 2001\n2\n$ drops 2000\n0\n$ drops 2002\n-1\n$ again\n0'},
+      {code: '$ drops 2001\n2\n$ drops 2001\n2\n$ drops 2000\n0\n$ drops 2002\n-1\n$ again\n0'},
       'Port 2001\u2019s queue holds 4, so `5` and `6` were lost. `echod` took each datagram as it came, and lost none.',
     ],
     help: [
@@ -384,9 +421,10 @@ export default {
     ],
     outline: ['in `struct port`: `int drops;`', 'in `sys_bind()`: `pt->drops = 0;`', 'in `udp_rx()`, in the test of a full queue: `pt->drops += 1;`', 'in `sys_drops()`: `argint(0, &port);`, `acquire(&netlock);`, `findport(port)`, the count or -1, `release(&netlock);`'],
     programs: [PROGRAMS.echod, PROGRAMS.sleep, PROGRAMS.hold, PROGRAMS.drops, PROGRAMS.again],
-    commands: ['echod &', 'hold &', 'sleep 5', ...['1', '2', '3', '4', '5', '6'].map(n => udp(2001, 5000, n, 1)), udp(2002, 5000, 'x', 1), udp(2000, 5000, 'hi'), 'drops 2001', 'drops 2000', 'drops 2002', 'again'],
-    expect: ['', '', '', `${ARP}${IN(5000, '1', 2001)}`, ...['2', '3', '4', '5', '6'].map(n => IN(5000, n, 2001)), IN(5000, 'x', 2002), ASKED(5000, 'hi'), '2', '0', '-1', '0'],
+    commands: ['echod &', 'hold &', 'sleep 5', ...['1', '2', '3', '4', '5', '6'].map(n => udp(2001, 5000, n, 1)), udp(2002, 5000, 'x', 1), udp(2000, 5000, 'hi'), 'drops 2001', 'drops 2001', 'drops 2000', 'drops 2002', 'again'],
+    expect: ['', '', '', `${ARP}${IN(5000, '1', 2001)}`, ...['2', '3', '4', '5', '6'].map(n => IN(5000, n, 2001)), IN(5000, 'x', 2002), ASKED(5000, 'hi'), '2', '2', '0', '-1', '0'],
     require: [
+      {file: 'kernel/net.c', source: String.raw`\bpt\s*->\s*w\s*==\s*pt\s*->\s*r\s*\+\s*NQ\s*\)\s*\{(?:(?!\brelease\b|\n\s*\})[^])*\bdrops\b`, text: 'Output is right, but `udp_rx()` counts the drop after `release(&netlock)`. Then `sys_drops()` or `sys_bind()` may use the port\u2019s entry at the same moment, and a count can be lost. Add 1 to `pt->drops` before `release(&netlock)`, in the test of a full queue.'},
       {file: 'kernel/net.c', source: String.raw`${fn('sys_drops')}${BODY}\bacquire\s*\(\s*&\s*netlock\s*\)`, text: 'Output is right, but `sys_drops()` reads the ports without `netlock`. `udp_rx()` may change a port\u2019s entry at any moment, in the card\u2019s interrupt, and `sys_bind()` may give it to another port. Take `netlock` around `findport()` and the read of `pt->drops`.'},
     ],
     hints: [
@@ -395,8 +433,9 @@ export default {
       {stage: 'panic', where: '^sys_drops', text: 'The kernel stopped in `sys_drops()` for port 2002, which no program bound: `findport()` gave back 0, and the code read a field at an address near 0. Test `pt == 0` first, and give back -1 then.'},
       {stage: 'panic', message: '^acquire', text: 'The kernel stopped in `acquire()`: a lock was taken while this processor held it already. `udp_rx()` holds `netlock` already where it counts, and `sys_drops()` takes it once. Or a `return` in `sys_drops()` left it held, and the next call that takes it stopped: let go of it on every way out.'},
       {stage: 'panic', message: '^release|sched locks', text: 'The kernel stopped: `netlock` was let go of when it was not held, or kept as the process went on. In `sys_drops()`, take it once, and let go of it once on each way out, also before `return -1`.'},
-      {stage: 'endless', text: 'A command did not end: a lock may have been left held, so that the next `acquire(&netlock)` waits for ever. In `sys_drops()`, let go of `netlock` on each way out, also before `return -1`.'},
+      {stage: 'endless', text: 'A command did not end. Does `sys_drops()` loop, or wait for something? It only reads a count: take `netlock`, find the port, read `pt->drops`, let go, and return.'},
       {stage: 'run', command: 'drops 2001', out: '^-1\\n', text: '`drops 2001` gave back -1, though `hold` bound port 2001. Write the body of `sys_drops()`: find the port\u2019s entry with `findport(port)`, and give back its `drops`; -1 only when there is none.'},
+      {stage: 'run', command: 'drops 2001', out: '^0\\n', file: 'kernel/net.c', source: String.raw`${fn('sys_drops')}${BODY}\bdrops\s*=\s*0\b`, text: '`drops 2001` gave back 0 the second time: `sys_drops()` sets the count to 0 as it reads it. The count is of the datagrams lost since the port was bound; only `sys_bind()` sets it to 0.'},
       {stage: 'run', command: 'drops 2001', out: '^0\\n', text: '`drops 2001` gave back 0: no drop was counted. In `udp_rx()`, in the test of a full queue, add 1 to `pt->drops` before `return`.'},
       {stage: 'run', command: 'drops 2001', out: '^6\\n', text: '`drops 2001` gave back 6: every datagram that came was counted. Count only those that find the queue full, in its test in `udp_rx()`.'},
       {stage: 'run', command: 'drops 2001', out: '^4\\n', text: '`drops 2001` gave back 4: the datagrams that went into the queue were counted. Count those that find the queue full, in its test in `udp_rx()`.'},
