@@ -70,7 +70,7 @@ jobs:
     needs: build
     permissions:
       contents: read
-    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml@0806a3f4668777bc4b1b03f15798f84dad270838
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml@5c592c3203b780a92cd124c715d201206cff48d7
     with:
       artifact: site
       site: .
