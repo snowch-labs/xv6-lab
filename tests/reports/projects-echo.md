@@ -1420,6 +1420,25 @@
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n"`
 - PASS: Done. `echod` answers each datagram with the same bytes, while the shell goes on.
 
+### a while loop on recv()
+
+`user/echod.c`:
+
+```diff
++   char buf[64];
++   if(bind(2000) < 0){
++     printf("echod: no port\n");
++     exit(1);
++   }
++   int n;
++   while((n = recv(2000, buf,
++                   sizeof(buf))) >= 0)
++     send(2000, 5000, buf, n);
+```
+
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hello\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hello\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n"`
+- PASS: Done. `echod` answers each datagram with the same bytes, while the shell goes on.
+
 ### the port in a variable, and the whole buffer sent
 
 `user/echod.c`:
@@ -3692,7 +3711,7 @@
 ```
 
 - Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n2\n0\n0\n-1\n0\n"`
-- Hint (run): Not right yet. `drops 2001` gave back 0 the second time: `sys_drops()` sets the count to 0 as it reads it. The count is of the datagrams lost since the port was bound; only `sys_bind()` sets it to 0. [expects "2"]
+- Hint (run): Not right yet. `drops 2001` gave back 0: `sys_drops()` sets the count to 0. The count is of the datagrams lost since the port was bound; only `sys_bind()` sets it to 0. [expects "2"]
 
 ### no 0 in bind()
 
