@@ -214,7 +214,7 @@
 ```
 
 - Output: `"scause 0x000000000000000d\nsepc=0x0000000080008a3c stval=0x0000000000000004\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic, at line 3 of these lines. The kernel stopped. Keep the test `if(pt == 0)` and its lines: when `findport()` gives back 0, they let go of the lock and drop the datagram, before anything uses `pt`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped. Keep the test `if(pt == 0)` and its lines: when `findport()` gives back 0, they let go of the lock and drop the datagram, before anything uses `pt`.
 
 ### no release before return
 
@@ -256,7 +256,7 @@
 ```
 
 - Output: `"scause 0x000000000000000d\nsepc=0x0000000080008a5c stval=0x0000000000000004\npanic: kerneltrap\n"` · End: The kernel stopped with a panic: `kerneltrap`.
-- Hint (panic): The kernel stopped with a panic, at line 8 of these lines. The kernel stopped. Keep the test `if(pt == 0)` and its lines: when `findport()` gives back 0, they let go of the lock and drop the datagram, before anything uses `pt`.
+- Hint (panic): The kernel stopped with a panic. The kernel stopped. Keep the test `if(pt == 0)` and its lines: when `findport()` gives back 0, they let go of the lock and drop the datagram, before anything uses `pt`.
 
 ### !pt
 

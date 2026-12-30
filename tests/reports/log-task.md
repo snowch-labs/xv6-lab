@@ -592,6 +592,60 @@
 - Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
 - PASS: Done. Both files now change in one transaction: the power going off leaves both new, or both old, never one of each.
 
+### the inode spaced differently in the lock and the write (right)
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   ilock(f1->ip);
++   int r1 = writei(f1 -> ip, 1, p,
++     f1->off, n);
++   if(r1 > 0)
++     f1->off += r1;
++   iunlock( f1 ->ip );
++   ilock(f2->ip);
++   int r2 = writei(f2->ip, 1, p,
++     f2->off, n);
++   if(r2 > 0)
++     f2->off += r2;
++   iunlock(f2->ip);
++   if(r1 != n || r2 != n)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- PASS: Done. Both files now change in one transaction: the power going off leaves both new, or both old, never one of each.
+
+### the second write under the first file’s lock, spaced
+
+`kernel/sysfile.c`:
+
+```diff
++   if(n < 0 || n > BSIZE)
++   ilock(f1->ip);
++   int r1 = writei(f1->ip, 1, p,
++     f1->off, n);
++   if(r1 > 0)
++     f1->off += r1;
++   iunlock(f1->ip);
++   ilock(f1 -> ip);
++   int r2 = writei(f2->ip, 1, p,
++     f2->off, n);
++   if(r2 > 0)
++     f2->off += r2;
++   iunlock(f1 -> ip);
++   if(r1 != n || r2 != n)
++   return n;
+-   // Write n bytes from p to both
+-   // files, in one transaction.
+```
+
+- Shown: `"oldold\nxv6 kernel is booting\n\ninit: starting sh\noldold\nxv6 kernel is booting\n\ninit: starting sh\ntwotwo2\n2\n1024\n-1\nabcdabcd\nxv6 kernel is booting\n\ninit: starting sh\nendend"`
+- Hint (require, general): Almost. Output is right, but a `writei` runs without the lock of its own inode. Another process may use the same file at the same time: before each write, lock that file’s inode, `ilock(f->ip)` for `writei(f->ip, ...)`, and let go after the write, `iunlock(f->ip)`. (goes to kernel/sysfile.c)
+
 ### user_src 0
 
 `kernel/sysfile.c`:
