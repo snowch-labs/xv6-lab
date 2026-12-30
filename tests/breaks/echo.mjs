@@ -37,6 +37,7 @@ export default {
     ['a call with too few arguments', edit(answer, ECHOD, [SEND1, '    send(2000, buf, n);\n'])],
     ['a loop of two turns', edit(answer, ECHOD, [LOOP, '  for(int i = 0; i < 2; i++){\n'])],
     ['while(1)', edit(answer, ECHOD, [LOOP, '  while(1){\n'])],
+    ['a while loop on recv()', edit(answer, ECHOD, ['  for(;;){\n    // one datagram, of n bytes\n    int n = recv(2000, buf,\n                 sizeof(buf));\n    if(n < 0)\n      break;\n    // the same n bytes, back\n    send(2000, 5000, buf, n);\n  }\n', '  int n;\n  while((n = recv(2000, buf,\n                  sizeof(buf))) >= 0)\n    send(2000, 5000, buf, n);\n'])],
     ['the port in a variable, and the whole buffer sent', edit(answer, ECHOD, ['  if(bind(2000) < 0){\n', '  int port = 2000;\n  if(bind(port) < 0){\n'], [SEND1, '    send(port, 5000, buf, sizeof(buf));\n'])],
     ['the last } missing', edit(answer, ECHOD, ['  exit(0);\n}\n', '  exit(0);\n'])],
     ['a syntax error', edit(answer, ECHOD, [SEND1, '    send(2000, 5000, buf, n)\n'])],

@@ -223,8 +223,8 @@ sys_drops(void)
 // `}` that starts a line.
 const fn = name => String.raw`\n${name}\s*\([^)]*\)\s*\{`;
 const BODY = String.raw`(?:(?!\n\})[^])*`;
-// A loop with no end: for(;;) or while(1).
-const LOOP = String.raw`\bfor\s*\(\s*;\s*;\s*\)|\bwhile\s*\(\s*1\s*\)`;
+// A loop with no end, for(;;) or while(1), or one that goes on while recv() takes datagrams.
+const LOOP = String.raw`\bfor\s*\(\s*;\s*;\s*\)|\bwhile\s*\(\s*1\s*\)|\bwhile\s*\([^;{]*\brecv\s*\(`;
 // No printf after the first recv(): in echod's loop.
 const QUIET = String.raw`^(?<![^])(?![^]*\brecv\s*\([^]*\bprintf\s*\()`;
 const BINDS = String.raw`\bbind\s*\(\s*2000\s*\)`;
@@ -435,7 +435,7 @@ export default {
       {stage: 'panic', message: '^release|sched locks', text: 'The kernel stopped: `netlock` was let go of when it was not held, or kept as the process went on. In `sys_drops()`, take it once, and let go of it once on each way out, also before `return -1`.'},
       {stage: 'endless', text: 'A command did not end. Does `sys_drops()` loop, or wait for something? It only reads a count: take `netlock`, find the port, read `pt->drops`, let go, and return.'},
       {stage: 'run', command: 'drops 2001', out: '^-1\\n', text: '`drops 2001` gave back -1, though `hold` bound port 2001. Write the body of `sys_drops()`: find the port\u2019s entry with `findport(port)`, and give back its `drops`; -1 only when there is none.'},
-      {stage: 'run', command: 'drops 2001', out: '^0\\n', file: 'kernel/net.c', source: String.raw`${fn('sys_drops')}${BODY}\bdrops\s*=\s*0\b`, text: '`drops 2001` gave back 0 the second time: `sys_drops()` sets the count to 0 as it reads it. The count is of the datagrams lost since the port was bound; only `sys_bind()` sets it to 0.'},
+      {stage: 'run', command: 'drops 2001', out: '^0\\n', file: 'kernel/net.c', source: String.raw`${fn('sys_drops')}${BODY}\bdrops\s*=\s*0\b`, text: '`drops 2001` gave back 0: `sys_drops()` sets the count to 0. The count is of the datagrams lost since the port was bound; only `sys_bind()` sets it to 0.'},
       {stage: 'run', command: 'drops 2001', out: '^0\\n', text: '`drops 2001` gave back 0: no drop was counted. In `udp_rx()`, in the test of a full queue, add 1 to `pt->drops` before `return`.'},
       {stage: 'run', command: 'drops 2001', out: '^6\\n', text: '`drops 2001` gave back 6: every datagram that came was counted. Count only those that find the queue full, in its test in `udp_rx()`.'},
       {stage: 'run', command: 'drops 2001', out: '^4\\n', text: '`drops 2001` gave back 4: the datagrams that went into the queue were counted. Count those that find the queue full, in its test in `udp_rx()`.'},
