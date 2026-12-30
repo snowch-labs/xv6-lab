@@ -17,13 +17,15 @@ export const labRequest = (part, source) => ({files: fileWith(part, source), pro
 // The line of the file at which the part starts, counted from 1.
 const startOf = part => part.original.slice(0, part.original.indexOf(part.from)).split('\n').length;
 // The lines of the part. Its last newline ends its last line: the empty text after it is not a line
-// of the part, but the first of xv6's own lines after it.
+// of the part, but the first of xv6's own lines after it. A panic there is outside the part.
 const linesOf = source => source.replace(/\n$/, '').split('\n').length;
 
 // A kernel that did not build, as a program that did not build: its messages name lines of the part.
-// A message about a line outside the part names line 0, the whole part.
+// A message about a line outside the part names line 0, the whole part. The line just after the
+// part counts as in it here: TCC names the line after a statement that lacks its `;`, and cHelp
+// (messages.mjs) goes back from that line to the statement, also from the part's last line.
 export function buildOf(part, source, reply) {
-  const first = startOf(part), count = linesOf(source);
+  const first = startOf(part), count = source.split('\n').length;
   const messages = (reply.messages ?? [reply.out]).map(text => {
     const m = /^(?:kernel|user)\/[\w.]+:(\d+):\s*(?:(error|warning):\s*)?(.*)$/m.exec(String(text));
     const line = m && String(text).startsWith(part.file) ? Number(m[1]) - first + 1 : 0;

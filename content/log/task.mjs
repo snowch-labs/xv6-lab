@@ -126,10 +126,14 @@ const OPEN = String.raw`(?:(?!\n\}|\bbegin_op\s*\(|\bend_op\s*\(\s*\)\s*;(?!\s*r
 const ONE = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{${NO_BEGIN}\bbegin_op\s*\(\s*\)\s*;${OPEN}\bwritei\s*\((?!${IN}\bwritei\s*\()${NO_BEGIN}\bend_op\s*\(\s*\)\s*;${NO_BEGIN}\n\}`;
 // Each writei(X, ...) under a lock of the same inode X (f1->ip, fs[i]->ip, or a local such as ip1):
 // an ilock(X) before it with no iunlock(X) between. A writei that lacks one is BAD; the body must
-// have none. X is caught in parts, a name and then perhaps `->` or `.` and a field, so that the same
-// inode matches however it is spaced: `f1->ip` and `f1 -> ip` are one inode.
-const X = String.raw`([\w\[\]]+)(?:\s*(->|\.)\s*(\w+))?`, SAME = String.raw`\1\s*\2\s*\3`;
-const BAD = String.raw`\bwritei\s*\(\s*${X}\s*,(?<!\bilock\s*\(\s*${SAME}\s*\)(?:(?!\biunlock\s*\(\s*${SAME}\s*\))[^])*\bwritei\s*\(\s*${SAME}\s*,)`;
+// have none. X is caught in parts, a name (with any [...] after it, or a * before it) and then
+// perhaps `->` or `.` and a field, so that the same inode matches however it is spaced around them:
+// `f1->ip` and `f1 -> ip` are one inode (inside [...] the text must match). A writei whose first
+// argument is not of that form cannot be checked, so it is BAD too: nothing unchecked passes.
+const X = String.raw`(\*?\w+(?:\[[^\]\n]*\])*)(?:\s*(->|\.)\s*(\w+(?:\[[^\]\n]*\])*))?`, SAME = String.raw`\1\s*\2\s*\3`;
+const UNLOCKED = String.raw`\bwritei\s*\(\s*${X}\s*,(?<!\bilock\s*\(\s*${SAME}\s*\)(?:(?!\biunlock\s*\(\s*${SAME}\s*\))[^])*\bwritei\s*\(\s*${SAME}\s*,)`;
+const UNREAD = String.raw`\bwritei\s*\((?!\s*\*?\w+(?:\[[^\]\n]*\])*(?:\s*(?:->|\.)\s*\w+(?:\[[^\]\n]*\])*)?\s*,)`;
+const BAD = String.raw`(?:${UNLOCKED}|${UNREAD})`;
 const LOCKED = String.raw`^sys_write2\s*\(\s*void\s*\)\s*\{(?!${IN}${BAD})(?=${IN}\bwritei\s*\()`;
 const OUT = ['', 'oldold', '', '', 'oldold', '', '', 'twotwo', '2\n2\n1024\n-1', 'abcdabcd', '', '', 'endend'];
 
