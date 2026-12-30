@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "shared_revision": "0806a3f4668777bc4b1b03f15798f84dad270838",
+  "shared_revision": "5c592c3203b780a92cd124c715d201206cff48d7",
   "profile": {
     "managed-environment": true,
     "browser-guest": true,
@@ -1158,7 +1158,7 @@
     },
     "LC-27": {
       "verdict": "meets",
-      "evidence": ".github/workflows/pages.yml: the licence job calls course-licence-check.yml at 0806a3f4668777bc4b1b03f15798f84dad270838 (on shared's main) on every pull request and push to main, with no if; the pages job needs it and its if is one whole expression. callers.py and check.py pass on this branch. The deploy publishes the Pages artifact made from the same out/site, in the same job, as the site artifact the check reads."
+      "evidence": ".github/workflows/pages.yml: the licence job calls course-licence-check.yml at 5c592c3203b780a92cd124c715d201206cff48d7 (on shared's main) on every pull request and push to main, with no if; the pages job needs it and its if is one whole expression. callers.py and check.py pass on this branch. The deploy publishes the Pages artifact made from the same out/site, in the same job, as the site artifact the check reads."
     },
     "LCR-1": {
       "verdict": "meets",
