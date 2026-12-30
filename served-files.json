@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "notices": [
+    "LICENSE.txt",
+    "runtime/v0.0.11/NOTICE.html",
+    "runtime/v0.0.11/LICENSE.txt"
+  ],
+  "files": {
+    "LICENSE.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "The course's licence, copied from LICENSE by build.mjs"
+    },
+    "**/index.html": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "build.mjs",
+        "layout.mjs",
+        "content/",
+        "runtime.json"
+      ],
+      "note": "Every page of the course. Each lesson page carries the trial runtime's source block (build.mjs trialBlock)"
+    },
+    "course.json": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "build.mjs",
+        "content/course.mjs",
+        "content/plan.mjs"
+      ]
+    },
+    "course-files.json": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "build.mjs",
+        "src/shell/course-files.mjs"
+      ],
+      "note": "The list of every file that Settings saves, with sizes and SHA-256"
+    },
+    "sw.js": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "build.mjs"
+      ]
+    },
+    "app/*": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The course's own scripts, styles and icon: src/ in the repository"
+    },
+    "app/manuals-data.mjs": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "build.mjs",
+        "content/manuals.mjs"
+      ],
+      "note": "What the Manuals button shows, in the course's own words, as one line of JSON"
+    },
+    "app/shell/": {
+      "licence": "MIT",
+      "origin": "upstream",
+      "upstream": {
+        "name": "course-and-lab-shared shell",
+        "revision": "7d5628ea73d6bf43537918123d883511ecd403a8",
+        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8/platform/shell/src"
+      },
+      "note": "src/shell/ in the repository, copied unchanged; shell.json pins each file's SHA-256"
+    },
+    "app/shell/header-controls.mjs": {
+      "licence": "MIT AND Apache-2.0",
+      "origin": "upstream",
+      "sha256": "2f0e10abf2bdc22aa09919ab6886c4de3383957d7574c4d13b82efc5ddb4cf44",
+      "upstream": {
+        "name": "course-and-lab-shared shell",
+        "revision": "7d5628ea73d6bf43537918123d883511ecd403a8",
+        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8/platform/shell/src"
+      },
+      "note": "Shared's header controls (MIT) with icons from Material Symbols Rounded, (c) Google (Apache-2.0): see header-controls.LICENSE.txt"
+    },
+    "app/shell/header-controls.LICENSE.txt": {
+      "licence": "Apache-2.0",
+      "origin": "licence-text"
+    },
+    "runtime/v0.0.11/NOTICE.html": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The runtime's notices: every part, its licence, its source and the reporting route"
+    },
+    "runtime/v0.0.11/*.mjs": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The runtime's frame, worker, kernel build and network host: runtime/ in the repository"
+    },
+    "runtime/v0.0.11/frame.html": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "runtime/v0.0.11/workbench/*.js": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The compile, link and disk code, from an earlier version of this course: runtime/workbench/"
+    },
+    "runtime/v0.0.11/LICENSE.txt": {
+      "licence": "MIT",
+      "origin": "licence-text"
+    },
+    "runtime/v0.0.11/workbench/LICENSE.txt": {
+      "licence": "MIT",
+      "origin": "licence-text"
+    },
+    "runtime/v0.0.11/LICENSE-xv6.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "xv6's LICENSE, from xv6-riscv at d7c0a1b"
+    },
+    "runtime/v0.0.11/LICENSE-riscv-rust.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "riscv-rust's LICENSE, from 8ee69d7"
+    },
+    "runtime/v0.0.11/LICENSES-runtime-dependencies.txt": {
+      "licence": "MIT AND Apache-2.0 AND Unicode-3.0",
+      "origin": "licence-text",
+      "note": "The licences of the Rust standard library and the crates in the emulator's Cargo.lock: tools/emulator/"
+    },
+    "runtime/v0.0.11/COPYING-TCC.txt": {
+      "licence": "LGPL-2.1-or-later",
+      "origin": "licence-text",
+      "note": "TinyCC's COPYING, the text of the LGPL 2.1"
+    },
+    "runtime/v0.0.11/NOTICE-tcc.txt": {
+      "licence": "MIT AND CC0-1.0 AND BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",
+      "origin": "licence-text",
+      "note": "The notices of what compiler/build.sh links into tcc.wasm: the adapter, wasi-libc (musl, dlmalloc, cloudlibc) and compiler-rt"
+    },
+    "runtime/v0.0.11/xv6-source.tar.gz": {
+      "licence": "MIT",
+      "origin": "source",
+      "sha256": "b5d76c187a81e6373bdb3d07e41071abbd9f73f4a54f11b831dfeadb6bbc8807",
+      "note": "xv6-riscv at d7c0a1b with tools/guest/xv6.patch applied: the tree that kernel.bin, fs.bin, user-base.bin, kernel-objects.tar, headers.json and kernel-sources.json are built from"
+    },
+    "runtime/v0.0.11/riscv-rust-source.tar.gz": {
+      "licence": "MIT",
+      "origin": "source",
+      "sha256": "7c4aeaf338f2aee5f117acabfa082a45bbdfd970ca9d4406083d4e45dfbc5791",
+      "note": "riscv-rust at 8ee69d7 with tools/emulator/riscv-rust.patch applied, and its Cargo.lock"
+    },
+    "runtime/v0.0.11/tcc-source.tar.gz": {
+      "licence": "LGPL-2.1-or-later AND MIT",
+      "origin": "source",
+      "sha256": "5dca733cba6f1a35ef8186464cb7f171d112a21177250e169b1ec11840cd70fa",
+      "note": "TinyCC at ec246b3 with compiler/tinycc-xv6.patch applied, the patch, the adapter, compiler/build.sh and the three files it generates. Its build.sh, run from the unpacked archive, gives tcc.wasm with the same SHA-256 (checked on 2026-12-30)"
+    },
+    "runtime/v0.0.11/kernel.bin": {
+      "origin": "upstream",
+      "sha256": "ec1d52ae354261f559591eaae14830abe2ce46daf1c2cf69fc24392de178e2c3",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "xv6-riscv",
+        "revision": "d7c0a1b7a703f7366942092f9cf421b6cd111a36",
+        "url": "https://github.com/mit-pdos/xv6-riscv"
+      },
+      "parts": [
+        {
+          "name": "xv6-riscv kernel at d7c0a1b",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        },
+        {
+          "name": "xv6 Lab's changes to xv6 (tools/guest/xv6.patch): the workbench hooks, the programs workbench, lab and bssprobe, the PCI and E1000 network card driver after MIT's 6.S081 net lab (mit-pdos/xv6-riscv-fall19, branch net, MIT), and the ARP and ping responder",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        }
+      ],
+      "note": "The xv6 kernel. Built by tools/runtime-assets.sh with Ubuntu 24.04 gcc-riscv64-linux-gnu (GCC 13.3.0), linked by ld with no libgcc or other C library; stripped of debug sections."
+    },
+    "runtime/v0.0.11/fs.bin": {
+      "origin": "upstream",
+      "sha256": "00e643dde8e8f7a11eeb65f001d510dc2ddb9b1de27852181700eb8c348af018",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "xv6-riscv",
+        "revision": "d7c0a1b7a703f7366942092f9cf421b6cd111a36",
+        "url": "https://github.com/mit-pdos/xv6-riscv"
+      },
+      "parts": [
+        {
+          "name": "xv6-riscv at d7c0a1b: its README and user programs (cat, echo, forktest, grep, init, kill, ln, ls, mkdir, rm, sh, stressfs, usertests, grind, wc, zombie) with xv6's user library (ulib, usys, printf, and umalloc, Kernighan and Ritchie's allocator as xv6 ships it)",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        },
+        {
+          "name": "xv6 Lab's changes to xv6 (tools/guest/xv6.patch): the workbench hooks, the programs workbench, lab and bssprobe, the PCI and E1000 network card driver after MIT's 6.S081 net lab (mit-pdos/xv6-riscv-fall19, branch net, MIT), and the ARP and ping responder",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        }
+      ],
+      "note": "The disk image that mkfs makes; tools/strip-image.mjs takes the debug sections out of every program. Built by tools/runtime-assets.sh with Ubuntu 24.04 gcc-riscv64-linux-gnu (GCC 13.3.0), linked by ld with no libgcc or other C library; stripped of debug sections."
+    },
+    "runtime/v0.0.11/user-base.bin": {
+      "origin": "upstream",
+      "sha256": "d9dc3fdaabf31e0c61433e794ae931597bf83ddef397a75316299bc6f040f4ff",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "xv6-riscv",
+        "revision": "d7c0a1b7a703f7366942092f9cf421b6cd111a36",
+        "url": "https://github.com/mit-pdos/xv6-riscv"
+      },
+      "parts": [
+        {
+          "name": "xv6-riscv at d7c0a1b: its user library (ulib, usys, printf, umalloc)",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        },
+        {
+          "name": "xv6 Lab's changes to xv6 (tools/guest/xv6.patch): the workbench hooks, the programs workbench, lab and bssprobe, the PCI and E1000 network card driver after MIT's 6.S081 net lab (mit-pdos/xv6-riscv-fall19, branch net, MIT), and the ARP and ping responder",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        }
+      ],
+      "note": "The workbench program, which the page links the learner's object into. Built by tools/runtime-assets.sh with Ubuntu 24.04 gcc-riscv64-linux-gnu (GCC 13.3.0), linked by ld with no libgcc or other C library; stripped of debug sections."
+    },
+    "runtime/v0.0.11/kernel-objects.tar": {
+      "origin": "upstream",
+      "sha256": "eab8380c5d346288c62093ecf1f72e9d84a916bcc5d09d54f392419eea719819",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "xv6-riscv",
+        "revision": "d7c0a1b7a703f7366942092f9cf421b6cd111a36",
+        "url": "https://github.com/mit-pdos/xv6-riscv"
+      },
+      "parts": [
+        {
+          "name": "xv6-riscv kernel at d7c0a1b",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        },
+        {
+          "name": "xv6 Lab's changes to xv6 (tools/guest/xv6.patch): the workbench hooks, the programs workbench, lab and bssprobe, the PCI and E1000 network card driver after MIT's 6.S081 net lab (mit-pdos/xv6-riscv-fall19, branch net, MIT), and the ARP and ping responder",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/xv6-source.tar.gz"
+          ]
+        }
+      ],
+      "note": "The kernel's object files, for kernel labs. Built by tools/runtime-assets.sh with Ubuntu 24.04 gcc-riscv64-linux-gnu (GCC 13.3.0), linked by ld with no libgcc or other C library; stripped of debug sections."
+    },
+    "runtime/v0.0.11/headers.json": {
+      "origin": "upstream",
+      "licence": "MIT",
+      "sha256": "e6e692197a27c8ec01d5ecc9f946a57f82f84a29c47e5f079d431a9bcfb6c09b",
+      "upstream": {
+        "name": "xv6-riscv",
+        "revision": "d7c0a1b7a703f7366942092f9cf421b6cd111a36",
+        "url": "https://github.com/mit-pdos/xv6-riscv"
+      },
+      "source": [
+        "site:runtime/v0.0.11/xv6-source.tar.gz"
+      ],
+      "note": "Every .h file of kernel/ and user/ of the patched xv6 tree, as JSON text"
+    },
+    "runtime/v0.0.11/kernel-sources.json": {
+      "origin": "upstream",
+      "licence": "MIT",
+      "sha256": "9a67f3051453e6e92d79258727becaad8c3bc8f83bc3638b89b0d73a5a715f56",
+      "upstream": {
+        "name": "xv6-riscv",
+        "revision": "d7c0a1b7a703f7366942092f9cf421b6cd111a36",
+        "url": "https://github.com/mit-pdos/xv6-riscv"
+      },
+      "source": [
+        "site:runtime/v0.0.11/xv6-source.tar.gz"
+      ],
+      "note": "The kernel's .c and .S files, user/usys.pl and the Makefile of the patched xv6 tree, as JSON text"
+    },
+    "runtime/v0.0.11/riscv_emu_rust_wasm_bg.wasm": {
+      "origin": "upstream",
+      "sha256": "091f6889e5cc86afe9a69ead5eb53585006b7ce3620215f9070a68ded53ba556",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "riscv-rust",
+        "revision": "8ee69d7a5dc7ef6d8b2bda96bf86d2923f2cf176",
+        "url": "https://github.com/takahirox/riscv-rust"
+      },
+      "parts": [
+        {
+          "name": "riscv-rust at 8ee69d7",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/riscv-rust-source.tar.gz"
+          ]
+        },
+        {
+          "name": "xv6 Lab's changes in tools/emulator/riscv-rust.patch: five corrections, zero-byte reads, the cycle count, and the Intel 82540EM network card on a PCI bus",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/riscv-rust-source.tar.gz"
+          ]
+        },
+        {
+          "name": "Rust standard library 1.85.0",
+          "licence": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "wasm-bindgen 0.2.100, wasm-bindgen-shared 0.2.100, cfg-if 1.0.5, once_cell 1.21.4, log 0.4.35",
+          "licence": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "fnv 1.0.7",
+          "licence": "Apache-2.0 OR MIT"
+        }
+      ],
+      "note": "The emulator, built by cargo with Rust 1.85.0 for wasm32-unknown-unknown from the locked crates, then wasm-bindgen 0.2.100. Build-time crates (proc-macro2, quote, syn, unicode-ident, bumpalo, rustversion and the wasm-bindgen macros) are not in it; their licences are in LICENSES-runtime-dependencies.txt too"
+    },
+    "runtime/v0.0.11/riscv_emu_rust_wasm.js": {
+      "origin": "upstream",
+      "sha256": "5e78e820abf79c93729f3761f2ccefe55e144032825235daec9fbe2e905b3afc",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "riscv-rust",
+        "revision": "8ee69d7a5dc7ef6d8b2bda96bf86d2923f2cf176",
+        "url": "https://github.com/takahirox/riscv-rust"
+      },
+      "parts": [
+        {
+          "name": "riscv-rust at 8ee69d7, with tools/emulator/riscv-rust.patch: the bindings it exports",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/riscv-rust-source.tar.gz"
+          ]
+        },
+        {
+          "name": "wasm-bindgen 0.2.100: the glue it writes",
+          "licence": "MIT OR Apache-2.0"
+        }
+      ],
+      "note": "Written by wasm-bindgen 0.2.100 for the emulator's WebAssembly module"
+    },
+    "runtime/v0.0.11/tcc.wasm": {
+      "origin": "upstream",
+      "sha256": "688295801286d58ef9f018b8abbc81396f0d3112ebb7700d9d31bcd3cfb450e7",
+      "notice": "runtime/v0.0.11/NOTICE.html",
+      "upstream": {
+        "name": "TinyCC",
+        "version": "0.9.28rc",
+        "revision": "ec246b34fea6d0ff5851f954194a9cfa392067ce",
+        "url": "https://github.com/TinyCC/tinycc"
+      },
+      "parts": [
+        {
+          "name": "TinyCC at ec246b3, with compiler/tinycc-xv6.patch",
+          "licence": "LGPL-2.1-or-later",
+          "source": [
+            "site:runtime/v0.0.11/tcc-source.tar.gz"
+          ]
+        },
+        {
+          "name": "xv6 Lab's adapter (compiler/adapter.c)",
+          "licence": "MIT",
+          "source": [
+            "site:runtime/v0.0.11/tcc-source.tar.gz"
+          ]
+        },
+        {
+          "name": "wasi-libc at 574b88d, from wasi-sdk 25: parts of musl",
+          "licence": "MIT"
+        },
+        {
+          "name": "wasi-libc at 574b88d, from wasi-sdk 25: dlmalloc",
+          "licence": "CC0-1.0"
+        },
+        {
+          "name": "wasi-libc at 574b88d, from wasi-sdk 25: cloudlibc's errno",
+          "licence": "BSD-2-Clause"
+        },
+        {
+          "name": "wasi-libc at 574b88d, from wasi-sdk 25: wasi-libc's own code",
+          "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+        },
+        {
+          "name": "compiler-rt's builtins, from LLVM 19.1.5 at ab4b5a2, from wasi-sdk 25",
+          "licence": "Apache-2.0 WITH LLVM-exception"
+        }
+      ],
+      "note": "The C compiler, built by compiler/build.sh with wasi-sdk 25 (SHA-256 pinned in the script). tcc-source.tar.gz is its complete corresponding source: rebuilt from that archive alone, it gives these bytes"
+    }
+  }
+}

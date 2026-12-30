@@ -80,3 +80,17 @@ The course, the runtime code and the compiler adapter are MIT: see [LICENSE](LIC
 `runtime/workbench/` and the two patches in `tools/` come from an earlier version of this
 course, also MIT ([their licence](runtime/workbench/LICENSE.txt)). `src/shell/` is a copy of
 the shared course shell (see its `README.txt`). TinyCC stays under LGPL-2.1-or-later.
+
+`served-files.json` lists every file the site serves, with its licence and origin, and pins the
+SHA-256 of each runtime file and source archive. The Pages workflow runs the shared
+[licence check](https://github.com/snowch-labs/course-and-lab-shared/blob/main/platform/licence-check/README.md)
+on the built site in every pull request and push, and main deploys only after it passes. When a
+runtime file changes, its new SHA-256 goes in `served-files.json` in the same pull request, and a
+person checks the change. To run the check on your own build, with a clone of shared:
+
+```sh
+python3 -B <shared>/platform/licence-check/check.py --site out/site --base-path /xv6-lab/ \
+  --conformance CONFORMANCE.json
+```
+
+`CONFORMANCE.json` answers each of shared's rules at the shared revision it names.
