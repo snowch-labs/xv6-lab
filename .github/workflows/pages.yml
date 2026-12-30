@@ -1,6 +1,7 @@
 name: Pages
-# Builds the trial runtime from public source (tools/runtime-assets.sh) and the site, on every
-# pull request. On main it also puts the site on GitHub Pages and checks the live files.
+# Builds the trial runtime from public source (tools/runtime-assets.sh) and the site, and runs
+# shared's licence check on it, on every pull request and push. On main, once the check has
+# passed, it puts the same build on GitHub Pages and checks the live files.
 on:
   pull_request:
   push:
@@ -49,14 +50,33 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: shots-offline, path: shots, retention-days: 3}
+      # The built site, on every event: the licence job checks these files, and on main the pages
+      # job deploys the Pages artifact below, made from the same folder in the same job.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: out/site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: out/site
           retention-days: 1
-  pages:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  # Shared's licence check (LC-27): every served file is in served-files.json with its licence and
+  # origin, copyleft files have their pinned source, pages and bundles reach the notices and the
+  # reporting route, and CONFORMANCE.json validates. The deploy waits for it.
+  licence:
     needs: build
+    permissions:
+      contents: read
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml@0806a3f4668777bc4b1b03f15798f84dad270838
+    with:
+      artifact: site
+      site: .
+  pages:
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    needs: [build, licence]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
