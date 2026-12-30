@@ -1,0 +1,1191 @@
+{
+  "schema": 1,
+  "shared_revision": "0806a3f4668777bc4b1b03f15798f84dad270838",
+  "profile": {
+    "managed-environment": true,
+    "browser-guest": true,
+    "snapshot": false,
+    "multi-document": true,
+    "offline-copy": true,
+    "tool-references": true,
+    "teaches-tool": true,
+    "terminal": true,
+    "typed-input": false,
+    "migration": true,
+    "pinned-runtime": false,
+    "release-pipeline": false,
+    "rc4-guest": false,
+    "several-files": true,
+    "part-projects": true,
+    "write-it-yourself": false,
+    "ships-references": false
+  },
+  "answers": {
+    "HC-1": {
+      "verdict": "meets",
+      "evidence": "layout.mjs page(): the home link holds the mark and 'xv6 Lab' (a.brand) on every page. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-2": {
+      "verdict": "does-not-meet",
+      "evidence": "The header has no subject subtitle: layout.mjs writes only the brand link and the controls.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/63"
+    },
+    "HC-3": {
+      "verdict": "meets",
+      "evidence": "src/machine.mjs mounts shared's code runner (code-runner-host.mjs) on every page that runs programs: lessons, tasks and projects show 'Code runner' in the header (seen on lesson 2.1, the Chapter 2 task and the Part 3 project). Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-4": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountManuals() puts Manuals in the header of every page. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-5": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-6": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-7": {
+      "verdict": "meets",
+      "evidence": "Header order on a lesson page: Code runner, Manuals, Settings. The course has no calculator (src/header.mjs: 'No calculator: this course has no numbers to work out')."
+    },
+    "HC-8": {
+      "verdict": "meets",
+      "evidence": "No Calculator control; Code runner only on pages that run programs (src/machine.mjs). Seen on the home page, chapter 2, lesson 2.1, the Chapter 2 task and the Part 3 project."
+    },
+    "HC-9": {
+      "verdict": "meets",
+      "evidence": "Settings offers to save the course and saves all of it, the runtime included (course-files.json, runtime null). tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors."
+    },
+    "HC-10": {
+      "verdict": "meets",
+      "evidence": "Lesson pages have a nav 'Lessons' below the header (layout.mjs); the header holds only the brand and controls."
+    },
+    "HC-11": {
+      "verdict": "meets",
+      "evidence": "Output, the check's result and errors are in the lesson's steps beside the editor (src/workbench.mjs), not in the header."
+    },
+    "HC-12": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-13": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-14": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-15": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-16": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-17": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-18": {
+      "verdict": "meets",
+      "evidence": "The header has only the brand, Code runner, Manuals and Settings; the machine line in a lesson is in the lesson, not a second status line in the header."
+    },
+    "HC-19": {
+      "verdict": "needs-person",
+      "evidence": "The Settings badge comes from shared's course-offline.mjs, which reads the verified saved copy. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-20": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-21": {
+      "verdict": "needs-person",
+      "evidence": "Shared's header check covers part of it on five pages (themes, widths, keyboard). Not checked in a browser for this review; a person runs it. (zoom, reduced motion, forced colours, every form)."
+    },
+    "HC-22": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-23": {
+      "verdict": "needs-person",
+      "evidence": "Shared's header check covers part of it on five pages (themes, widths, keyboard). Not checked in a browser for this review; a person runs it. (zoom, reduced motion, forced colours, every form)."
+    },
+    "HC-24": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-25": {
+      "verdict": "meets",
+      "evidence": "Opening the runner panel does not start the machine: shared's header check opens the panels by keyboard. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-26": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-27": {
+      "verdict": "needs-person",
+      "evidence": "Shared's first-start introduction (code-runner-host.mjs) is mounted by src/machine.mjs with a quiet start on lesson pages. Not checked in a browser for this review; a person runs it."
+    },
+    "HC-28": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-29": {
+      "verdict": "meets",
+      "evidence": "Settings is one modal with the theme, the course's settings, the offline copy and Export/Import work (src/header.mjs). Code runner and Manuals stay in the header and the Source and licences link sits beside Run (layout.mjs, data-source-link in .controls). tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors."
+    },
+    "HC-30": {
+      "verdict": "needs-person",
+      "evidence": "Shared's manuals.mjs, with eight entries from content/manuals.mjs. Not checked in a browser for this review; a person runs it."
+    },
+    "HC-31": {
+      "verdict": "needs-person",
+      "evidence": "Shared's header check covers part of it on five pages (themes, widths, keyboard). Not checked in a browser for this review; a person runs it. (zoom, reduced motion, forced colours, every form)."
+    },
+    "HC-32": {
+      "verdict": "needs-person",
+      "evidence": "Shared's header check covers part of it on five pages (themes, widths, keyboard). Not checked in a browser for this review; a person runs it. (zoom, reduced motion, forced colours, every form)."
+    },
+    "HC-33": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountHeaderControls() gives the one Settings control; no Offline, App status or Theme control. Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57)."
+    },
+    "HC-34": {
+      "verdict": "partly",
+      "evidence": "Shared's header check (platform/shell/tests/header-controls.cjs at 0806a3f) passed on 2026-12-30, run by hand on a local build of this branch, on the home page, chapter 2's page, lesson 2.1, the Chapter 2 task and the Part 1 project: one-row header, icons, 48 px targets, both themes at 320 to 1440 px, keyboard and modal use, theme persistence. CI does not run it yet (issue #57).",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/57"
+    },
+    "HC-35": {
+      "verdict": "meets",
+      "evidence": "layout.mjs puts <a class=\"source-link\" href=\"#source-and-licences\" data-source-link> as static HTML in the same .controls as the main Run (lessons) or 'Build, boot and check' (tasks, projects). Seen beside Run on lesson 2.1 at 390 and 1280 px, and on the Chapter 2 task and the Part 3 project. The 44 px height and the 390 px layout were not measured for this review."
+    },
+    "HC-36": {
+      "verdict": "meets",
+      "evidence": "layout.mjs page(): one <details class=\"source-details\"> in the footer of every page, closed by default, its summary 'Source and licences', outside the lesson steps. Seen closed and last on six kinds of page. Opening it from the link beside Run, when printed or linked into, was not tried for this review."
+    },
+    "HC-37": {
+      "verdict": "needs-person",
+      "evidence": "Both warnings are static text at the start of the block's content on every page (layout.mjs WARNINGS; lesson 2.1 has them once). The first-start introduction's source line and any full-screen view (the lab terminal, the kernel view) are shared's or the course's script. Not checked in a browser for this review; a person runs it."
+    },
+    "HC-38": {
+      "verdict": "needs-person",
+      "evidence": "Both warnings are static text at the start of the block's content on every page (layout.mjs WARNINGS; lesson 2.1 has them once). The first-start introduction's source line and any full-screen view (the lab terminal, the kernel view) are shared's or the course's script. Not checked in a browser for this review; a person runs it."
+    },
+    "HC-39": {
+      "verdict": "needs-person",
+      "evidence": "Both warnings are static text at the start of the block's content on every page (layout.mjs WARNINGS; lesson 2.1 has them once). The first-start introduction's source line and any full-screen view (the lab terminal, the kernel view) are shared's or the course's script. Not checked in a browser for this review; a person runs it."
+    },
+    "HC-40": {
+      "verdict": "needs-person",
+      "evidence": "From shared's code runner and recovery dialog (code-runner-host.mjs, runtime-recovery.mjs), mounted by src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "HC-41": {
+      "verdict": "not-applicable",
+      "evidence": "One compiler, TinyCC (tcc.wasm); no choice of compiler."
+    },
+    "SE-1": {
+      "verdict": "does-not-meet",
+      "evidence": "The machine is riscv-rust (RISC-V 64), built in this repository (tools/runtime-assets.sh), not v64. The processor exception (CDG-87) asks for a runtime repository and release that the course does not have yet.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "SE-3": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-4": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-5": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-6": {
+      "verdict": "needs-person",
+      "evidence": "The frame protocol is shared's runtime-frame.mjs; whether every message of a stopped machine is dropped by identity needs a person to read worker.mjs with it."
+    },
+    "SE-7": {
+      "verdict": "needs-person",
+      "evidence": "The course keeps programs, answers, done marks and results in its own records (src/records.mjs, key xv6-trial:*); the machine keeps none. tests/offline-browser.mjs checks that work survives Remove. Not checked in a browser for this review; a person runs it."
+    },
+    "SE-8": {
+      "verdict": "partly",
+      "evidence": "Each lesson is its own page and starts a fresh machine there (runtime/worker.mjs boots xv6 and waits in exec(); content/how.mjs says so). The choice is in README.md and the how-it-works page, but the SE-31 times are not recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/59"
+    },
+    "SE-9": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-10": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-11": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-12": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-13": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-14": {
+      "verdict": "meets",
+      "evidence": "content/how.mjs, the how-it-works page: 'A machine starts while you read the lesson, and waits just before your program starts. At Run, your program goes in and the machine goes on.'"
+    },
+    "SE-15": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-16": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-17": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-18": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-20": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-21": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-22": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-23": {
+      "verdict": "needs-person",
+      "evidence": "Shared's first-start introduction (code-runner-host.mjs) is mounted by src/machine.mjs with a quiet start on lesson pages. Not checked in a browser for this review; a person runs it."
+    },
+    "SE-24": {
+      "verdict": "needs-person",
+      "evidence": "Shared's code runner and machine backend (code-runner-host.mjs, backends.mjs machineBackend) drive the course's frame (runtime/frame.html, worker.mjs) from src/machine.mjs. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-25": {
+      "verdict": "needs-person",
+      "evidence": "The course keeps programs, answers, done marks and results in its own records (src/records.mjs, key xv6-trial:*); the machine keeps none. tests/offline-browser.mjs checks that work survives Remove. Not checked in a browser for this review; a person runs it."
+    },
+    "SE-26": {
+      "verdict": "meets",
+      "evidence": "src/machine.mjs gives mountCodeRunner the app id xv6-trial, machineBackend, the save hook, the run label and the fresh-per-run text; src/lesson.mjs sends the lesson change."
+    },
+    "SE-27": {
+      "verdict": "needs-person",
+      "evidence": "No record of the verification items in a real browser for this course. tests/offline-browser.mjs runs a program in a lesson, which is a part of them."
+    },
+    "SE-28": {
+      "verdict": "needs-person",
+      "evidence": "Under SE-31: every later run on a lesson page reuses its machine (worker.mjs keeps the parked machine and changes only the program on its disk, onlyProgram()). Not checked in a browser for this review; a person runs it."
+    },
+    "SE-29": {
+      "verdict": "partly",
+      "evidence": "src/start-times.mjs measures readiness and first result on the learner's device; no measurement on a real phone three or more years old is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/59"
+    },
+    "SE-30": {
+      "verdict": "needs-person",
+      "evidence": "The how-it-works page says a program is stopped after 5 seconds. Whether each limit (start, build, run) is separate, named in its message and stated beside Run needs a person in a browser."
+    },
+    "SE-31": {
+      "verdict": "partly",
+      "evidence": "src/start-times.mjs measures readiness and first result on the learner's device; no measurement on a real phone three or more years old is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/59"
+    },
+    "SE-32": {
+      "verdict": "does-not-meet",
+      "evidence": "Open issue #50: the start is not offered on the machine line while xv6 is stopped.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/50"
+    },
+    "SE-33": {
+      "verdict": "needs-person",
+      "evidence": "No record of the verification items in a real browser for this course. tests/offline-browser.mjs runs a program in a lesson, which is a part of them."
+    },
+    "OU-1": {
+      "verdict": "needs-person",
+      "evidence": "A course of small pages: course-files.json, shared's course-offline.mjs and course-worker.js. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors. The parts of the rule the test does not cover (no question, no restart, network first) need a person."
+    },
+    "OU-2": {
+      "verdict": "meets",
+      "evidence": "course-files.json lists every file with size and SHA-256 and 'runtime': null, so the saved copy holds the machine too. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors."
+    },
+    "OU-3": {
+      "verdict": "meets",
+      "evidence": "build.mjs writes course-files.json with every file's size and SHA-256 and 'runtime': null (the machine is the course's own files). CI checks it: 'node src/shell/course-files.mjs out/site --no-runtime --check' in pages.yml. The site keeps no older versions."
+    },
+    "OU-4": {
+      "verdict": "needs-person",
+      "evidence": "A course of small pages: course-files.json, shared's course-offline.mjs and course-worker.js. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors. The parts of the rule the test does not cover (no question, no restart, network first) need a person."
+    },
+    "OU-5": {
+      "verdict": "needs-person",
+      "evidence": "A course of small pages: course-files.json, shared's course-offline.mjs and course-worker.js. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors. The parts of the rule the test does not cover (no question, no restart, network first) need a person."
+    },
+    "OU-6": {
+      "verdict": "needs-person",
+      "evidence": "A course of small pages: course-files.json, shared's course-offline.mjs and course-worker.js. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors. The parts of the rule the test does not cover (no question, no restart, network first) need a person."
+    },
+    "OU-7": {
+      "verdict": "partly",
+      "evidence": "tests/offline-browser.mjs runs a real service worker with every connection ended. It does not run all nine verification items of the design.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/57"
+    },
+    "OU-8": {
+      "verdict": "meets",
+      "evidence": "Settings saves the complete course, runtime included. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors."
+    },
+    "OU-9": {
+      "verdict": "meets",
+      "evidence": "src/header.mjs mountWorkFile(): Export work and Import work in Settings, with a merge of the playground's programs."
+    },
+    "OU-10": {
+      "verdict": "needs-person",
+      "evidence": "The line on clearing site data is shared's course-offline.mjs (runtime-storage-note). Not checked in a browser for this review; a person runs it."
+    },
+    "OU-11": {
+      "verdict": "needs-person",
+      "evidence": "Shared's course-copy.mjs does the saving. src/shell/ is shared's shell at 7d5628e, copied unchanged (shell.json pins each file). Whether it checks decoded bytes and backs off on 429 is shared's code; a person confirms it for this copy."
+    },
+    "CDG-1": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-2": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-3": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-4": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-5": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-6": {
+      "verdict": "needs-person",
+      "evidence": "Lessons were moved from an earlier version of this course (commit dd921a0; compiler/compare.mjs compared its 186 programs). No relocation record or preservation map is in the repository; whether one is needed for those lessons is the owner's call."
+    },
+    "CDG-7": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-8": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-170": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-9": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-10": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-11": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-12": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-13": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-14": {
+      "verdict": "needs-person",
+      "evidence": "Lessons were moved from an earlier version of this course (commit dd921a0; compiler/compare.mjs compared its 186 programs). No relocation record or preservation map is in the repository; whether one is needed for those lessons is the owner's call."
+    },
+    "CDG-15": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-16": {
+      "verdict": "needs-person",
+      "evidence": "src/workbench.mjs shows the exit status and the current run's output. Not checked in a browser for this review; a person runs it."
+    },
+    "CDG-17": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-18": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-19": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-20": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-21": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-22": {
+      "verdict": "does-not-meet",
+      "evidence": "No build check for inline code: build.mjs and layout.mjs check lesson names, the plan and the labs' files, not inline code.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/57"
+    },
+    "CDG-23": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-24": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-25": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-163": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-164": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-165": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-171": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-173": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-172": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-26": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-27": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-28": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-29": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-30": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-31": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-32": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-33": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-34": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-35": {
+      "verdict": "meets",
+      "evidence": "Programs are real C for xv6, compiled by TinyCC and run on the xv6 kernel itself (content/how.mjs 'What is real')."
+    },
+    "CDG-36": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-37": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-38": {
+      "verdict": "does-not-meet",
+      "evidence": "The guest runs on riscv-rust, built in the course, not v64.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "CDG-39": {
+      "verdict": "partly",
+      "evidence": "README.md and tools/runtime-assets.sh record the machine (xv6 d7c0a1b, riscv-rust 8ee69d7, TinyCC ec246b3, with patches) and served-files.json the hashes of every runtime file. There is no runtime release or inventory hash to pin, and no record of browser checks.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "CDG-40": {
+      "verdict": "meets",
+      "evidence": "served-files.json lists every served file with licence, origin and the SHA-256 of each runtime file and archive; shared's licence check runs on it in CI and passes on this branch. runtime/NOTICE.html lists every part, its licence and its source."
+    },
+    "CDG-41": {
+      "verdict": "meets",
+      "evidence": "Real xv6 on an emulated RISC-V machine; the network lessons talk to a host (runtime/network.mjs) on a real E1000 card model."
+    },
+    "CDG-42": {
+      "verdict": "meets",
+      "evidence": "content/how.mjs: 'What is real' (the kernel, the program) and 'What is different' (one core, time, speed); runtime/network.mjs is named as the course's host."
+    },
+    "CDG-43": {
+      "verdict": "partly",
+      "evidence": "Manuals entries link xv6's source at d7c0a1b (content/manuals.mjs), for the calls of Chapters 1 and 2 only.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-44": {
+      "verdict": "does-not-meet",
+      "evidence": "No lesson on reading xv6's source or book as a reference, no task whose answer is there, and no line on the home page about it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-45": {
+      "verdict": "does-not-meet",
+      "evidence": "No lesson on reading xv6's source or book as a reference, no task whose answer is there, and no line on the home page about it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-166": {
+      "verdict": "does-not-meet",
+      "evidence": "No lesson on reading xv6's source or book as a reference, no task whose answer is there, and no line on the home page about it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-46": {
+      "verdict": "does-not-meet",
+      "evidence": "The chapter labs' terminal runs xv6's shell, which has no man or help.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-167": {
+      "verdict": "partly",
+      "evidence": "content/manuals.mjs: eight calls in plain words, each linking its source in xv6-riscv; the later chapters' calls are not in it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-168": {
+      "verdict": "does-not-meet",
+      "evidence": "No lesson on reading xv6's source or book as a reference, no task whose answer is there, and no line on the home page about it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-169": {
+      "verdict": "does-not-meet",
+      "evidence": "No lesson on reading xv6's source or book as a reference, no task whose answer is there, and no line on the home page about it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/60"
+    },
+    "CDG-47": {
+      "verdict": "meets",
+      "evidence": "No manual is shipped or quoted: Manuals are the course's own words with links to xv6's source."
+    },
+    "CDG-48": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-49": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-50": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-51": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-52": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-53": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-54": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-55": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-56": {
+      "verdict": "partly",
+      "evidence": "A humanisation review is recorded in PRs #1 to #5 and #18 only. This PR's record: Humanizer was not available, so the text was checked by hand.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "CDG-57": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet is filled in for the course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "CDG-58": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-59": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-189": {
+      "verdict": "needs-person",
+      "evidence": "Some facts are checked in CI (course-files.json, the network host's tests, the build's checks of names and the plan); whether every fact a page states has such a check needs a person."
+    },
+    "CDG-190": {
+      "verdict": "meets",
+      "evidence": "The pages, the contents, course.json, course-files.json and the trial runtime's source block are made by build.mjs from content/ and runtime/. served-files.json is written by hand because its SHA-256 values are the bytes a person reviewed."
+    },
+    "CDG-191": {
+      "verdict": "meets",
+      "evidence": "Every source archive the notices name is served beside the binaries (runtime/v0.0.11/*-source.tar.gz) and is in the repository's build; no notice promises source on request."
+    },
+    "CDG-192": {
+      "verdict": "meets",
+      "evidence": "This review opened an issue for every gap it found (#57 to #63) and uses #50 for SE-32."
+    },
+    "CDG-193": {
+      "verdict": "needs-person",
+      "evidence": "Whether every owner decision was asked as a yes or no question is in the pull request history, which a person reads."
+    },
+    "CDG-194": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-195": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-196": {
+      "verdict": "needs-person",
+      "evidence": "The course keeps break reports in tests/reports/ for every lesson, task and project. Whether each has a broken program with its required line after exit, and whether every runtime change ran them all again, needs a person; CI does not run them (issue #57)."
+    },
+    "CDG-197": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-198": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-199": {
+      "verdict": "needs-person",
+      "evidence": "The course keeps break reports in tests/reports/ for every lesson, task and project. Whether each has a broken program with its required line after exit, and whether every runtime change ran them all again, needs a person; CI does not run them (issue #57)."
+    },
+    "CDG-200": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-201": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-202": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-60": {
+      "verdict": "needs-person",
+      "evidence": "The repository has no review instructions of its own; content/README.md is the authors' guide. Whether one must link the shared standard is for a person."
+    },
+    "CDG-61": {
+      "verdict": "meets",
+      "evidence": "Settings saves the complete course, runtime included. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors."
+    },
+    "CDG-62": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-63": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-64": {
+      "verdict": "meets",
+      "evidence": "Chapter 2's page lists its six lessons and task with one-line objectives (layout.mjs chapterPage), seen at 390 px; the page loads src/home.mjs, which draws the done marks."
+    },
+    "CDG-65": {
+      "verdict": "meets",
+      "evidence": "Lesson 2.1 shows 'Chapter 2: Processes', 'Lesson 1 of 6', and previous and next; the last lesson leads to the chapter task (layout.mjs lessonPage)."
+    },
+    "CDG-66": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-67": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-68": {
+      "verdict": "meets",
+      "evidence": "The home page opens with what the course teaches, then 'For people who can write small C programs', 'Nothing to install', 'No sign-up', 'Works without a connection, once you save it in Settings'."
+    },
+    "CDG-176": {
+      "verdict": "meets",
+      "evidence": "Under the description, one link 'How can I run an operating system in a browser tab?' leads to how-it-works/: what happens after Run, what is real and different, TCC and riscv-rust named, the 5 s limit, 'The makers of xv6 have no part in this course', and where the work is kept."
+    },
+    "CDG-69": {
+      "verdict": "needs-person",
+      "evidence": "The home page has one Start link and the contents by part with links (src/home.mjs swaps Start for Continue). Not checked in a browser for this review; a person runs it. (after progress, done marks)."
+    },
+    "CDG-70": {
+      "verdict": "needs-person",
+      "evidence": "The home page has one Start link and the contents by part with links (src/home.mjs swaps Start for Continue). Not checked in a browser for this review; a person runs it. (after progress, done marks)."
+    },
+    "CDG-71": {
+      "verdict": "meets",
+      "evidence": "The home page says 'Your progress is kept in this browser.'"
+    },
+    "CDG-73": {
+      "verdict": "meets",
+      "evidence": "The home page has no images besides the header icons."
+    },
+    "CDG-74": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-75": {
+      "verdict": "needs-person",
+      "evidence": "The home page has one Start link and the contents by part with links (src/home.mjs swaps Start for Continue). Not checked in a browser for this review; a person runs it. (after progress, done marks)."
+    },
+    "CDG-76": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-77": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-78": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-79": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-80": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-81": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-82": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-174": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-83": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-84": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-177": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-178": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-175": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-179": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-85": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-86": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-87": {
+      "verdict": "does-not-meet",
+      "evidence": "riscv-rust is built in the course from pinned public source with this course's patch, but it has no runtime repository or release under the contract, no named team, and no test against a second emulator or hardware.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "CDG-88": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-89": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-90": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-91": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-92": {
+      "verdict": "partly",
+      "evidence": "tests/break-answer.mjs runs the example as given at the start of each report, by hand. No test puts each line of the example in place of each line of the program to fix, and CI runs none.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/57"
+    },
+    "CDG-93": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-180": {
+      "verdict": "meets",
+      "evidence": "Parts 1 to 6 each end with one optional project (content/projects/, the 'Project:' row at the end of each part); the next part is open without it; projects check each step (src/project.mjs, src/kernel-project.mjs) with hints. Whether every project has the outline on request and the answer after three tries needs a person."
+    },
+    "CDG-182": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-183": {
+      "verdict": "does-not-meet",
+      "evidence": "No test finds features used before their first lesson.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/57"
+    },
+    "CDG-184": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-185": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-186": {
+      "verdict": "needs-person",
+      "evidence": "content/README.md asks for it in how to plan a chapter and how to write a lesson. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-187": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-188": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-94": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-95": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "CDG-96": {
+      "verdict": "needs-person",
+      "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
+    },
+    "LR-1": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet is filled in for the course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LR-2": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet is filled in for the course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LR-3": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet is filled in for the course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LR-4": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet is filled in for the course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LR-5": {
+      "verdict": "needs-person",
+      "evidence": "Validation with real learners needs people; none is recorded."
+    },
+    "LR-6": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet is filled in for the course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LA-1": {
+      "verdict": "does-not-meet",
+      "evidence": "No review record names commit, shared revision, profile, browsers and reviewer.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LA-2": {
+      "verdict": "meets",
+      "evidence": "The build job of .github/workflows/pages.yml (runtime from source and its tests, the network host's tests, the build, course-files.json, the offline browser test) and the licence job must pass before the deploy."
+    },
+    "LA-3": {
+      "verdict": "needs-person",
+      "evidence": "tests/offline-browser.mjs covers the saved copy; the break scripts cover the checks of each lesson on the real runtime by hand. Recovery paths are not tested; a person judges the rest."
+    },
+    "LA-4": {
+      "verdict": "partly",
+      "evidence": "A humanisation review is recorded for a few pull requests only.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LA-5": {
+      "verdict": "does-not-meet",
+      "evidence": "No teaching review against the worksheet is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
+    },
+    "LA-6": {
+      "verdict": "needs-person",
+      "evidence": "Validation with real learners needs people; none is recorded."
+    },
+    "LA-7": {
+      "verdict": "needs-person",
+      "evidence": "Shared's header check covers the header by keyboard at several widths; no screen reader, zoom or contrast review is recorded."
+    },
+    "LA-8": {
+      "verdict": "partly",
+      "evidence": "This PR adds the licence check and the inventory; no independent licence review of the trial runtime is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LA-9": {
+      "verdict": "needs-person",
+      "evidence": "The course is not declared ready; this file marks what is missing. Declaring readiness is the owner's step."
+    },
+    "LA-10": {
+      "verdict": "meets",
+      "evidence": "This file answers every rule that applies at shared 0806a3f; shared's licence check validates it in CI on every pull request and push (course-licence-check.yml, check.py --conformance)."
+    },
+    "RP-1": {
+      "verdict": "does-not-meet",
+      "evidence": "riscv-rust, not v64, and not yet under the processor exception.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "RP-2": {
+      "verdict": "needs-person",
+      "evidence": "The C path on xv6: tests/offline-browser.mjs builds and runs a program; tests/break-*.mjs build, boot and diagnose by hand. Restore and reset are not tested."
+    },
+    "RP-3": {
+      "verdict": "partly",
+      "evidence": "src/start-times.mjs measures readiness and first result apart on the device; nothing is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/59"
+    },
+    "RP-4": {
+      "verdict": "meets",
+      "evidence": "The course uses shared's code runner lifecycle, header controls, Manuals, offline copy and lesson start (src/shell/, unchanged)."
+    },
+    "RP-5": {
+      "verdict": "meets",
+      "evidence": "Settings saves the complete course, runtime included. tests/offline-browser.mjs passed on 2026-12-30 on this branch (local Chrome) and runs in CI's build job: Settings saves the course (8.8 MB) and checks every file, every one of the 136 pages opens without a connection, a lesson compiles and runs from the saved copy, Remove stops the machine and takes the copy away, no script errors."
+    },
+    "MIG-1": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-2": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-3": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-4": {
+      "verdict": "does-not-meet",
+      "evidence": "riscv-rust, not v64, and not yet under the processor exception.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "MIG-5": {
+      "verdict": "needs-person",
+      "evidence": "No record of these checks for this course. Not checked in a browser for this review; a person runs it."
+    },
+    "MIG-6": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-7": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-8": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-9": {
+      "verdict": "needs-person",
+      "evidence": "No record of these checks for this course. Not checked in a browser for this review; a person runs it."
+    },
+    "MIG-10": {
+      "verdict": "needs-person",
+      "evidence": "The first lessons and the compile, link and disk code came from an earlier version of this course (commit dd921a0, runtime/workbench/). compiler/compare.mjs compared its 186 programs on both compilers. No baseline, URL map or approval record is in this repository; whether the earlier version had learners to carry over is the owner's to say."
+    },
+    "MIG-11": {
+      "verdict": "needs-person",
+      "evidence": "This course has one lesson per page (layout.mjs lessonPage). Whether the earlier version had chapter pages with links to map is the owner's to say."
+    },
+    "PLT-1": {
+      "verdict": "needs-person",
+      "evidence": "No record of these checks for this course. Not checked in a browser for this review; a person runs it."
+    },
+    "PLT-2": {
+      "verdict": "partly",
+      "evidence": "served-files.json pins the SHA-256 of every runtime file (kernel.bin, fs.bin, the emulator, tcc.wasm), but there is no runtime release or inventory hash to pin.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/58"
+    },
+    "PLT-3": {
+      "verdict": "needs-person",
+      "evidence": "No record of these checks for this course. Not checked in a browser for this review; a person runs it."
+    },
+    "CAL-1": {
+      "verdict": "needs-person",
+      "evidence": "shell.json records shared's shell at 7d5628e; this file and the licence check pin 0806a3f. Porting the shared changes between them is a person's step."
+    },
+    "LC-1": {
+      "verdict": "partly",
+      "evidence": "served-files.json inventories every served file with origin, revision, SHA-256 and licence. The build's tools (GCC, Rust, wasm-bindgen-cli) are pinned by version only, and are not in one inventory with the rest.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LC-2": {
+      "verdict": "meets",
+      "evidence": "Shared's licence check reads the served tree from the build's artifact on every pull request and push, and fails on a file whose SHA-256 differs from served-files.json. The local build of 2026-12-30 gave the same SHA-256 for every runtime file as main's CI run 52662085781 and the live site."
+    },
+    "LC-3": {
+      "verdict": "partly",
+      "evidence": "This PR records its own scope and evidence; no independent review of the inventory or of earlier licence changes is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LC-12": {
+      "verdict": "not-applicable",
+      "evidence": "It is about shared's rule register (rules.json), not a course."
+    },
+    "LC-15": {
+      "verdict": "meets",
+      "evidence": "Nothing secret or private is in the build: the runtime is built in CI from public source at pinned commits, and no built binary is kept in git (.gitignore runtime/*)."
+    },
+    "LC-17": {
+      "verdict": "partly",
+      "evidence": "tcc-source.tar.gz leaves out TinyCC's tests, examples and win32 folders, which are not built, and builds the served tcc.wasm byte for byte (points 3 and 4). riscv-rust-source.tar.gz leaves out the upstream web page, pictures and old guest images. Neither archive lists every file taken out with its reason and a link (point 2): only build.sh and tools/runtime-assets.sh name the folders.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LC-18": {
+      "verdict": "not-applicable",
+      "evidence": "The course has no release candidates: main deploys the tested site."
+    },
+    "LC-25": {
+      "verdict": "partly",
+      "evidence": "This PR records its own scope and evidence; no independent review of the inventory or of earlier licence changes is recorded.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LC-27": {
+      "verdict": "meets",
+      "evidence": ".github/workflows/pages.yml: the licence job calls course-licence-check.yml at 0806a3f4668777bc4b1b03f15798f84dad270838 (on shared's main) on every pull request and push to main, with no if; the pages job needs it and its if is one whole expression. callers.py and check.py pass on this branch. The deploy publishes the Pages artifact made from the same out/site, in the same job, as the site artifact the check reads."
+    },
+    "LCR-1": {
+      "verdict": "meets",
+      "evidence": "Every page's Source and licences block links the reporting route (build.mjs trialBlock: 'Report missing source or a licence concern'), and runtime/NOTICE.html, the notice beside every runtime binary, now links it too. The route is shared's policy, whose 'Report a concern' gives a private email route; Network Lab's CONFORMANCE.json records the owner's confirmation of 2026-12-30 that this inbox is kept."
+    },
+    "LCR-2": {
+      "verdict": "meets",
+      "evidence": "tcc.wasm (LGPL-2.1-or-later) is built in the same job as tcc-source.tar.gz and served beside it; the licence check fails a copyleft file whose source is not served with a pinned SHA-256."
+    },
+    "LCR-3": {
+      "verdict": "partly",
+      "evidence": "The trial runtime has been served without an independent licensing review recorded for it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LCR-4": {
+      "verdict": "meets",
+      "evidence": "tcc-source.tar.gz is TinyCC at ec246b3 with compiler/tinycc-xv6.patch exactly (compared with upstream on 2026-12-30), with the adapter, build.sh and its generated files; its build.sh gives the served tcc.wasm byte for byte. The notices (NOTICE.html, NOTICE-tcc.txt, COPYING-TCC.txt, LICENSE-*.txt) are served beside the files, without signing in or starting the guest."
+    },
+    "LCR-5": {
+      "verdict": "meets",
+      "evidence": "tcc-source.tar.gz is TinyCC at ec246b3 with compiler/tinycc-xv6.patch exactly (compared with upstream on 2026-12-30), with the adapter, build.sh and its generated files; its build.sh gives the served tcc.wasm byte for byte. The notices (NOTICE.html, NOTICE-tcc.txt, COPYING-TCC.txt, LICENSE-*.txt) are served beside the files, without signing in or starting the guest."
+    },
+    "LCR-6": {
+      "verdict": "meets",
+      "evidence": "The licence job has no if or continue-on-error, and the deploy needs it; served-files.json pins each SHA-256, so a changed binary fails until a person updates its entry."
+    },
+    "LCR-7": {
+      "verdict": "not-applicable",
+      "evidence": "The course retires no versions: it serves one runtime folder and keeps no releases."
+    },
+    "LCR-8": {
+      "verdict": "not-applicable",
+      "evidence": "The rc.1 and rc.2 corrections belong to shared's runtime releases; the course does not serve them."
+    },
+    "LCR-9": {
+      "verdict": "partly",
+      "evidence": "The trial runtime has been served without an independent licensing review recorded for it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LCR-10": {
+      "verdict": "partly",
+      "evidence": "The trial runtime has been served without an independent licensing review recorded for it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LCR-11": {
+      "verdict": "partly",
+      "evidence": "The trial runtime has been served without an independent licensing review recorded for it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LCR-12": {
+      "verdict": "partly",
+      "evidence": "The trial runtime has been served without an independent licensing review recorded for it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
+    },
+    "LCR-13": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's, under shared's policy. No report is known to this review."
+    },
+    "LCR-14": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's, under shared's policy. No report is known to this review."
+    },
+    "LCR-15": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's, under shared's policy. No report is known to this review."
+    },
+    "LCR-16": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's, under shared's policy. No report is known to this review."
+    },
+    "LCR-17": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's, under shared's policy. No report is known to this review."
+    },
+    "LCR-18": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's, under shared's policy. No report is known to this review."
+    }
+  }
+}
