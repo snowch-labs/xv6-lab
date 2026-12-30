@@ -1033,7 +1033,7 @@
     },
     "LA-10": {
       "verdict": "partly",
-      "evidence": "This file gives an answer to every rule that applies at shared 0806a3f, and shared's licence check validates it in CI on every pull request and push. But the review behind it did not follow the whole brief: 179 answers, most browser rules among them, are needs-person because no one checked them in a browser or read the whole course.",
+      "evidence": "This file gives an answer to every rule that applies at shared 5c592c3, and shared's licence check validates it in CI on every pull request and push. But the review behind it did not follow the whole brief: 179 answers, most browser rules among them, are needs-person because no one checked them in a browser or read the whole course.",
       "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
     },
     "RP-1": {
@@ -1118,7 +1118,7 @@
     },
     "CAL-1": {
       "verdict": "needs-person",
-      "evidence": "shell.json records shared's shell at 7d5628e; this file and the licence check pin 0806a3f. Porting the shared changes between them is a person's step."
+      "evidence": "shell.json records shared's shell at 7d5628e; this file and the licence check pin 5c592c3. Porting the shared changes between them is a person's step."
     },
     "LC-1": {
       "verdict": "partly",
