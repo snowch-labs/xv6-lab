@@ -10,7 +10,7 @@
     "tool-references": true,
     "teaches-tool": true,
     "terminal": true,
-    "typed-input": false,
+    "typed-input": true,
     "migration": true,
     "pinned-runtime": false,
     "release-pipeline": false,
@@ -668,7 +668,7 @@
     },
     "CDG-192": {
       "verdict": "meets",
-      "evidence": "This review opened an issue for every gap it found (#57 to #63) and uses #50 for SE-32."
+      "evidence": "This review opened an issue for every gap it found (#57 to #64) and uses #50 for SE-32."
     },
     "CDG-193": {
       "verdict": "needs-person",
@@ -913,6 +913,55 @@
       "verdict": "needs-person",
       "evidence": "Seen on lesson 2.1 at 390 and 1280 px: one lesson on its own page, 'Lesson 1 of 6', four steps, a radio group of three choices, 'Skip the guess', Run with Source and licences beside it, no page-wide overflow, 'Start this lesson again'. Not checked in a browser for this review; a person runs it. (every lesson, each state)."
     },
+    "CDG-97": {
+      "verdict": "partly",
+      "evidence": "The chapter labs' terminal takes a line at xv6's shell prompt while the machine runs (src/lab.mjs). A program started there that reads input while it runs gets no more typed input; the run's limit stops it.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/64"
+    },
+    "CDG-98": {
+      "verdict": "partly",
+      "evidence": "One labelled field, 'Type a command for xv6', after the output, with a Send button beside it; the typed line shows in the output after '$ '. Focus between lines was not checked.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/64"
+    },
+    "CDG-99": {
+      "verdict": "needs-person",
+      "evidence": "The output box is shared's fitBox (src/workbench.mjs). Not checked in a browser for this review; a person runs it."
+    },
+    "CDG-100": {
+      "verdict": "does-not-meet",
+      "evidence": "No sentence says the program waits; the field hides when the shell does not come back, with a line in the output that says so.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/64"
+    },
+    "CDG-101": {
+      "verdict": "partly",
+      "evidence": "The run's limit counts only while a line runs, not while the field waits; the terminal has no Stop.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/64"
+    },
+    "CDG-102": {
+      "verdict": "not-applicable",
+      "evidence": "The terminal takes shell commands, never a number alone."
+    },
+    "CDG-103": {
+      "verdict": "needs-person",
+      "evidence": "Typing is the point only in the labs' terminal; lesson programs keep their values in the code. A person must read the lessons for it; this review did not read the whole course."
+    },
+    "CDG-104": {
+      "verdict": "needs-person",
+      "evidence": "A lab's check runs its own commands (content/*/task.mjs commands), not what the learner typed. Whether that meets these rules for the terminal needs a person."
+    },
+    "CDG-105": {
+      "verdict": "needs-person",
+      "evidence": "A lab's check runs its own commands (content/*/task.mjs commands), not what the learner typed. Whether that meets these rules for the terminal needs a person."
+    },
+    "CDG-106": {
+      "verdict": "needs-person",
+      "evidence": "A lab's check runs its own commands (content/*/task.mjs commands), not what the learner typed. Whether that meets these rules for the terminal needs a person."
+    },
+    "CDG-107": {
+      "verdict": "does-not-meet",
+      "evidence": "The trial runtime has no published release, with or without typed input.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/64"
+    },
     "LR-1": {
       "verdict": "does-not-meet",
       "evidence": "No learning review worksheet is filled in for the course.",
@@ -983,8 +1032,9 @@
       "evidence": "The course is not declared ready; this file marks what is missing. Declaring readiness is the owner's step."
     },
     "LA-10": {
-      "verdict": "meets",
-      "evidence": "This file answers every rule that applies at shared 0806a3f; shared's licence check validates it in CI on every pull request and push (course-licence-check.yml, check.py --conformance)."
+      "verdict": "partly",
+      "evidence": "This file gives an answer to every rule that applies at shared 0806a3f, and shared's licence check validates it in CI on every pull request and push. But the review behind it did not follow the whole brief: 179 answers, most browser rules among them, are needs-person because no one checked them in a browser or read the whole course.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/61"
     },
     "RP-1": {
       "verdict": "does-not-meet",
@@ -1094,7 +1144,7 @@
     },
     "LC-17": {
       "verdict": "partly",
-      "evidence": "tcc-source.tar.gz leaves out TinyCC's tests, examples and win32 folders, which are not built, and builds the served tcc.wasm byte for byte (points 3 and 4). riscv-rust-source.tar.gz leaves out the upstream web page, pictures and old guest images. Neither archive lists every file taken out with its reason and a link (point 2): only build.sh and tools/runtime-assets.sh name the folders.",
+      "evidence": "tcc-source.tar.gz leaves out TinyCC's tests, examples and win32 files, which are not built; its LEFT-OUT.txt lists each with its reason and a link to TinyCC at ec246b3, and the archive builds the served tcc.wasm byte for byte. riscv-rust-source.tar.gz leaves out the upstream web page, pictures and old guest images without such a list (point 2): only tools/runtime-assets.sh names them.",
       "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
     },
     "LC-18": {
@@ -1125,15 +1175,17 @@
     },
     "LCR-4": {
       "verdict": "meets",
-      "evidence": "tcc-source.tar.gz is TinyCC at ec246b3 with compiler/tinycc-xv6.patch exactly (compared with upstream on 2026-12-30), with the adapter, build.sh and its generated files; its build.sh gives the served tcc.wasm byte for byte. The notices (NOTICE.html, NOTICE-tcc.txt, COPYING-TCC.txt, LICENSE-*.txt) are served beside the files, without signing in or starting the guest."
+      "evidence": "tcc-source.tar.gz is TinyCC at ec246b3 with compiler/tinycc-xv6.patch exactly (compared with upstream on 2026-12-30), with the adapter, build.sh, its generated files and LEFT-OUT.txt; its build.sh (which downloads the pinned wasi-sdk 25) gives the served tcc.wasm byte for byte. The notices (NOTICE.html, NOTICE-tcc.txt, COPYING-TCC.txt, LICENSE-*.txt) are served beside the files, without signing in or starting the guest."
     },
     "LCR-5": {
-      "verdict": "meets",
-      "evidence": "tcc-source.tar.gz is TinyCC at ec246b3 with compiler/tinycc-xv6.patch exactly (compared with upstream on 2026-12-30), with the adapter, build.sh and its generated files; its build.sh gives the served tcc.wasm byte for byte. The notices (NOTICE.html, NOTICE-tcc.txt, COPYING-TCC.txt, LICENSE-*.txt) are served beside the files, without signing in or starting the guest."
+      "verdict": "partly",
+      "evidence": "The author's own check for this PR, not an independent one: every runtime file built here has the SHA-256 of main's CI and the live site; tcc-source.tar.gz rebuilds the served tcc.wasm byte for byte; the notices and licence texts are served beside the files and open without signing in or starting the guest. kernel.bin, fs.bin and the emulator were not rebuilt from their served archives alone, and riscv-rust-source.tar.gz does not list the files it leaves out.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
     },
     "LCR-6": {
-      "verdict": "meets",
-      "evidence": "The licence job has no if or continue-on-error, and the deploy needs it; served-files.json pins each SHA-256, so a changed binary fails until a person updates its entry."
+      "verdict": "partly",
+      "evidence": "The licence job has no if or continue-on-error, and the deploy needs it; served-files.json pins each SHA-256, so a changed binary fails until its entry changes. No independent review of changed inputs and pins is recorded, this PR's included.",
+      "issue": "https://github.com/snowch-labs/xv6-lab/issues/62"
     },
     "LCR-7": {
       "verdict": "not-applicable",
