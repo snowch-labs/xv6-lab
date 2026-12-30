@@ -24,7 +24,9 @@ writes four files to `runtime/`:
 - `tcc.wasm`: the compiler.
 - `tcc-source.tar.gz`: the exact source it was built from. That is TinyCC's files with the patch
   applied, the patch, the adapter, this build script, and the three files that the script
-  makes (`config.h`, `setjmp.h` and TinyCC's own `tccdefs_.h`).
+  makes (`config.h`, `setjmp.h` and TinyCC's own `tccdefs_.h`). TinyCC's tests, examples and
+  Windows files are not built, so they are left out; `LEFT-OUT.txt` lists each of them, with
+  its reason.
 - `COPYING-TCC.txt`: TinyCC's licence.
 - `NOTICE-tcc.txt`: the notices of everything linked in. That is the adapter (MIT), parts of
   wasi-libc (musl, MIT; dlmalloc, CC0; cloudlibc's `errno`, BSD-2-Clause; wasi-libc's own

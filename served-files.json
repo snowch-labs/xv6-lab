@@ -153,8 +153,8 @@
     "runtime/v0.0.11/tcc-source.tar.gz": {
       "licence": "LGPL-2.1-or-later AND MIT",
       "origin": "source",
-      "sha256": "5dca733cba6f1a35ef8186464cb7f171d112a21177250e169b1ec11840cd70fa",
-      "note": "TinyCC at ec246b3 with compiler/tinycc-xv6.patch applied, the patch, the adapter, compiler/build.sh and the three files it generates. Its build.sh, run from the unpacked archive, gives tcc.wasm with the same SHA-256 (checked on 2026-12-30)"
+      "sha256": "ec7551780630904684bdea933d224d6de834a0e636dc98b623d41663b9e220ac",
+      "note": "TinyCC at ec246b3 with compiler/tinycc-xv6.patch applied, the patch, the adapter, compiler/build.sh, the three files it generates, and LEFT-OUT.txt, the list of TinyCC's files left out (tests, examples, Windows files) with the reason for each. Unpacked, its build.sh gives tcc.wasm with the same SHA-256 and this archive again (checked on 2026-12-30); the build also downloads wasi-sdk 25, pinned by SHA-256, and needs a C compiler for the host and node"
     },
     "runtime/v0.0.11/kernel.bin": {
       "origin": "upstream",
@@ -401,7 +401,7 @@
           "licence": "Apache-2.0 WITH LLVM-exception"
         }
       ],
-      "note": "The C compiler, built by compiler/build.sh with wasi-sdk 25 (SHA-256 pinned in the script). tcc-source.tar.gz is its complete corresponding source: rebuilt from that archive alone, it gives these bytes"
+      "note": "The C compiler, built by compiler/build.sh with wasi-sdk 25 (SHA-256 pinned in the script). tcc-source.tar.gz is its complete corresponding source: the build.sh in that archive, which downloads the pinned wasi-sdk and needs a C compiler for the host and node, gives these bytes"
     }
   }
 }

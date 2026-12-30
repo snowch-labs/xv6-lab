@@ -48,8 +48,28 @@ else
   git -C upstream fetch -q --depth 1 "$TCC_REPO" "$TCC_COMMIT"
   test "$(git -C upstream rev-parse FETCH_HEAD)" = "$TCC_COMMIT"
   git -C upstream archive FETCH_HEAD | tar x -C "$src/tinycc" --exclude=tests --exclude=examples --exclude=win32
+  # Every file left out, with its reason and where it is, so that the archive says what it lacks.
+  {
+    echo "Files of TinyCC that tcc-source.tar.gz leaves out"
+    echo "=================================================="
+    echo
+    echo "None of them is built into tcc.wasm. Each is in TinyCC at $TCC_COMMIT:"
+    echo "$TCC_REPO/tree/$TCC_COMMIT"
+    echo
+    git -C upstream ls-tree -r --name-only FETCH_HEAD | while IFS= read -r f; do
+      [ -e "$src/tinycc/$f" ] && continue
+      case "$f" in
+        tests/*|*/tests/*) why="a test of TinyCC" ;;
+        examples/*|*/examples/*) why="an example program" ;;
+        win32/*|*/win32/*) why="for building TinyCC on Windows" ;;
+        *) why="left out with its folder" ;;
+      esac
+      echo "$f: $why"
+    done
+  } > "$src/LEFT-OUT.txt"
   (cd "$src/tinycc" && git apply "$here/tinycc-xv6.patch")
 fi
+[ -f "$here/LEFT-OUT.txt" ] && cp "$here/LEFT-OUT.txt" "$src/"   # run from tcc-source.tar.gz
 cp "$here/adapter.c" "$here/build.sh" "$here/README.md" "$here/tinycc-xv6.patch" "$src/"
 cp "$licence" "$src/LICENSE"
 # What TinyCC's configure would write, for this one use: compile C to RISC-V 64 objects.
