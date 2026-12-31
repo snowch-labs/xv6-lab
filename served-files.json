@@ -3,7 +3,8 @@
   "notices": [
     "LICENSE.txt",
     "runtime/v0.0.11/NOTICE.html",
-    "runtime/v0.0.11/LICENSE.txt"
+    "runtime/v0.0.11/LICENSE.txt",
+    "app/shell/header-controls.LICENSE.txt"
   ],
   "files": {
     "LICENSE.txt": {
@@ -20,7 +21,11 @@
         "content/",
         "runtime.json"
       ],
-      "note": "Every page of the course. Each lesson page carries the trial runtime's source block (build.mjs trialBlock)"
+      "note": "Every page of the course. Each lesson page carries the trial runtime's source block (build.mjs trialBlock)",
+      "embeds": [
+        "runtime/v0.0.11/kernel-sources.json",
+        "runtime/v0.0.11/headers.json"
+      ]
     },
     "course.json": {
       "licence": "MIT",
@@ -88,7 +93,7 @@
     },
     "runtime/v0.0.11/NOTICE.html": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The runtime's notices: every part, its licence, its source and the reporting route"
     },
     "runtime/v0.0.11/*.mjs": {
@@ -276,7 +281,8 @@
       "source": [
         "site:runtime/v0.0.11/xv6-source.tar.gz"
       ],
-      "note": "Every .h file of kernel/ and user/ of the patched xv6 tree, as JSON text"
+      "note": "Every .h file of kernel/ and user/ of the patched xv6 tree, as JSON text",
+      "notice": "runtime/v0.0.11/NOTICE.html"
     },
     "runtime/v0.0.11/kernel-sources.json": {
       "origin": "upstream",
@@ -290,7 +296,8 @@
       "source": [
         "site:runtime/v0.0.11/xv6-source.tar.gz"
       ],
-      "note": "The kernel's .c and .S files, user/usys.pl and the Makefile of the patched xv6 tree, as JSON text"
+      "note": "The kernel's .c and .S files, user/usys.pl and the Makefile of the patched xv6 tree, as JSON text",
+      "notice": "runtime/v0.0.11/NOTICE.html"
     },
     "runtime/v0.0.11/riscv_emu_rust_wasm_bg.wasm": {
       "origin": "upstream",
@@ -403,5 +410,17 @@
       ],
       "note": "The C compiler, built by compiler/build.sh with wasi-sdk 25 (SHA-256 pinned in the script). tcc-source.tar.gz is its complete corresponding source: the build.sh in that archive, which downloads the pinned wasi-sdk and needs a C compiler for the host and node, gives these bytes"
     }
+  },
+  "others_text": {
+    "**/index.html": [
+      {
+        "text": "Your programs run in the trial runtime: the xv6 kernel in a RISC-V emulator, and TinyCC, a C compiler under the LGPL-2.1-or-later, in your browser.",
+        "reason": "The credit line for the runtime, which the build puts on every lesson page"
+      },
+      {
+        "text": "The header's icons are Material Symbols by Google, under the Apache License 2.0.",
+        "reason": "The credit line for the header icons, which the build puts on every page"
+      }
+    ]
   }
 }
