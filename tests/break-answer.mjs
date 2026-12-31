@@ -4,11 +4,14 @@
 // be true for its program, and must point to the place. A kernel lesson's programs are parts of a
 // kernel file (src/kernel-lesson.mjs): each one is built into the kernel, which boots and runs the
 // lesson's commands, and the report starts with the run of the example as given.
+// Every report starts with the runtime's pin (runtime-pin.mjs) and the run of the lesson's example,
+// which tests/quotes.test.mjs holds the lesson's quotes against.
 //   node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/ > tests/reports/processes-fork.md
 import {createRequire} from 'node:module';
+import {stamp} from './runtime-pin.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
-const url = process.argv[2];
+const url = process.argv[2], first = await stamp(url);
 const lines = text => text.split('\n');
 const swap = (list, i) => { const copy = [...list]; [copy[i], copy[i + 1]] = [copy[i + 1], copy[i]]; return copy; };
 
@@ -45,6 +48,12 @@ const report = await page.evaluate(async function ([list, example]) {
     const r = kernel.kernelResult(await frame.call('lab', kernel.labRequest(data.kernel, example)), data.kernel);
     out.push({name: 'the example as given', program: example, said: {phase: 'example', text: kernel.kernelWords(r), out: r.out}});
   }
+  else {
+    const build = await frame.call('build', {source: example});
+    if (!build.ok) throw Error(`The example did not build: ${build.out}`);
+    const r = await frame.call('run', {limit: 5000});
+    out.push({name: 'the example as given', program: example, said: {phase: 'example', out: r.out, text: endHelp(r)?.text ?? 'The program ran to its end.'}});
+  }
   for (const [name, program] of list) {
     let said;
     try {
@@ -67,6 +76,7 @@ const report = await page.evaluate(async function ([list, example]) {
   return out;
 }, [list, await page.evaluate(() => document.querySelector('[data-code]').defaultValue)]);
 await browser.close();
+console.log(first + '\n');
 for (const {name, program, said} of report) {
   console.log(`### ${name}\n\n\`\`\`c\n${program.trimEnd()}\n\`\`\`\n`);
   if (said.phase === 'example') { console.log(`- Output: \`${JSON.stringify(said.out)}\` · ${said.text}\n`); continue; }

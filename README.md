@@ -32,6 +32,18 @@ changes the kernel has `tests/break-lab.mjs`, and a project `tests/break-project
 address of its page (`.../projects/pipeline/`). A kernel project, such as `.../projects/watch/`, goes
 through the same script: it builds and boots each broken kernel, step by step.
 
+To check what the lessons quote from Output, with no browser:
+
+```sh
+node --test tests/quotes.test.mjs
+```
+
+It checks each value that follows "Output shows", "prints" or "printed" in a lesson's
+explanation and feedback, and the right choice's output, against the run of the example that
+starts the lesson's report. Each report's first line names the runtime that it was run on (the
+files that `served-files.json` pins, and the runtime's own scripts). After a change of the
+runtime the test fails until every report is run again and read.
+
 To check the course without a connection (it builds the site itself, and needs the runtime's
 files):
 

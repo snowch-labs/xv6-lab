@@ -4,9 +4,10 @@
 // list: every hint must be true for its kernel, and must point to the place.
 //   node tests/break-lab.mjs http://127.0.0.1:8347/xv6-lab/calls/task/ > tests/reports/calls-task.md
 import {createRequire} from 'node:module';
+import {stamp} from './runtime-pin.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
-const url = process.argv[2];
+const url = process.argv[2], first = await stamp(url);
 const [chapter, id] = new URL(url).pathname.split('/').filter(Boolean).slice(-2);
 const unit = (await import(`../content/${chapter}/${id}.mjs`)).default, {lab} = unit;
 const own = (await import(`./breaks/${chapter}-${id}.mjs`)).default;
@@ -42,6 +43,7 @@ const report = await page.evaluate(async ({list, lab}) => {
 }, {list, lab: shown});
 await browser.close();
 const diff = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return y.filter(line => !x.includes(line)).map(l => `+ ${l}`).concat(x.filter(line => !y.includes(line)).map(l => `- ${l}`)).join('\n'); };
+console.log(first + '\n');
 for (const {name, changed, said, shown} of report) {
   const files = list.find(([n]) => n === name)[1];
   console.log(`### ${name}\n`);
