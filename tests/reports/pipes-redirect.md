@@ -1,3 +1,34 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char *argv[] =
+    {"echo", "hi", 0};
+  pipe(fds);
+  if (fork() == 0) {
+    close(1);
+    dup(fds[1]);
+    exec("echo", argv);
+  }
+  close(fds[1]);
+  wait(0);
+  char buf[20];
+  int n = read(fds[0], buf, 20);
+  printf("pipe: %d bytes\n", n);
+  exit(0);
+}
+```
+
+- Output: `"pipe: 3 bytes\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

@@ -1,3 +1,22 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fd = open("nosuch", 0);
+  printf("%d\n", fd);
+  exit(0);
+}
+```
+
+- Output: `"-1\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

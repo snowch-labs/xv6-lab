@@ -1,3 +1,28 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int status;
+  if (fork() == 0) {
+    char *p = sbrk(4096);
+    p[4096] = 'b';
+    exit(0);
+  }
+  wait(&status);
+  printf("parent: %d\n", status);
+  exit(0);
+}
+```
+
+- Output: `"parent: -1\n"` · A child process used a part of memory that it may not use, so xv6 stopped that process, as if it had called `exit(-1)`.
+
 ### the program to fix, unchanged
 
 ```c

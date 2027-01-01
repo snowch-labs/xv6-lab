@@ -1,3 +1,27 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char buf[4];
+  int fd = open("README", 0);
+  read(fd, buf, 4);
+  write(1, buf, 4);
+  read(fd, buf, 4);
+  write(1, buf, 4);
+  write(1, "\n", 1);
+  exit(0);
+}
+```
+
+- Output: `"xv6 is a\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

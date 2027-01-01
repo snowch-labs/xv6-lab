@@ -1,3 +1,5 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
 ### the files as given
 
 - Shown: `"Undefined symbol: trace. Use the xv6 functions declared in user/user.h or the documented kernel context."`

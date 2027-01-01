@@ -1,3 +1,5 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
 ### the files as given
 
 - Shown: `"write2 failed\nwrite2 failed\n\nxv6 kernel is booting\n\ninit: starting sh\nwrite2 failed\n\nxv6 kernel is booting\n\ninit: starting sh\n-1\n-1\n-1\n-1\nwrite2 failed\n\nxv6 kernel is booting\n\ninit: starting sh\n"`

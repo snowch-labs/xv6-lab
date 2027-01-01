@@ -1,3 +1,5 @@
+<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+
 ## Step 1: Answer each datagram
 
 ### the files that the step begins with
@@ -3343,7 +3345,7 @@
 -   return -1;
 ```
 
-- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-2147317368\n-2147317368\n-2147317368\n-1\npanic: sched locks\n"`
+- Shown: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"1\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"2\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"3\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"4\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"5\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2001 \"6\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2002 \"x\"\nhost: UDP 10.0.2.2:5000 > 10.0.2.15:2000 \"hi\"\nxv6: UDP 10.0.2.15:2000 > 10.0.2.2:5000 \"hi\"\n-2147317368\n-2147317368\n-2147317368\ndrops"`
 - Hint (run): Not right yet. `drops 2001` should give back 2: the queue holds 4 of the 6 datagrams. Add 1 to `pt->drops` once for each datagram that finds the queue full, and give back `pt->drops` for a port that a program bound. [expects "2"]
 
 ### kernel/net.c: line 129 twice
