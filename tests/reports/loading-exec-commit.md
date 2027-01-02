@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -16,6 +18,7 @@
 ```
 
 - Output: `"exec failed: 16384 bytes\nexec -1\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `597d06e9ae2a390ee45556335edb4bb86019e350b4224522d06d8674c00bde02`
 
 ### the program to fix, unchanged
 

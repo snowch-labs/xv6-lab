@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -10,6 +12,7 @@
 ```
 
 - Output: `"[the power goes off]\n[the power comes back, and xv6 starts again]\nreplay: 3 blocks\n[the power goes off]\n[the power comes back, and xv6 starts again]\nreplay: 3 blocks\na holds 6 bytes\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `da62ea74ca956f4639a84f2a3918a4686f4d18cacd5b52cea94e4dd2bcc16d04`
 
 ### the program to fix, unchanged
 

@@ -1,3 +1,27 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int fds[2];
+  char buf[10];
+  pipe(fds);
+  write(fds[1], "hi", 2);
+  int n = read(fds[0], buf, 10);
+  write(1, buf, n);
+  write(1, "\n", 1);
+  exit(0);
+}
+```
+
+- Output: `"hi\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

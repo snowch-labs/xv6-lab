@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -15,6 +17,7 @@
 ```
 
 - Output: `"valid 0 size 7688\nvalid 1 size 2059\n45 295 2059 README\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `5984126cc908c9f45f929afc7ed504cc6af5f1aa6e282e7c6d204f59d6ceb10c`
 
 ### the program to fix, unchanged
 

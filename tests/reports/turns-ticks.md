@@ -1,3 +1,31 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int t0 = uptime();
+  for (int k = 0; k < 3; k++) {
+    if (fork() == 0) {
+      while (uptime() - t0 < 12)
+        ;
+      exit(0);
+    }
+  }
+  sleep(10);
+  int t1 = uptime();
+  printf("%d ticks\n", t1 - t0);
+  exit(0);
+}
+```
+
+- Output: `"12 ticks\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

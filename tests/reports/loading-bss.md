@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -16,6 +18,7 @@
 ```
 
 - Output: `"usertrap(): unexpected scause 0x000000000000000d pid=3\n            sepc=0x0000000000001906 stval=0x7663736972000000\n"` · The kernel started, and xv6 ended a process: it printed `unexpected scause`. The shell came back.
+- Request: `442cd1ee9dd8c5e58aae0a8a3f266283ad0c89388e44ec36c4a6149fcc842df4`
 
 ### the program to fix, unchanged
 

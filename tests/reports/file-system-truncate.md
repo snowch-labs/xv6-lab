@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -13,6 +15,7 @@
 ```
 
 - Output: `"free 256\nfree 256\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `cc35a561b4bf4011a9562b008a2d359f0bef1111c806ad17a0caa33524332bed`
 
 ### the program to fix, unchanged
 

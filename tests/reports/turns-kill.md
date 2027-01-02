@@ -1,3 +1,31 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  int pid = fork();
+  if (pid == 0) {
+    sleep(20);
+    printf("child: woke\n");
+    exit(0);
+  }
+  sleep(2);
+  kill(pid);
+  int status;
+  wait(&status);
+  printf("status %d\n", status);
+  exit(0);
+}
+```
+
+- Output: `"status -1\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

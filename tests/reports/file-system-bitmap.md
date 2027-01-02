@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -17,6 +19,7 @@
 ```
 
 - Output: `"tested 257 bits\ntested 258 bits\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `d1e781da384a03f6eb4daa3635dedadcd8ba1376b03a1c58428e1ba35e568ec7`
 
 ### the program to fix, unchanged
 

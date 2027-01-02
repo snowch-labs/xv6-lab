@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -12,6 +14,7 @@
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.16? tell 10.0.2.2\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `d4e7c842864ed7167c2e75eca2b46452a90cc3b31fbbd61a6be0de0b7df9d942`
 
 ### the program to fix, unchanged
 

@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -14,6 +16,7 @@
 ```
 
 - Output: `"host: ping reply 10.0.2.2 > 10.0.2.15, id 1 seq 9\nhost: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\nhost: ping 10.0.2.2 > 10.0.2.15, id 1 seq 1\nxv6: ping reply 10.0.2.15 > 10.0.2.2, id 1 seq 1\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `f4306886a636c1f54925655f76e12328bf766527fb7dbc458f35ba1eb2787d66`
 
 ### the program to fix, unchanged
 

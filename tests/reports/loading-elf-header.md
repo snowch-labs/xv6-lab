@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -13,6 +15,7 @@
 ```
 
 - Output: `"README: 20367678\nexec README failed\necho: 464c457f\nhi\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `5a6751987d5bae3aada73d1a6e5e1b2a5637d618ea5f869ab1fed349c8ff55d0`
 
 ### the program to fix, unchanged
 

@@ -1,3 +1,34 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "kernel/fcntl.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char *argv[] =
+    {"echo", "hi", 0};
+  if (fork() == 0) {
+    open("out", O_WRONLY |
+         O_CREATE | O_TRUNC);
+    close(1);
+    exec("echo", argv);
+  }
+  wait(0);
+  char buf[20];
+  int fd = open("out", O_RDONLY);
+  int n = read(fd, buf, 20);
+  printf("out: %d bytes\n", n);
+  exit(0);
+}
+```
+
+- Output: `"out: 0 bytes\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

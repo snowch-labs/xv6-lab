@@ -43,6 +43,21 @@ It saves the course in Settings, ends every connection, opens every page, and ru
 a lesson from the saved copy. The build writes `course-files.json`, the list of every file that
 Settings saves: the lessons, and the runtime's files with them.
 
+To check what the lessons quote from Output, with no browser:
+
+```sh
+node --test tests/quotes.test.mjs
+```
+
+It checks each value that follows "Output shows", "shows", "showed", "prints" or "printed", or
+stands before "shows", in a lesson's explanation and feedback, and the right choice's output,
+against the run of the example that starts the lesson's report. It also checks the code in the
+fix's goal against the answer's run. For a kernel lesson the report holds a digest of the
+programs, commands and limit, so a change of those needs a new report too. Each report's first
+line names the runtime that it was run on (the files that `served-files.json` pins, the
+runtime's own scripts, and the two scripts in `src/` that make a kernel lesson's request). After
+a change of one of them the test fails until every report is run again and read.
+
 ## The runtime
 
 The runtime runs the learner's program: TinyCC compiles it in the browser, and a RISC-V

@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -10,6 +12,7 @@
 ```
 
 - Output: `"10\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `38bf5a7cd5b0838761c8593ff34bb783a131c561e7d4b7aaa281beb230fd84df`
 
 ### the program to fix, unchanged
 

@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -7,6 +9,7 @@
 ```
 
 - Output: `"host: ARP request: who has 10.0.2.15? tell 10.0.2.2\nxv6: ARP reply: 10.0.2.15 is at 52:54:00:12:34:56\n"` · `echo hi` did not end, so the page stopped it.
+- Request: `6652b468b7f2e1a70ed0cbc488236d66f2f9e81d691b1ab4a7429d7da5346aff`
 
 ### the program to fix, unchanged
 

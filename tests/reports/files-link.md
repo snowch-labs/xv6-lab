@@ -1,3 +1,25 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
+### the example as given
+
+```c
+#include "kernel/types.h"
+#include "user/user.h"
+
+int
+main(void)
+{
+  char buf[4];
+  int fd = open("README", 0);
+  unlink("README");
+  int n = read(fd, buf, 4);
+  printf("%d\n", n);
+  exit(0);
+}
+```
+
+- Output: `"4\n"` · The program ran to its end.
+
 ### the program to fix, unchanged
 
 ```c

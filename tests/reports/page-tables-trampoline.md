@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -20,6 +22,7 @@ sys_getpid(void)
 ```
 
 - Output: `"4: 0x0000000080019000 0x0000000080f90000\n3: 0x0000000080019000 0x0000000080fac000\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `3b132b583e130a887c02bf5441672bdf43366418471e800cbb32cce1af6fc150`
 
 ### the program to fix, unchanged
 

@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -9,6 +11,7 @@
 ```
 
 - Output: `"scause 0x000000000000000d\nsepc=0x0000000080007b32 stval=0x0000000010001000\npanic: kerneltrap\n"` · The kernel stopped with a panic: `kerneltrap`.
+- Request: `358b5277017843445d12019db1176eec77ddcb5ca1d694db42be93c1808da6d9`
 
 ### the program to fix, unchanged
 

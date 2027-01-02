@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -12,6 +14,7 @@
 ```
 
 - Output: `"0x8000000000000009 irq 10\n0x8000000000000009 irq 1\ninit: starting sh\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `8156734d9521d7e4621a00333644061a8d984f03a800fe290b3b03fc62c27f7c`
 
 ### the program to fix, unchanged
 

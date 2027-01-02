@@ -8,9 +8,10 @@
 // A step's name after the address runs that step only. A kernel project (one with `lab`) is built
 // and booted step by step, as a chapter task's breaks are (tests/break-lab.mjs).
 import {createRequire} from 'node:module';
+import {stamp} from './runtime-pin.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
-const url = process.argv[2], only = process.argv[3];
+const url = process.argv[2], only = process.argv[3], first = await stamp(url);
 const swap = (list, i) => { const copy = [...list]; [copy[i], copy[i + 1]] = [copy[i + 1], copy[i]]; return copy; };
 // The lines of the answer that are not in the program that the step begins with, in the same place.
 function changed(answer, given) {
@@ -64,6 +65,7 @@ const report = await page.evaluate(async function (list) {
   return out;
 }, list);
 await browser.close();
+console.log(first + '\n');
 for (const {index, title, rows} of report) {
   console.log(`## Step ${index + 1}: ${title}\n`);
   for (const {name, program, said} of rows) {
@@ -120,6 +122,7 @@ async function kernelProject() {
   await browser.close();
   // The lines that differ from the files that the step begins with.
   const diff = (a, b) => { const x = a.split('\n'), y = b.split('\n'); return y.filter(line => !x.includes(line)).map(l => `+ ${l}`).concat(x.filter(line => !y.includes(line)).map(l => `- ${l}`)).join('\n'); };
+  console.log(first + '\n');
   for (const {index, title, rows} of report) {
     const {begin, cases} = list.find(item => item.index === index);
     console.log(`## Step ${index + 1}: ${title}\n`);

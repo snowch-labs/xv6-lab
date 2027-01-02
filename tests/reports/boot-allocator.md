@@ -1,3 +1,5 @@
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
+
 ### the example as given
 
 ```c
@@ -11,6 +13,7 @@
 ```
 
 - Output: `"0x0000000081014000\n0x0000000081013000\ninit: starting sh\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `3269d672a5674e27326fbb0cff22e44ebf38444b06b70bd6e94b57ffb21145c7`
 
 ### the program to fix, unchanged
 
