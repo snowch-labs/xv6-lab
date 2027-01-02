@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -10,6 +10,7 @@
 ```
 
 - Output: `"0x0000000000000000\n0x8000000000081014\ninit: starting sh\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `33618f82429c112247c3032528ef4ae3a3d59af418eb09e38c446f2cc0921562`
 
 ### the program to fix, unchanged
 

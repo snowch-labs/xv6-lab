@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -24,6 +24,7 @@
 ```
 
 - Output: `"wait: 3 ops, 0 blocks\nwait: 2 ops, 3 blocks\nwait: 2 ops, 3 blocks\nwait: 2 ops, 3 blocks\nwait: 2 ops, 3 blocks\nwait: 2 ops, 5 blocks\nwait: 2 ops, 5 blocks\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `aeb39b30ba14dc88c76f80ffa1a4d57383378984552edb8288ba3d6c7afdb137`
 
 ### the program to fix, unchanged
 

@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -12,6 +12,7 @@
 ```
 
 - Output: `"panic: acquire\n"` · The kernel stopped with a panic: `acquire`.
+- Request: `51884c31c659b998d74b7ff78f122e4a9a71ea9b122764c07c8d6e471e173de4`
 
 ### the program to fix, unchanged
 

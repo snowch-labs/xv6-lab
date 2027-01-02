@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -19,6 +19,7 @@
 ```
 
 - Output: `"size 1000\nnblocks 954\nlog 2\ninodes 32\nbitmap 45\ninit: starting sh\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `38dc198e3bbbf576256ef77bb2761bd535ab31da1710c1901f9d9d47c5cb2642`
 
 ### the program to fix, unchanged
 

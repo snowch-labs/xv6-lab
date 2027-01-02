@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -15,6 +15,7 @@
 ```
 
 - Output: `"ab\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `93dbe60a50c3380cceb10edc89bdb06113eb60b05320fe64dbcc8e23f2c75c0e`
 
 ### the program to fix, unchanged
 

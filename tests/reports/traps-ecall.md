@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -10,6 +10,7 @@
 ```
 
 - Output: `"scause 0x8000000000000001\nscause 0x8000000000000001\nscause 0x0000000000000008\nscause 0x0000000000000008\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `b9afc3e7920f903dba8fb28f00648a5385defba37bcd3c350bf1a747f3790562`
 
 ### the program to fix, unchanged
 

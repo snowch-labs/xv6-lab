@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -17,6 +17,7 @@
 ```
 
 - Output: `"4 forkret 4096\n3 sched 3968\n4 sched 3968\n3 sched 3968\n4 sched 3520\n3 sched 3840\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `505a3b94c6a1efe1797725dbb839cf5222de4b5d1b1ea55533b54ba419a780ea`
 
 ### the program to fix, unchanged
 

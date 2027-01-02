@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -27,6 +27,7 @@
 ```
 
 - Output: `"block 0 at 273\nblock 1 at 274\nblock 2 at 275\nblock 3 at 276\nblock 4 at 277\nblock 5 at 278\nblock 6 at 279\nblock 7 at 280\nblock 8 at 281\nblock 9 at 282\nblock 10 at 283\nblock 11 at 284\nblock 12 at 286\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `ae7dde48f3754bbab2b4ac9f61446f02253c9e2b4c1be256cb03ee3e70944fe2`
 
 ### the program to fix, unchanged
 

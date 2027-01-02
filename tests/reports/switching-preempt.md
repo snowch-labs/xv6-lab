@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -9,6 +9,7 @@
 ```
 
 - Output: `"parent\nchild\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `f9ad7d92e5e0a95f062817a107811e4ac0d0834950d3d63435ff2cfdb2c2b022`
 
 ### the program to fix, unchanged
 

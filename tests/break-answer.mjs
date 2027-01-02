@@ -8,6 +8,7 @@
 // which tests/quotes.test.mjs holds the lesson's quotes against.
 //   node tests/break-answer.mjs http://127.0.0.1:8347/xv6-lab/processes/fork/ > tests/reports/processes-fork.md
 import {createRequire} from 'node:module';
+import {requestOf} from './request.mjs';
 import {stamp} from './runtime-pin.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
@@ -33,6 +34,8 @@ const list = breaks(solved(lesson.fix), lesson.fix.program, own);
 const browser = await chromium.launch(), page = await browser.newPage({viewport: {width: 390, height: 844}});
 await page.goto(url);
 await page.waitForSelector('article[data-ready]');
+// The digest is of the lesson as content/ declares it, which the server built the page from.
+const request = lesson.kernel && requestOf(lesson.kernel, lesson.fix.lab);
 const report = await page.evaluate(async function ([list, example]) {
   const root = new URL('../../app/', location.href);
   const {openRuntimeFrame} = await import(new URL('shell/runtime-frame.mjs', root));
@@ -79,7 +82,7 @@ await browser.close();
 console.log(first + '\n');
 for (const {name, program, said} of report) {
   console.log(`### ${name}\n\n\`\`\`c\n${program.trimEnd()}\n\`\`\`\n`);
-  if (said.phase === 'example') { console.log(`- Output: \`${JSON.stringify(said.out)}\` · ${said.text}\n`); continue; }
+  if (said.phase === 'example') { console.log(`- Output: \`${JSON.stringify(said.out)}\` · ${said.text}${request ? `\n- Request: \`${request}\`` : ''}\n`); continue; }
   console.log(said.phase === 'build' ? `- Did not build. Line ${said.line}. Compiler: \`${said.tool.trim()}\`` : `- Output: \`${JSON.stringify(said.out)}\`${said.end ? ` · End: ${said.end}` : ''}`);
   console.log(`- ${said.pass ? 'PASS' : 'Hint'} (${said.phase}): ${said.text}${said.more ? `\n- Again: ${said.more}` : ''}\n`);
 }

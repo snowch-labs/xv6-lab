@@ -7,8 +7,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import {solved} from '../src/answer.mjs';
+import {claims, goalBlocks, goalLines, holds, holdsLines} from './quotes.mjs';
+import {requestOf} from './request.mjs';
 import {header, pinOf, runtimeFiles} from './runtime-pin.mjs';
-import {claims, holds, holdsLines} from './quotes.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = name => fs.readFileSync(new URL(name, root), 'utf8');
@@ -35,11 +37,13 @@ const COUNTS = {'log/log-last': out => String(out.split('\n').filter(line => lin
 
 const runs = report => [...read(`tests/reports/${report}`).matchAll(/^- (?:Output|Shown): `(".*")`/gm)].map(match => JSON.parse(match[1]));
 
-// The example's section of a report: its program, and the Output that the real runtime gave.
-function example(report) {
-  const found = /^### the example as given\n\n```c\n([^]*?)\n```\n\n- Output: `(".*")`/m.exec(read(`tests/reports/${report}`));
-  return found && {program: found[1], out: JSON.parse(found[2])};
+// A run in a report: its program, the Output that the real runtime gave, and for the example of a
+// kernel lesson the digest of what was asked for (request.mjs).
+function section(report, name) {
+  const found = new RegExp(`^### ${name}\\n\\n\x60\x60\x60[a-z]*\\n([^]*?)\\n\x60\x60\x60\\n\\n- Output: \x60(".*")\x60.*(?:\\n- Request: \x60(\\w+)\x60)?`, 'm').exec(read(`tests/reports/${report}`));
+  return found && {program: found[1], out: JSON.parse(found[2]), request: found[3]};
 }
+const example = report => section(report, 'the example as given');
 
 test('every break report was run on the pinned runtime', () => {
   const first = header(pinOf(runtimeFiles()));
@@ -53,12 +57,20 @@ test('every lesson has a report of its example as it is now', () => {
   assert.deepEqual(stale.map(item => item.name), []);
 });
 
+test('every kernel lesson\u2019s runs were asked for as the lesson asks now', () => {
+  const stale = lessons.filter(({report, lesson}) => lesson.kernel && example(report)?.request !== requestOf(lesson.kernel, lesson.fix.lab));
+  assert.deepEqual(stale.map(item => item.name), []);
+});
+
+// A kernel's Output also holds what the kernel and its shell print, so there the choice is whole
+// lines of it. A program's Output is its own, so there the choice is all of it.
 test('the right choice\u2019s output is what the example shows', () => {
   const wrong = [];
   for (const {name, report, lesson} of lessons) {
     const {output} = lesson.question.choices.find(choice => choice.right);
     const out = example(report)?.out ?? '';
-    if (output !== undefined && !(COUNTS[name] ? COUNTS[name](out) === output : holdsLines(out, output))) wrong.push({name, output, out});
+    const right = COUNTS[name] ? COUNTS[name](out) === output : lesson.kernel ? holdsLines(out, output) : out.replace(/\n$/, '') === output;
+    if (output !== undefined && !right) wrong.push({name, output, out});
   }
   assert.deepEqual(wrong, []);
 });
@@ -84,6 +96,25 @@ test('the quoted Output is in the example\u2019s Output', () => {
   assert.ok(count > 100, `Only ${count} quotes were found, so the way they are found is broken.`);
 });
 
+test('the fix\u2019s goal shows what the answer shows', () => {
+  const wrong = [];
+  let count = 0;
+  for (const {name, report, lesson} of lessons) {
+    const answer = section(report, 'the answer'), blocks = goalBlocks(lesson);
+    if (!blocks.length) continue;
+    if (answer?.program !== solved(lesson.fix).trimEnd()) { wrong.push({name, stale: 'the answer in the report is not the lesson\u2019s'}); continue; }
+    for (const block of blocks) {
+      count++;
+      // A program in a goal is one that the page runs, as it is.
+      const ok = block.startsWith('#include') ? (lesson.fix.lab?.programs ?? []).some(program => program.source.trim() === block.trim())
+        : `\n${goalLines(answer.out)}\n`.includes(`\n${goalLines(block)}\n`);
+      if (!ok) wrong.push({name, block, out: answer.out.slice(0, 300)});
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(count > 80, `Only ${count} code blocks were found in the goals.`);
+});
+
 test('quotes are found after their words, and code names are not', () => {
   const found = text => claims({why: [text], question: {choices: []}}).map(item => item.fragment);
   assert.deepEqual(found('Output shows `a`, then `b c`. `install_trans(1)` copies.'), ['a', 'b c']);
@@ -91,6 +122,7 @@ test('quotes are found after their words, and code names are not', () => {
   assert.deepEqual(found('Output shows `one` once and `two` twice.'), ['one', 'two']);
   assert.deepEqual(found('The second `wc` printed no `disk` line.'), []);
   assert.deepEqual(found('Output shows `save`\u2019s two commits.'), []);
+  assert.deepEqual(found('Line 7 showed `one`. `two` shows twice.').sort(), ['one', 'two']);
   assert.ok(holds('0x0000\n', '0') && holdsLines('a\nb\n', 'b') && !holdsLines('ab\n', 'b'));
   assert.ok(holds('x 103\n', '103') && !holds('x 1030\n', '103') && !holds('stack0\n', 'stack'));
 });

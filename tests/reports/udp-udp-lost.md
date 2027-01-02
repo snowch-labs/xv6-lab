@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -13,6 +13,7 @@
 ```
 
 - Output: `"drop 5\ndrop 6\n1 2 3 4 \n"` · The kernel started, and the program ran. The shell came back.
+- Request: `4dc086d86eac83c5c3e923b073ecd7fc110d017c51146a847026206342479461`
 
 ### the program to fix, unchanged
 

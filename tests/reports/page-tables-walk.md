@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -18,6 +18,7 @@
 ```
 
 - Output: `"2: 0x0000000080f8b000\n1: 0x0000000080f8a000\n0: 0x0000000080f8c000\nhi\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `093b5b3e7275c6d16dfeb01648380e85c478f6a8f21ecfae424344fc4460a858`
 
 ### the program to fix, unchanged
 

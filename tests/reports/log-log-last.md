@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -22,6 +22,7 @@
 ```
 
 - Output: `"1 still busy\n1 still busy\n1 still busy\ncommit: 5 blocks\ncommit: 3 blocks\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `c7a0899f8fcfcb2bd3046cf44596740cfc55ab65b7a4dbf2777495bc676f33d8`
 
 ### the program to fix, unchanged
 

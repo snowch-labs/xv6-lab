@@ -1,4 +1,4 @@
-<!-- runtime 00b13ae6c0933dad2aea1f400464d0387d4724ba1496bb0f91e926118399c6d1 -->
+<!-- runtime 0617e6da83d6ad1ce1eea0d2e68cdef5f05b22eaca812a49b3f85f24905ea0fd -->
 
 ### the example as given
 
@@ -25,6 +25,7 @@
 ```
 
 - Output: `"no page at 0x0000000000006000\nn -1\nxv6 |\n"` · The kernel started, and the program ran. The shell came back.
+- Request: `8d0b1d0596ed999b3c85e0b726d7c0a20cf3fb9786b49b11c842ed733dfdfe33`
 
 ### the program to fix, unchanged
 
