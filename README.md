@@ -32,6 +32,17 @@ changes the kernel has `tests/break-lab.mjs`, and a project `tests/break-project
 address of its page (`.../projects/pipeline/`). A kernel project, such as `.../projects/watch/`, goes
 through the same script: it builds and boots each broken kernel, step by step.
 
+To check the course without a connection (it builds the site itself, and needs the runtime's
+files):
+
+```sh
+node tests/offline-browser.mjs
+```
+
+It saves the course in Settings, ends every connection, opens every page, and runs a program in
+a lesson from the saved copy. The build writes `course-files.json`, the list of every file that
+Settings saves: the lessons, and the runtime's files with them.
+
 To check what the lessons quote from Output, with no browser:
 
 ```sh

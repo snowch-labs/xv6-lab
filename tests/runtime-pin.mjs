@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // The pin of the runtime that the break reports were run on: one digest of every file that decides
 // what a program does. They are the built files whose SHA-256 served-files.json holds, the
-// runtime's own scripts in runtime/, and the scripts in src/ that make a kernel lesson's request. Each report's first line carries it, so a change of the
-// runtime fails tests/quotes.test.mjs until the reports are run again.
+// runtime's own scripts in runtime/, and the scripts in src/ that make a kernel lesson's request.
+// Each report's first line carries it, so a change of the runtime fails tests/quotes.test.mjs until
+// the reports are run again.
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 
